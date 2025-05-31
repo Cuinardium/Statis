@@ -1,9 +1,25 @@
 services:
   database:
-    image: 'postgres:17'
+    image: postgres:17
     ports:
-      - '5432:5432'
+      - 5432:5432
     environment:
-    - 'POSTGRES_USER=statis'
-    - 'POSTGRES_DB=statis'
-    - 'POSTGRES_PASSWORD=secret'
+    - POSTGRES_USER=statis
+    - POSTGRES_DB=statis
+    - POSTGRES_PASSWORD=secret
+    volumes:
+      - statis-dev-data:/var/lib/postgresql/data
+
+  mock-oauth2:
+    image: ghcr.io/navikt/mock-oauth2-server:2.1.0
+    container_name: mock-oauth2
+    ports:
+      - 8081:8080
+    environment:
+      TZ: UTC
+    command: >
+      --issuer-id mock
+
+
+volumes:
+  statis-dev-data:

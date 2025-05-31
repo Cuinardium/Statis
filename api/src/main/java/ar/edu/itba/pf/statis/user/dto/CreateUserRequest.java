@@ -12,4 +12,8 @@ public class CreateUserRequest {
 
     @NotBlank(message = "Name must not be blank")
     private String name;
+
+
+    @NotBlank(message = "email must not be blank")
+    private String email;
 }

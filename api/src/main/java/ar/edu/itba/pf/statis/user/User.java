@@ -19,14 +19,22 @@ import lombok.Setter;
 @NoArgsConstructor
 public class User {
 
-    public User(String name) {
+    public User(String sub, String name, String email) {
+        this.sub = sub;
         this.name = name;
+        this.email = email;
     }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, unique = true)
+    private String sub;
+
     @Column(nullable = false)
     private String name;
+
+    @Column(nullable = false)
+    private String email;
 }
