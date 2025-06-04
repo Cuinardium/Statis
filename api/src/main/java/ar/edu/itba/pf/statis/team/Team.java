@@ -1,0 +1,41 @@
+package ar.edu.itba.pf.statis.team;
+
+import ar.edu.itba.pf.statis.institution.Institution;
+import ar.edu.itba.pf.statis.team.membership.TeamMembership;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.util.HashSet;
+import java.util.Set;
+
+@Entity
+@Table(name = "teams")
+@Getter
+@Setter
+@NoArgsConstructor
+public class Team {
+
+    @Id
+    @GeneratedValue
+    private Long id;
+
+    /* --- Relaciones --- */
+
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    private Institution institution;
+
+    // Miembros del equipo con datos adicionales
+    @OneToMany(mappedBy = "team", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<TeamMembership> members = new HashSet<>();
+}

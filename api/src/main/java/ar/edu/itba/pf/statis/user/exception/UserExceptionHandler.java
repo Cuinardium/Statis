@@ -21,4 +21,13 @@ public class UserExceptionHandler {
         ErrorDto error = new ErrorDto("USER_ALREADY_EXISTS", ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<ErrorDto> handleUserNotFound(UserNotFoundException ex) {
+
+        logger.info("User not found: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("USER_NOT_FOUND", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
 }

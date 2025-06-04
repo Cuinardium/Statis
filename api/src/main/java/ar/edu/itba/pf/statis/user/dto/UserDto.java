@@ -1,10 +1,14 @@
 package ar.edu.itba.pf.statis.user.dto;
 
+import ar.edu.itba.pf.statis.user.User;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import ar.edu.itba.pf.statis.user.User;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
 
 @Data
 @NoArgsConstructor
@@ -15,11 +19,19 @@ public class UserDto {
     private String name;
     private String email;
 
+    // Links
+    private URI url;
 
-    public final static UserDto fromModel(User user) {
+    public static final UserDto fromModel(User user) {
         if (user == null) {
             return null;
         }
-        return new UserDto(user.getId(), user.getSub(), user.getName(), user.getEmail());
+
+        URI url = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/users/{id}")
+                .buildAndExpand(user.getId())
+                .toUri();
+
+        return new UserDto(user.getId(), user.getSub(), user.getName(), user.getEmail(), url);
     }
 }

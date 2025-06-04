@@ -32,7 +32,7 @@ public class UserController {
             throws UserAlreadyExistsException {
         String sub = jwt.getSubject();
         UserDto user = userService.createUser(request, sub);
-        return ResponseEntity.ok(user);
+        return ResponseEntity.created(user.getUrl()).body(user);
     }
 
     @GetMapping("/{id:\\d+}")

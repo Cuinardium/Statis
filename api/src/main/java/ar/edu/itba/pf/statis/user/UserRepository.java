@@ -7,5 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findBySub(String sub);
-    // No extra methods needed for now
+
+    // Add extra methods
 }

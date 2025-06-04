@@ -1,0 +1,50 @@
+package ar.edu.itba.pf.statis.institution.exception;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import ar.edu.itba.pf.statis.common.exception.ErrorDto;
+
+
+/**
+ * InstitutionExceptionHandler
+ */
+@RestControllerAdvice
+public class InstitutionExceptionHandler {
+
+    private static final Logger logger = LoggerFactory.getLogger(InstitutionExceptionHandler.class);
+
+    @ExceptionHandler(AlreadyInInstitutionException.class)
+    public ResponseEntity<ErrorDto> handleAlreadyInInstitution(AlreadyInInstitutionException ex) {
+
+        logger.info("User already in institution: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("ALREADY_IN_INSTITUTION", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
+    @ExceptionHandler(InstitutionNotFoundException.class)
+    public ResponseEntity<ErrorDto> handleInstitutionNotFound(InstitutionNotFoundException ex) {
+
+        logger.info("Institution not found: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("INSTITUTION_NOT_FOUND", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
+
+    @ExceptionHandler(NotInstitutionAdminException.class)
+    public ResponseEntity<ErrorDto> handleNotInstitutionAdmin(NotInstitutionAdminException ex) {
+
+        logger.info("User is not an admin of the institution: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("NOT_INSTITUTION_ADMIN", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
+
+    
+    
+}
