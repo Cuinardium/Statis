@@ -1,0 +1,25 @@
+package ar.edu.itba.pf.statis.invitation.exception;
+
+import ar.edu.itba.pf.statis.common.exception.ErrorDto;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/** InvitationExceptionHandler */
+@RestControllerAdvice
+public class InvitationExceptionHandler {
+
+    private static final Logger logger = LoggerFactory.getLogger(InvitationExceptionHandler.class);
+
+    @ExceptionHandler(InvitationNotFoundException.class)
+    public ResponseEntity<ErrorDto> handleInvitationNotFound(InvitationNotFoundException ex) {
+        logger.info("Invitation not found: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("INVITATION_NOT_FOUND", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
+}
