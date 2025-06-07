@@ -58,12 +58,13 @@ public class Institution {
     // Métodos de utilidad para manejar las relaciones
 
     /**
-     * Agrega un nuevo miembro con el rol indicado. Lanza AlreadyInInstitutionException
-     * si el usuario ya
-     * estaba agregado.
-     * @throws AlreadyInInstitutionException 
+     * Agrega un nuevo miembro con el rol indicado. Lanza
+     * AlreadyInInstitutionException si el
+     * usuario ya estaba agregado.
+     *
+     * @throws AlreadyInInstitutionException
      */
-    public void addMember(User user, InstitutionRole role) throws AlreadyInInstitutionException {
+    public void addMember(User user, InstitutionRole role) {
         // 1. Verificar que el usuario no esté ya en la colección
         boolean exist = members.stream().anyMatch(m -> m.getUser().getId().equals(user.getId()));
         if (exist) {

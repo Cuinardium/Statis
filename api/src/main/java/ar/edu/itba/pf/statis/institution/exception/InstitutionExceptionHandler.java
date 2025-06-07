@@ -45,6 +45,15 @@ public class InstitutionExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
     }
 
+    @ExceptionHandler(NotInstitutionMemberException.class)
+    public ResponseEntity<ErrorDto> handleNotInstitutionMember(NotInstitutionMemberException ex) {
+
+        logger.info("User is not an member of the institution: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("NOT_INSTITUTION_MEMBER", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
+
     
     
 }

@@ -20,8 +20,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserDto createUser(CreateUserRequest userRequest, String sub)
-            throws UserAlreadyExistsException {
+    public UserDto createUser(CreateUserRequest userRequest, String sub) {
         if (userRepository.findBySub(sub).isPresent()) {
             throw new UserAlreadyExistsException(sub);
         }

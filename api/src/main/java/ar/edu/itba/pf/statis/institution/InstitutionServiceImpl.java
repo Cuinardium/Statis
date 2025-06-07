@@ -6,6 +6,7 @@ import ar.edu.itba.pf.statis.institution.dto.UpdateInstitutionRequest;
 import ar.edu.itba.pf.statis.institution.exception.AlreadyInInstitutionException;
 import ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
+import ar.edu.itba.pf.statis.institution.exception.NotInstitutionMemberException;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserRepository;
@@ -30,14 +31,18 @@ public class InstitutionServiceImpl implements InstitutionService {
     }
 
     @Override
-    public Optional<InstitutionDto> getInstitutionById(long id) {
+    public Optional<InstitutionDto> getInstitutionById(long id, long requesterId) {
+
+        if (!isMember(requesterId, id)) {
+            throw new NotInstitutionMemberException(id, requesterId);
+        }
+
         return institutionRepository.findById(id).map(InstitutionDto::fromModel);
     }
 
     @Override
     @Transactional
-    public InstitutionDto createInstitution(CreateInstitutionRequest request, long creatorId)
-            throws UserNotFoundException, AlreadyInInstitutionException {
+    public InstitutionDto createInstitution(CreateInstitutionRequest request, long creatorId) {
 
         // Check if the user exists
         User creator = userService
@@ -62,8 +67,7 @@ public class InstitutionServiceImpl implements InstitutionService {
 
     @Override
     public InstitutionDto updateInstitution(
-            long institutionId, UpdateInstitutionRequest request, long requesterId)
-            throws InstitutionNotFoundException, NotInstitutionAdminException {
+            long institutionId, UpdateInstitutionRequest request, long requesterId) {
         // Fetch the institution
         Institution institution = institutionRepository
                 .findById(institutionId)

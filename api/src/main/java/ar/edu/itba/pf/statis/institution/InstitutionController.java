@@ -3,9 +3,6 @@ package ar.edu.itba.pf.statis.institution;
 import ar.edu.itba.pf.statis.institution.dto.CreateInstitutionRequest;
 import ar.edu.itba.pf.statis.institution.dto.InstitutionDto;
 import ar.edu.itba.pf.statis.institution.dto.UpdateInstitutionRequest;
-import ar.edu.itba.pf.statis.institution.exception.AlreadyInInstitutionException;
-import ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException;
-import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.user.UserService;
 import ar.edu.itba.pf.statis.user.dto.UserDto;
 import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
@@ -37,8 +34,8 @@ public class InstitutionController {
 
     @PostMapping
     public ResponseEntity<InstitutionDto> createInstitution(
-            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateInstitutionRequest request)
-            throws UserNotFoundException, AlreadyInInstitutionException {
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CreateInstitutionRequest request) {
         String sub = jwt.getSubject();
         UserDto user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
 
@@ -59,10 +56,7 @@ public class InstitutionController {
     public ResponseEntity<InstitutionDto> updateInstitution(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable long id,
-            @Valid @RequestBody UpdateInstitutionRequest request)
-            throws InstitutionNotFoundException,
-            NotInstitutionAdminException,
-            UserNotFoundException {
+            @Valid @RequestBody UpdateInstitutionRequest request) {
 
         String sub = jwt.getSubject();
         UserDto user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));

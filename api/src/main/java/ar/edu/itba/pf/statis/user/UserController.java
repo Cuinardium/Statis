@@ -2,7 +2,6 @@ package ar.edu.itba.pf.statis.user;
 
 import ar.edu.itba.pf.statis.user.dto.CreateUserRequest;
 import ar.edu.itba.pf.statis.user.dto.UserDto;
-import ar.edu.itba.pf.statis.user.exception.UserAlreadyExistsException;
 
 import jakarta.validation.Valid;
 
@@ -28,8 +27,7 @@ public class UserController {
 
     @PostMapping
     public ResponseEntity<UserDto> createUser(
-            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateUserRequest request)
-            throws UserAlreadyExistsException {
+            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateUserRequest request) {
         String sub = jwt.getSubject();
         UserDto user = userService.createUser(request, sub);
         return ResponseEntity.created(user.getUrl()).body(user);

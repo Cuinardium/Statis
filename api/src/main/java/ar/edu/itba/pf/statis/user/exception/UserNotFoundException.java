@@ -3,7 +3,7 @@ package ar.edu.itba.pf.statis.user.exception;
 /**
  * UserNotFoundException
  */
-public class UserNotFoundException extends Exception {
+public class UserNotFoundException extends RuntimeException {
     public UserNotFoundException(long id) {
         super("User with id " + id + " not found");
     }
