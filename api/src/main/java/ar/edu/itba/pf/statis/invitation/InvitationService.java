@@ -1,23 +1,25 @@
 package ar.edu.itba.pf.statis.invitation;
 
-import java.util.List;
-import java.util.Optional;
-
 import ar.edu.itba.pf.statis.invitation.dto.CreateInvitationRequest;
-import ar.edu.itba.pf.statis.invitation.dto.InvitationDto;
 import ar.edu.itba.pf.statis.invitation.dto.InvitationQuery;
 import ar.edu.itba.pf.statis.invitation.dto.UpdateInvitationRequest;
+
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+
+import java.util.Optional;
 
 /** InvitationService */
 public interface InvitationService {
 
-    InvitationDto createInvitation(CreateInvitationRequest invitationRequest, long creatorId);
+    Invitation createInvitation(CreateInvitationRequest invitationRequest, long creatorId);
 
-    InvitationDto updateInvitation(long invitationId, UpdateInvitationRequest invitationRequest, long requesterId);
+    Invitation updateInvitation(
+            long invitationId, UpdateInvitationRequest invitationRequest, long requesterId);
 
     void deleteInvitation(long invitationId, long deleterId);
 
-    Optional<InvitationDto> getInvitationById(long invitationId, long requesterId);
+    Optional<Invitation> getInvitationById(long invitationId, long requesterId);
 
-    List<InvitationDto> findInvitations(InvitationQuery query, long requesterId);
+    Slice<Invitation> findInvitations(InvitationQuery query, long requesterId, Pageable pageable);
 }

@@ -41,4 +41,10 @@ public class Invitation {
     /* --- Estado --- */
     @Enumerated(EnumType.STRING)
     private InvitationStatus status; // PENDING | ACCEPTED | DECLINED
+    
+    public Invitation(User invitedUser, Institution institution, InvitationStatus status) {
+        this.invitedUser = invitedUser;
+        this.institution = institution;
+        this.status = status;
+    }
 }

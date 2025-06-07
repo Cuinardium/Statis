@@ -1,3 +1,3 @@
 package ar.edu.itba.pf.statis.institution.membership;
 
-public enum InstitutionRole { ADMIN, MEMBER }
+public enum InstitutionRole { CREATOR, ADMIN, MEMBER }

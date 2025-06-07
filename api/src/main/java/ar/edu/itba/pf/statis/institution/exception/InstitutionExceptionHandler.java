@@ -1,5 +1,7 @@
 package ar.edu.itba.pf.statis.institution.exception;
 
+import ar.edu.itba.pf.statis.common.exception.ErrorDto;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -7,12 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import ar.edu.itba.pf.statis.common.exception.ErrorDto;
-
-
-/**
- * InstitutionExceptionHandler
- */
+/** InstitutionExceptionHandler */
 @RestControllerAdvice
 public class InstitutionExceptionHandler {
 
@@ -54,6 +51,30 @@ public class InstitutionExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
     }
 
-    
-    
+    @ExceptionHandler(NotInstitutionCreatorException.class)
+    public ResponseEntity<ErrorDto> handleNotInstitutionCreator(NotInstitutionCreatorException ex) {
+
+        logger.info("User is not the creator of the institution: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("NOT_INSTITUTION_CREATOR", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
+
+    @ExceptionHandler(ForbiddenRoleUpdateException.class)
+    public ResponseEntity<ErrorDto> handleForbiddenRoleUpdate(ForbiddenRoleUpdateException ex) {
+
+        logger.info("Role update is forbidden: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("FORBIDDEN_ROLE_UPDATE", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
+
+    @ExceptionHandler(ForbiddenMemberDeleteException.class)
+    public ResponseEntity<ErrorDto> handleForbiddenMemberDelete(ForbiddenMemberDeleteException ex) {
+
+        logger.info("Member deletion is forbidden: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("FORBIDDEN_MEMBER_DELETE", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
 }

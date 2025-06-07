@@ -3,8 +3,8 @@ package ar.edu.itba.pf.statis.institution;
 import ar.edu.itba.pf.statis.institution.dto.CreateInstitutionRequest;
 import ar.edu.itba.pf.statis.institution.dto.InstitutionDto;
 import ar.edu.itba.pf.statis.institution.dto.UpdateInstitutionRequest;
+import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
-import ar.edu.itba.pf.statis.user.dto.UserDto;
 import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
 
 import jakarta.validation.Valid;
@@ -37,17 +37,23 @@ public class InstitutionController {
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody CreateInstitutionRequest request) {
         String sub = jwt.getSubject();
-        UserDto user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
+        User user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
 
-        InstitutionDto institution = institutionService.createInstitution(request, user.getId());
+        Institution institution = institutionService.createInstitution(request, user.getId());
+        InstitutionDto institutionDto = InstitutionDto.fromModel(institution);
 
-        return ResponseEntity.created(institution.getUrl()).body(institution);
+        return ResponseEntity.created(institutionDto.getUrl()).body(institutionDto);
     }
 
     @GetMapping("/{id:\\d+}")
-    public ResponseEntity<InstitutionDto> getInstitution(@PathVariable long id) {
+    public ResponseEntity<InstitutionDto> getInstitution(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        String sub = jwt.getSubject();
+        User user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
+
         return institutionService
-                .getInstitutionById(id)
+                .getInstitutionById(id, user.getId())
+                .map(InstitutionDto::fromModel)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -59,9 +65,10 @@ public class InstitutionController {
             @Valid @RequestBody UpdateInstitutionRequest request) {
 
         String sub = jwt.getSubject();
-        UserDto user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
+        User user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
 
-        InstitutionDto institutionDto = institutionService.updateInstitution(id, request, user.getId());
+        Institution institution = institutionService.updateInstitution(id, request, user.getId());
+        InstitutionDto institutionDto = InstitutionDto.fromModel(institution);
 
         return ResponseEntity.ok(institutionDto);
     }

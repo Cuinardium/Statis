@@ -4,16 +4,17 @@ import ar.edu.itba.pf.statis.invitation.dto.CreateInvitationRequest;
 import ar.edu.itba.pf.statis.invitation.dto.InvitationDto;
 import ar.edu.itba.pf.statis.invitation.dto.InvitationQuery;
 import ar.edu.itba.pf.statis.invitation.dto.UpdateInvitationRequest;
+import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
-import ar.edu.itba.pf.statis.user.dto.UserDto;
 import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
 
 import jakarta.validation.Valid;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -21,11 +22,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-
-import java.util.List;
+import org.springframework.web.bind.annotation.RestController;
 
 /** InvitationController */
-@Controller
+@RestController
 @RequestMapping("/invitations")
 public class InvitationController {
 
@@ -38,14 +38,15 @@ public class InvitationController {
     }
 
     @GetMapping
-    public ResponseEntity<List<InvitationDto>> getInvitations(
-            @AuthenticationPrincipal Jwt jwt, @Valid @ModelAttribute InvitationQuery query) {
+    public ResponseEntity<Slice<InvitationDto>> getInvitations(
+            @AuthenticationPrincipal Jwt jwt, @Valid @ModelAttribute InvitationQuery query, Pageable pageable) {
         String sub = jwt.getSubject();
-        UserDto user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
+        User user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
 
-        List<InvitationDto> invitations = invitationService.findInvitations(query, user.getId());
+        Slice<Invitation> invitations = invitationService.findInvitations(query, user.getId(), pageable);
+        Slice<InvitationDto> invitationDtos = invitations.map(InvitationDto::fromModel);
 
-        return ResponseEntity.ok(invitations);
+        return ResponseEntity.ok(invitationDtos);
     }
 
     @PostMapping
@@ -53,11 +54,12 @@ public class InvitationController {
             @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateInvitationRequest request) {
 
         String sub = jwt.getSubject();
-        UserDto user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
+        User user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
 
-        InvitationDto invitation = invitationService.createInvitation(request, user.getId());
+        Invitation invitation = invitationService.createInvitation(request, user.getId());
+        InvitationDto invitationDto = InvitationDto.fromModel(invitation);
 
-        return ResponseEntity.created(invitation.getUrl()).body(invitation);
+        return ResponseEntity.created(invitationDto.getUrl()).body(invitationDto);
     }
 
     @GetMapping("/{id:\\d+}")
@@ -65,10 +67,11 @@ public class InvitationController {
             @AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
 
         String sub = jwt.getSubject();
-        UserDto user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
+        User user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
 
         return invitationService
                 .getInvitationById(id, user.getId())
+                .map(InvitationDto::fromModel)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -80,11 +83,12 @@ public class InvitationController {
             @Valid @RequestBody UpdateInvitationRequest request) {
 
         String sub = jwt.getSubject();
-        UserDto user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
+        User user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
 
-        InvitationDto invitation = invitationService.updateInvitation(id, request, user.getId());
+        Invitation invitation = invitationService.updateInvitation(id, request, user.getId());
+        InvitationDto invitationDto = InvitationDto.fromModel(invitation);
 
-        return ResponseEntity.ok(invitation);
+        return ResponseEntity.ok(invitationDto);
     }
 
     @PatchMapping("/{id:\\d+}/delete")
@@ -92,7 +96,7 @@ public class InvitationController {
             @AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
 
         String sub = jwt.getSubject();
-        UserDto user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
+        User user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
 
         invitationService.deleteInvitation(id, user.getId());
 

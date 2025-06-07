@@ -29,14 +29,18 @@ public class UserController {
     public ResponseEntity<UserDto> createUser(
             @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateUserRequest request) {
         String sub = jwt.getSubject();
-        UserDto user = userService.createUser(request, sub);
-        return ResponseEntity.created(user.getUrl()).body(user);
+        User user = userService.createUser(request, sub);
+
+        UserDto userDto = UserDto.fromModel(user);
+
+        return ResponseEntity.created(userDto.getUrl()).body(userDto);
     }
 
     @GetMapping("/{id:\\d+}")
     public ResponseEntity<UserDto> getUser(@PathVariable long id) {
         return userService
                 .getUserById(id)
+                .map(UserDto::fromModel)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -46,6 +50,7 @@ public class UserController {
         String sub = jwt.getSubject();
         return userService
                 .getUserBySub(sub)
+                .map(UserDto::fromModel)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

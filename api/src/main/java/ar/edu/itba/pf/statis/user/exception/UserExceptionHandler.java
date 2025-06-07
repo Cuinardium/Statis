@@ -30,4 +30,13 @@ public class UserExceptionHandler {
         ErrorDto error = new ErrorDto("USER_NOT_FOUND", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
+    
+    @ExceptionHandler(NotUserException.class)
+    public ResponseEntity<ErrorDto> handleNotUser(NotUserException ex) {
+
+        logger.info("Operation not allowed for user: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("NOT_USER", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
 }

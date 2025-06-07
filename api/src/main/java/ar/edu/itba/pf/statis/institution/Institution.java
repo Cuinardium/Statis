@@ -54,41 +54,4 @@ public class Institution {
     public Institution(String name) {
         this.name = name;
     }
-
-    // Métodos de utilidad para manejar las relaciones
-
-    /**
-     * Agrega un nuevo miembro con el rol indicado. Lanza
-     * AlreadyInInstitutionException si el
-     * usuario ya estaba agregado.
-     *
-     * @throws AlreadyInInstitutionException
-     */
-    public void addMember(User user, InstitutionRole role) {
-        // 1. Verificar que el usuario no esté ya en la colección
-        boolean exist = members.stream().anyMatch(m -> m.getUser().getId().equals(user.getId()));
-        if (exist) {
-            throw new AlreadyInInstitutionException(user.getId(), id);
-        }
-
-        // 2. Crear el ID compuesto
-        InstitutionMemberId id = new InstitutionMemberId();
-        id.setInstitutionId(this.id);
-        id.setUserId(user.getId());
-
-        // 3. Construir el objeto puente
-        InstitutionMember member = new InstitutionMember();
-        member.setId(id);
-        member.setInstitution(this); // vincular bidireccional
-        member.setUser(user);
-        member.setRole(role);
-
-        // 4. Añadir a la colección
-        this.members.add(member);
-    }
-
-    /** Remueve un miembro por su usuario. */
-    public void removeMember(User user) {
-        members.removeIf(m -> m.getUser().getId().equals(user.getId()));
-    }
 }

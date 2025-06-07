@@ -1,16 +1,13 @@
 package ar.edu.itba.pf.statis.institution;
 
 import ar.edu.itba.pf.statis.institution.dto.CreateInstitutionRequest;
-import ar.edu.itba.pf.statis.institution.dto.InstitutionDto;
 import ar.edu.itba.pf.statis.institution.dto.UpdateInstitutionRequest;
 import ar.edu.itba.pf.statis.institution.exception.AlreadyInInstitutionException;
 import ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionMemberException;
+import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberService;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
-import ar.edu.itba.pf.statis.user.User;
-import ar.edu.itba.pf.statis.user.UserRepository;
-import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,35 +19,32 @@ import java.util.Optional;
 public class InstitutionServiceImpl implements InstitutionService {
 
     private final InstitutionRepository institutionRepository;
-    private final UserRepository userService;
+
+    private final InstitutionMemberService institutionMemberService;
 
     public InstitutionServiceImpl(
-            InstitutionRepository institutionRepository, UserRepository userRepository) {
+            InstitutionRepository institutionRepository,
+            InstitutionMemberService institutionMemberService) {
         this.institutionRepository = institutionRepository;
-        this.userService = userRepository;
+        this.institutionMemberService = institutionMemberService;
     }
 
     @Override
-    public Optional<InstitutionDto> getInstitutionById(long id, long requesterId) {
+    public Optional<Institution> getInstitutionById(long id, long requesterId) {
 
-        if (!isMember(requesterId, id)) {
+        if (!institutionMemberService.isMember(requesterId, id)) {
             throw new NotInstitutionMemberException(id, requesterId);
         }
 
-        return institutionRepository.findById(id).map(InstitutionDto::fromModel);
+        return institutionRepository.findById(id);
     }
 
     @Override
     @Transactional
-    public InstitutionDto createInstitution(CreateInstitutionRequest request, long creatorId) {
-
-        // Check if the user exists
-        User creator = userService
-                .findById(creatorId)
-                .orElseThrow(() -> new UserNotFoundException(creatorId));
+    public Institution createInstitution(CreateInstitutionRequest request, long creatorId) {
 
         // Only one institution per user
-        if (institutionRepository.existsByMembersUserId(creatorId)) {
+        if (institutionMemberService.isInAnInstitution(creatorId)) {
             throw new AlreadyInInstitutionException(creatorId);
         }
 
@@ -59,14 +53,14 @@ public class InstitutionServiceImpl implements InstitutionService {
         institution = institutionRepository.save(institution);
 
         // Add the creator as an admin member
-        institution.addMember(creator, InstitutionRole.ADMIN);
-        institution = institutionRepository.save(institution);
+        institutionMemberService.addMember(institution.getId(), creatorId, InstitutionRole.CREATOR);
 
-        return InstitutionDto.fromModel(institution);
+        return institution;
     }
 
     @Override
-    public InstitutionDto updateInstitution(
+    @Transactional
+    public Institution updateInstitution(
             long institutionId, UpdateInstitutionRequest request, long requesterId) {
         // Fetch the institution
         Institution institution = institutionRepository
@@ -74,9 +68,7 @@ public class InstitutionServiceImpl implements InstitutionService {
                 .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
 
         // Check if the requester is an admin
-        boolean isAdmin = institutionRepository.existsByIdAndMembersUserIdAndMembersRole(
-                institutionId, requesterId, InstitutionRole.ADMIN);
-        if (!isAdmin) {
+        if (!institutionMemberService.isAdmin(requesterId, institutionId)) {
             throw new NotInstitutionAdminException(institutionId, requesterId);
         }
 
@@ -84,6 +76,6 @@ public class InstitutionServiceImpl implements InstitutionService {
         institution.setName(request.getName());
         institution = institutionRepository.save(institution);
 
-        return InstitutionDto.fromModel(institution);
+        return institution;
     }
 }

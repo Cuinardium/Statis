@@ -39,5 +39,5 @@ public class InstitutionMember {
 
     /* --- Atributos del vínculo --- */
     @Enumerated(EnumType.STRING)
-    private InstitutionRole role; // ADMIN | MEMBER
+    private InstitutionRole role;
 }

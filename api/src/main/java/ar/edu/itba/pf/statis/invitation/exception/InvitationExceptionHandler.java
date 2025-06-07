@@ -22,4 +22,12 @@ public class InvitationExceptionHandler {
         ErrorDto error = new ErrorDto("INVITATION_NOT_FOUND", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
+
+    @ExceptionHandler(NotInviteeException.class)
+    public ResponseEntity<ErrorDto> handleNotInvitee(NotInviteeException ex) {
+        logger.info("User is not the invitee: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("NOT_INVITEE", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
 }
