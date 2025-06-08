@@ -4,6 +4,12 @@ import ar.edu.itba.pf.statis.common.config.resolvers.CurrentUserId;
 import ar.edu.itba.pf.statis.institution.membership.dto.InstitutionMemberDto;
 import ar.edu.itba.pf.statis.institution.membership.dto.UpdateInstitutionMemberRequest;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
 
 import org.springframework.data.domain.Pageable;
@@ -18,6 +24,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** InstitutionMemberController */
 @RestController
+@SecurityRequirement(name = "bearerAuth")
+@Tag(name = "Institution Members", description = "Endpoints for managing institution members")
 @RequestMapping("/institutions/{institutionId:\\d+}/members")
 public class InstitutionMemberController {
 
@@ -27,6 +35,19 @@ public class InstitutionMemberController {
         this.institutionMemberService = institutionMemberService;
     }
 
+    // =========================================================================
+    // == [Root mapping: /institutions/{institutionId}/members] ============
+    // =========================================================================
+
+    /** GET */
+    @Operation(summary = "Get institution members", description = "Retrieves a paginated list of members for the specified institution, only"
+            + " members of the institution can access this endpoint.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Members retrieved successfully"),
+            @ApiResponse(responseCode = "400", description = "Bad Request - Invalid query parameters"),
+            @ApiResponse(responseCode = "404", description = "Not Found - Institution does not exist,"
+                    + " or user is not a member of the institution"),
+    })
     @GetMapping
     public ResponseEntity<Slice<InstitutionMemberDto>> getMembers(
             @CurrentUserId Long currentUserId,
@@ -39,6 +60,18 @@ public class InstitutionMemberController {
         return ResponseEntity.ok(memberDtos);
     }
 
+    // =========================================================================
+    // == [Mapping: /institutions/{institutionId}/members/{userId}] ============
+    // =========================================================================
+
+    /** GET */
+    @Operation(summary = "Get institution member", description = "Retrieves a specific member of the institution, only members of the"
+            + " institution can access this endpoint.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Member retrieved successfully"),
+            @ApiResponse(responseCode = "404", description = "Not Found - Member or institution does not exist or"
+                    + " user is not a member of the institution"),
+    })
     @GetMapping("/{userId:\\d+}")
     public ResponseEntity<InstitutionMemberDto> getMember(
             @CurrentUserId Long currentUserId,
@@ -52,6 +85,17 @@ public class InstitutionMemberController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    /** PATCH */
+    @Operation(summary = "Update institution member", description = "Updates the role of a specific member in the institution, only admins can"
+            + " update members,however only the creator of the institution can update"
+            + " the role of an admin.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Member updated successfully"),
+            @ApiResponse(responseCode = "400", description = "Bad Request - Invalid request body or parameters"),
+            @ApiResponse(responseCode = "403", description = "Forbidden - User is not allowed to update this member"),
+            @ApiResponse(responseCode = "404", description = "Not Found - Member or institution does not exist or"
+                    + " user is not a member of the institution"),
+    })
     @PatchMapping("/{userId:\\d+}")
     public ResponseEntity<InstitutionMemberDto> updateMember(
             @CurrentUserId Long currentUserId,
@@ -64,6 +108,16 @@ public class InstitutionMemberController {
         return ResponseEntity.ok(InstitutionMemberDto.fromModel(updatedMember));
     }
 
+    /** DELETE */
+    @Operation(summary = "Delete institution member", description = "Deletes a specific member from the institution, only admins can delete"
+            + " members, however only the creator of the institution can delete an"
+            + " admin.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Member deleted successfully"),
+            @ApiResponse(responseCode = "403", description = "Forbidden - User is not allowed to delete this member"),
+            @ApiResponse(responseCode = "404", description = "Not Found - Member or institution does not exist or"
+                    + " user is not a member of the institution"),
+    })
     @DeleteMapping("/{userId:\\d+}")
     public ResponseEntity<Void> deleteMember(
             @CurrentUserId Long currentUserId,
