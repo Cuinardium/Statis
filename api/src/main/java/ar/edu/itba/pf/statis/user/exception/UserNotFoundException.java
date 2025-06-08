@@ -9,6 +9,6 @@ public class UserNotFoundException extends RuntimeException {
     }
 
     public UserNotFoundException(String sub) {
-        super("User " + sub + " not found");
+        super("User with sub: " + sub + " not found, but bearer token is valid");
     }
 }

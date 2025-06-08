@@ -10,7 +10,6 @@ import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.institution.membership.dto.UpdateInstitutionMemberRequest;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
-import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -24,16 +23,12 @@ import java.util.Optional;
 public class InstitutionMemberServiceImpl implements InstitutionMemberService {
 
     private final InstitutionMemberRepository institutionMemberRepository;
-    private final InstitutionRepository institutionRepository;
-    private final UserService userService;
 
     public InstitutionMemberServiceImpl(
             InstitutionMemberRepository institutionMemberRepository,
             InstitutionRepository institutionRepository,
             UserService userService) {
         this.institutionMemberRepository = institutionMemberRepository;
-        this.institutionRepository = institutionRepository;
-        this.userService = userService;
     }
 
     @Override
@@ -60,14 +55,9 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
 
     @Transactional
     @Override
-    public void addMember(long institutionId, long userId, InstitutionRole role) {
-        Institution institution = institutionRepository
-                .findById(institutionId)
-                .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
-
-        User user = userService
-                .getUserById(userId)
-                .orElseThrow(() -> new UserNotFoundException(userId));
+    public void addMember(Institution institution, User user, InstitutionRole role) {
+        long userId = user.getId();
+        long institutionId = institution.getId();
 
         if (isInAnInstitution(userId)) {
             throw new AlreadyInInstitutionException(userId);
@@ -181,5 +171,10 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
         }
 
         institutionMemberRepository.delete(member);
+    }
+
+    @Override
+    public boolean sharesInstitution(long userId, long otherUserId) {
+        return institutionMemberRepository.existsSharedInstitution(userId, otherUserId);
     }
 }

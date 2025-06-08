@@ -1,5 +1,6 @@
 package ar.edu.itba.pf.statis.user;
 
+import ar.edu.itba.pf.statis.common.config.resolvers.CurrentUserId;
 import ar.edu.itba.pf.statis.user.dto.CreateUserRequest;
 import ar.edu.itba.pf.statis.user.dto.UserDto;
 
@@ -37,19 +38,18 @@ public class UserController {
     }
 
     @GetMapping("/{id:\\d+}")
-    public ResponseEntity<UserDto> getUser(@PathVariable long id) {
+    public ResponseEntity<UserDto> getUser(@CurrentUserId Long currentUserId, @PathVariable long id) {
         return userService
-                .getUserById(id)
+                .getUserById(id, currentUserId)
                 .map(UserDto::fromModel)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/me")
-    public ResponseEntity<UserDto> getCurrentUser(@AuthenticationPrincipal Jwt jwt) {
-        String sub = jwt.getSubject();
+    public ResponseEntity<UserDto> getCurrentUser(@CurrentUserId Long currentUserId) {
         return userService
-                .getUserBySub(sub)
+                .getUserById(currentUserId, currentUserId)
                 .map(UserDto::fromModel)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());

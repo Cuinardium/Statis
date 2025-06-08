@@ -90,8 +90,8 @@ public class InvitationServiceImpl implements InvitationService {
                 .orElseThrow(() -> new InvitationNotFoundException(invitationId));
 
         // Only user can cancel or approve its invitation
-        long inviteeId = invitation.getInvitedUser().getId();
-        if (requesterId != inviteeId) {
+        User invitee = invitation.getInvitedUser();
+        if (requesterId != invitee.getId()) {
             throw new NotInviteeException(invitationId, requesterId);
         }
 
@@ -108,8 +108,8 @@ public class InvitationServiceImpl implements InvitationService {
 
         // Add the user to the institution if accepted
         if (newStatus == InvitationStatus.ACCEPTED) {
-            long institutionId = invitation.getInstitution().getId();
-            institutionMemberService.addMember(inviteeId, institutionId, InstitutionRole.MEMBER);
+            Institution institution = invitation.getInstitution();
+            institutionMemberService.addMember(institution, invitee, InstitutionRole.MEMBER);
         }
 
         // TODO: MAIL?

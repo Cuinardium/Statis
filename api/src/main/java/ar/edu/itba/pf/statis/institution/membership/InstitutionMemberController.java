@@ -1,18 +1,14 @@
 package ar.edu.itba.pf.statis.institution.membership;
 
+import ar.edu.itba.pf.statis.common.config.resolvers.CurrentUserId;
 import ar.edu.itba.pf.statis.institution.membership.dto.InstitutionMemberDto;
 import ar.edu.itba.pf.statis.institution.membership.dto.UpdateInstitutionMemberRequest;
-import ar.edu.itba.pf.statis.user.User;
-import ar.edu.itba.pf.statis.user.UserService;
-import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
 
 import jakarta.validation.Valid;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -25,22 +21,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/institutions/{institutionId:\\d+}/members")
 public class InstitutionMemberController {
 
-    private final UserService userService;
     private final InstitutionMemberService institutionMemberService;
 
-    public InstitutionMemberController(
-            UserService userService, InstitutionMemberService institutionMemberService) {
-        this.userService = userService;
+    public InstitutionMemberController(InstitutionMemberService institutionMemberService) {
         this.institutionMemberService = institutionMemberService;
     }
 
     @GetMapping
     public ResponseEntity<Slice<InstitutionMemberDto>> getMembers(
-            @AuthenticationPrincipal Jwt jwt, @PathVariable long institutionId, Pageable pageable) {
-        String sub = jwt.getSubject();
-        User user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
+            @CurrentUserId Long currentUserId,
+            @PathVariable long institutionId,
+            Pageable pageable) {
 
-        Slice<InstitutionMember> members = institutionMemberService.getMembers(institutionId, user.getId(), pageable);
+        Slice<InstitutionMember> members = institutionMemberService.getMembers(institutionId, currentUserId, pageable);
         Slice<InstitutionMemberDto> memberDtos = members.map(InstitutionMemberDto::fromModel);
 
         return ResponseEntity.ok(memberDtos);
@@ -48,14 +41,12 @@ public class InstitutionMemberController {
 
     @GetMapping("/{userId:\\d+}")
     public ResponseEntity<InstitutionMemberDto> getMember(
-            @AuthenticationPrincipal Jwt jwt,
+            @CurrentUserId Long currentUserId,
             @PathVariable long institutionId,
             @PathVariable long userId) {
-        String sub = jwt.getSubject();
-        User user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
 
         return institutionMemberService
-                .getMember(institutionId, userId, user.getId())
+                .getMember(institutionId, userId, currentUserId)
                 .map(InstitutionMemberDto::fromModel)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -63,27 +54,23 @@ public class InstitutionMemberController {
 
     @PatchMapping("/{userId:\\d+}")
     public ResponseEntity<InstitutionMemberDto> updateMember(
-            @AuthenticationPrincipal Jwt jwt,
+            @CurrentUserId Long currentUserId,
             @PathVariable long institutionId,
             @PathVariable long userId,
             @Valid UpdateInstitutionMemberRequest request) {
-        String sub = jwt.getSubject();
-        User user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
 
-        InstitutionMember updatedMember = institutionMemberService.updateMember(institutionId, userId, request,
-                user.getId());
+        InstitutionMember updatedMember = institutionMemberService.updateMember(
+                institutionId, userId, request, currentUserId);
         return ResponseEntity.ok(InstitutionMemberDto.fromModel(updatedMember));
     }
 
     @DeleteMapping("/{userId:\\d+}")
     public ResponseEntity<Void> deleteMember(
-            @AuthenticationPrincipal Jwt jwt,
+            @CurrentUserId Long currentUserId,
             @PathVariable long institutionId,
             @PathVariable long userId) {
-        String sub = jwt.getSubject();
-        User user = userService.getUserBySub(sub).orElseThrow(() -> new UserNotFoundException(sub));
 
-        institutionMemberService.deleteMember(institutionId, userId, user.getId());
+        institutionMemberService.deleteMember(institutionId, userId, currentUserId);
         return ResponseEntity.noContent().build();
     }
 }

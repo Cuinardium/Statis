@@ -5,7 +5,9 @@ import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 
+import ar.edu.itba.pf.statis.institution.Institution;
 import ar.edu.itba.pf.statis.institution.membership.dto.UpdateInstitutionMemberRequest;
+import ar.edu.itba.pf.statis.user.User;
 
 /** InstitutionMemberService */
 public interface InstitutionMemberService {
@@ -25,5 +27,7 @@ public interface InstitutionMemberService {
 
     boolean isInAnInstitution(long userId);
 
-    void addMember(long institutionId, long userId, InstitutionRole role);
+    boolean sharesInstitution(long userId, long otherUserId);
+
+    void addMember(Institution institution, User user, InstitutionRole role);
 }

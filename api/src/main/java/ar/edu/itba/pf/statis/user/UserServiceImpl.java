@@ -1,5 +1,6 @@
 package ar.edu.itba.pf.statis.user;
 
+import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberService;
 import ar.edu.itba.pf.statis.user.dto.CreateUserRequest;
 import ar.edu.itba.pf.statis.user.exception.UserAlreadyExistsException;
 
@@ -14,9 +15,13 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
 
+    private final InstitutionMemberService institutionMemberService;
+
     @Autowired
-    public UserServiceImpl(UserRepository userRepository) {
+    public UserServiceImpl(
+            UserRepository userRepository, InstitutionMemberService institutionMemberService) {
         this.userRepository = userRepository;
+        this.institutionMemberService = institutionMemberService;
     }
 
     @Override
@@ -33,7 +38,11 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Optional<User> getUserById(Long id) {
+    public Optional<User> getUserById(long id, long requesterId) {
+        if (id != requesterId && !institutionMemberService.sharesInstitution(id, requesterId)) {
+            return Optional.empty();
+        }
+
         return userRepository.findById(id);
     }
 

@@ -30,4 +30,12 @@ public class InvitationExceptionHandler {
         ErrorDto error = new ErrorDto("NOT_INVITEE", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
     }
+
+    @ExceptionHandler(NotPendingException.class)
+    public ResponseEntity<ErrorDto> handleNotPending(NotPendingException ex) {
+        logger.info("Invitation already accepted or rejected: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("NOT_PENDING", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    }
 }

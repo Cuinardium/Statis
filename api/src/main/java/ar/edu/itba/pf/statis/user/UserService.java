@@ -6,8 +6,10 @@ import java.util.Optional;
 
 public interface UserService {
     User createUser(CreateUserRequest userRequest, String sub);
+    Optional<User> getUserById(long id, long requesterId);
+    User updateUser(long id, UpdateUserRequest userRequest, long requesterId);
 
-    Optional<User> getUserById(Long id);
+    // Internal
     Optional<User> getUserBySub(String sub);
     Optional<User> getUserByEmail(String email);
 }
