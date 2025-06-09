@@ -19,6 +19,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -30,10 +31,11 @@ import java.util.Set;
 @NoArgsConstructor
 public class User {
 
-    public User(String sub, String name, String email) {
+    public User(String sub, String name, String email, LocalDate birthDate) {
         this.sub = sub;
         this.name = name;
         this.email = email;
+        this.birthDate = birthDate;
     }
 
     @Id
@@ -46,8 +48,11 @@ public class User {
     @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String email;
+
+    @Column(nullable = false)
+    private LocalDate birthDate;
 
     /* --- Relaciones --- */
 

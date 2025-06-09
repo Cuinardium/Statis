@@ -31,7 +31,7 @@ public class UserServiceImpl implements UserService {
             throw new UserAlreadyExistsException(sub);
         }
 
-        User user = new User(sub, userRequest.getName(), userRequest.getEmail());
+        User user = new User(sub, userRequest.getName(), email, userRequest.getBirthDate());
         user = userRepository.save(user);
 
         return user;

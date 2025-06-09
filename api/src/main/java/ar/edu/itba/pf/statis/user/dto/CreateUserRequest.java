@@ -1,6 +1,10 @@
 package ar.edu.itba.pf.statis.user.dto;
 
+import java.time.LocalDate;
+
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -15,7 +19,7 @@ public class CreateUserRequest {
     @Size(max = 100, message = "Name must not exceed 100 characters")
     private String name;
 
-
-    @NotBlank(message = "email must not be blank")
-    private String email;
+    @NotNull
+    @Past
+    private LocalDate birthDate;
 }

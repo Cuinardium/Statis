@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.time.LocalDate;
 
 @Data
 @NoArgsConstructor
@@ -18,6 +19,7 @@ public class UserDto {
     private String sub;
     private String name;
     private String email;
+    private LocalDate birthDate;
 
     // Links
     private URI url;
@@ -32,6 +34,12 @@ public class UserDto {
                 .buildAndExpand(user.getId())
                 .toUri();
 
-        return new UserDto(user.getId(), user.getSub(), user.getName(), user.getEmail(), url);
+        return new UserDto(
+                user.getId(),
+                user.getSub(),
+                user.getName(),
+                user.getEmail(),
+                user.getBirthDate(),
+                url);
     }
 }
