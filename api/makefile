@@ -6,18 +6,6 @@
 # Variables
 MVN := ./mvnw
 
-
-# Variables for Mock OAuth2 Server
-
-MOCK_OAUTH_HOST ?= localhost
-MOCK_OAUTH_PORT ?= 8081
-ISSUER_ID ?= mock
-CLIENT_ID ?= myclient
-CLIENT_SECRET ?= mysecret
-SCOPE ?= openid
-GRANT_TYPE ?= client_credentials
-
-
 # Targets
 
 help:
@@ -66,6 +54,18 @@ clean-install:
 
 token:
 	@echo "===> Requesting token from mock OAuth2 server..."
-	@curl -s -X POST http://$(MOCK_OAUTH_HOST):$(MOCK_OAUTH_PORT)/$(ISSUER_ID)/token \
-		-d "grant_type=$(GRANT_TYPE)&scope=$(SCOPE)" \
-		-u $(CLIENT_ID):$(CLIENT_SECRET) | jq -r .access_token
+	@curl -s -X POST "http://localhost:8081/mock/token" \
+	  -d "grant_type=client_credentials" \
+	  -d "scope=openid" \
+	  -d "client_id=myclient" \
+	  -d "client_secret=mysecret" | jq .access_token | tr -d '"'
+
+idtoken:
+	@echo "===> Requesting ID token with custom claims from mock OAuth2 server..."
+	@curl -s -X POST "http://localhost:8081/mock/token" \
+	  -d "grant_type=password" \
+	  -d "scope=openid" \
+	  -d "username=testuser" \
+	  -d "password=testpass" \
+	  -d "client_id=myclient" \
+	  -d "client_secret=mysecret" | jq .id_token | tr -d '"'

@@ -11,14 +11,46 @@ services:
       - statis-dev-data:/var/lib/postgresql/data
 
   mock-oauth2:
-    image: ghcr.io/navikt/mock-oauth2-server:2.1.0
+    image: ghcr.io/navikt/mock-oauth2-server:2.2.1
     container_name: mock-oauth2
     ports:
       - 8081:8080
     environment:
       TZ: UTC
+      JSON_CONFIG:  |-
+        {
+          "interactiveLogin": true,
+          "tokenCallbacks": [
+            {
+              "issuerId": "mock",
+              "tokenExpiry": 3600,
+              "requestMappings": [
+                {
+                  "requestParam": "username",
+                  "match": "testuser",
+                  "claims": {
+                    "sub": "user-1234",
+                    "email": "testuser@example.com",
+                    "email_verified": true,
+                    "aud": ["myclient"]
+                  }
+                },
+                {
+                  "requestParam": "grant_type",
+                  "match": "client_credentials",
+                  "claims": {
+                    "sub": "user-1234",
+                    "aud": ["myclient"]
+                  }
+                }
+              ]
+            }
+          ]
+        }
     command: >
       --issuer-id mock
+    volumes:
+      - ./mock-oauth2-config.json:/app/mock-oauth2-config.json:ro
 
 
 volumes:
