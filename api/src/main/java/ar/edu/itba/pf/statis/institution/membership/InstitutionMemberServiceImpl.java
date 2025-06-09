@@ -1,7 +1,6 @@
 package ar.edu.itba.pf.statis.institution.membership;
 
 import ar.edu.itba.pf.statis.institution.Institution;
-import ar.edu.itba.pf.statis.institution.InstitutionRepository;
 import ar.edu.itba.pf.statis.institution.exception.AlreadyInInstitutionException;
 import ar.edu.itba.pf.statis.institution.exception.ForbiddenMemberDeleteException;
 import ar.edu.itba.pf.statis.institution.exception.ForbiddenRoleUpdateException;
@@ -9,7 +8,6 @@ import ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.institution.membership.dto.UpdateInstitutionMemberRequest;
 import ar.edu.itba.pf.statis.user.User;
-import ar.edu.itba.pf.statis.user.UserService;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -24,10 +22,7 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
 
     private final InstitutionMemberRepository institutionMemberRepository;
 
-    public InstitutionMemberServiceImpl(
-            InstitutionMemberRepository institutionMemberRepository,
-            InstitutionRepository institutionRepository,
-            UserService userService) {
+    public InstitutionMemberServiceImpl(InstitutionMemberRepository institutionMemberRepository) {
         this.institutionMemberRepository = institutionMemberRepository;
     }
 
@@ -107,8 +102,9 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
             UpdateInstitutionMemberRequest request,
             long requesterId) {
 
-        InstitutionMember member = getMember(institutionId, userId, requesterId)
-                .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
+        InstitutionMember member =
+                getMember(institutionId, userId, requesterId)
+                        .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
 
         // Admin and creator can upgrade to admin
         // Only creator can downgrade to member
@@ -155,9 +151,10 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
             throw new NotInstitutionAdminException(institutionId, userId);
         }
 
-        InstitutionMember member = institutionMemberRepository
-                .findByInstitutionIdAndUserId(institutionId, userId)
-                .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
+        InstitutionMember member =
+                institutionMemberRepository
+                        .findByInstitutionIdAndUserId(institutionId, userId)
+                        .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
 
         // Creator cannot be deleted
         InstitutionRole role = member.getRole();

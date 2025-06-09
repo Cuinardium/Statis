@@ -25,11 +25,14 @@ public interface InstitutionMemberRepository
 
     Optional<InstitutionMember> findByInstitutionIdAndUserId(Long institutionId, Long userId);
 
-    @Query("""
-                SELECT CASE WHEN COUNT(im) > 0 THEN true ELSE false END
-                FROM InstitutionMember im1
-                JOIN InstitutionMember im2 ON im1.institution.id = im2.institution.id
-                WHERE im1.user.id = :userId AND im2.user.id = :otherUserId
+    @Query(
+            """
+            select case when (count(im) > 0) then true else false end
+            from InstitutionMember im
+            where im.user.id = :userid
+              and im.institution.id in (
+                  select im2.institution.id from InstitutionMember im2 where im2.user.id = :otheruserid
+              )
             """)
     boolean existsSharedInstitution(
             @Param("userId") Long userId, @Param("otherUserId") Long otherUserId);
