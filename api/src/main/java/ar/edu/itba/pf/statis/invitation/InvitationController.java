@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** InvitationController */
 @RestController
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "accessTokenAuth")
 @Tag(name = "Invitations", description = "Endpoints for managing invitations to institutions")
 @RequestMapping("/invitations")
 public class InvitationController {

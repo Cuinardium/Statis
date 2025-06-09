@@ -20,7 +20,20 @@ import org.springframework.context.annotation.Configuration;
 import java.util.List;
 
 @OpenAPIDefinition(info = @Info(title = "Statis Api", version = "v1"))
-@SecurityScheme(name = "bearerAuth", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
+@SecurityScheme(
+    name = "accessTokenAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT",
+    description = "JWT access token issued by the auth server. Use this for standard API authentication."
+)
+@SecurityScheme(
+    name = "idTokenAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT",
+    description = "JWT ID token, used for initial user registration to verify identity and email."
+)
 @Configuration
 public class OpenApiConfig {
 

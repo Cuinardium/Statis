@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** InstitutionMemberController */
 @RestController
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "accessTokenAuth")
 @Tag(name = "Institution Members", description = "Endpoints for managing institution members")
 @RequestMapping("/institutions/{institutionId:\\d+}/members")
 public class InstitutionMemberController {

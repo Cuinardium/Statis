@@ -2,6 +2,7 @@ package ar.edu.itba.pf.statis.user;
 
 import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberService;
 import ar.edu.itba.pf.statis.user.dto.CreateUserRequest;
+import ar.edu.itba.pf.statis.user.dto.UserIdentity;
 import ar.edu.itba.pf.statis.user.exception.UserAlreadyExistsException;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,8 +27,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public User createUser(CreateUserRequest userRequest, String sub) {
-        if (userRepository.findBySub(sub).isPresent()) {
+    public User createUser(CreateUserRequest userRequest, UserIdentity identity) {
+        String sub = identity.getSub();
+        String email = identity.getEmail();
+
+        if (userRepository.findBySub(sub).isPresent()
+                || userRepository.findByEmail(email).isPresent()) {
             throw new UserAlreadyExistsException(sub);
         }
 

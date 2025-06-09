@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 @Controller
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "accessTokenAuth")
 @Tag(name = "Institutions", description = "Endpoints for managing institutions")
 @RequestMapping("/institutions")
 public class InstitutionController {

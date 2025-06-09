@@ -39,4 +39,22 @@ public class UserExceptionHandler {
         ErrorDto error = new ErrorDto("NOT_USER", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
     }
+
+    @ExceptionHandler(UserNotVerifiedException.class)
+    public ResponseEntity<ErrorDto> handleUserNotVerified(UserNotVerifiedException ex) {
+
+        logger.info("User not verified: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("USER_NOT_VERIFIED", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
+
+    @ExceptionHandler(InvalidIdTokenException.class)
+    public ResponseEntity<ErrorDto> handleInvalidIdToken(InvalidIdTokenException ex) {
+
+        logger.info("Invalid ID token: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("INVALID_ID_TOKEN", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    }
 }
