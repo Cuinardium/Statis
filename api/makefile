@@ -20,6 +20,7 @@ help:
 	@echo "  make verify          - Run all checks"
 	@echo "  make clean-install   - Clean and install in one go"
 	@echo "  make token           - Request an access token from the mock OAuth2 server"
+	@echo "  make idtoken         - Request an ID token with custom claims from the mock OAuth2 server"
 
 clean:
 	$(MVN) clean
