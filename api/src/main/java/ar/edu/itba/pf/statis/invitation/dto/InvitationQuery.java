@@ -2,6 +2,7 @@
 package ar.edu.itba.pf.statis.invitation.dto;
 
 import ar.edu.itba.pf.statis.invitation.dto.validation.AtLeastOnePresent;
+import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -15,6 +16,9 @@ import lombok.NoArgsConstructor;
 @AtLeastOnePresent
 public class InvitationQuery {
 
-    private long userId;
-    private long institutionId;
+    @Positive(message = "User ID must be positive")
+    private Long userId;
+
+    @Positive(message = "Institution ID must be positive")
+    private Long institutionId;
 }

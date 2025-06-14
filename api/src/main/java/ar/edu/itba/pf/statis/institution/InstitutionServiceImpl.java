@@ -75,12 +75,6 @@ public class InstitutionServiceImpl implements InstitutionService {
                 .findById(institutionId)
                 .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
 
-        // Check if the requester is a member of the institution
-        // TODO: Aca hago 2 llamadas a BD se podria optimizasr a 1
-        if (!institutionMemberService.isMember(requesterId, institutionId)) {
-            throw new InstitutionNotFoundException(institutionId);
-        }
-
         // Check if the requester is an admin
         if (!institutionMemberService.isAdmin(requesterId, institutionId)) {
             throw new NotInstitutionAdminException(institutionId, requesterId);

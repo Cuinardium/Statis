@@ -155,23 +155,18 @@ public class InvitationServiceImpl implements InvitationService {
             InvitationQuery query, long requesterId, Pageable pageable) {
         Specification<Invitation> spec = Specification.where(null);
 
-        if (query.getUserId() != 0) {
-
+        if (query.getUserId() != null) {
             if (requesterId != query.getUserId()) {
                 throw new NotUserException(requesterId, query.getUserId());
             }
-
-            spec = spec.and((root, _, cb) -> cb.equal(root.get("userId"), query.getUserId()));
+            spec = spec.and(InvitationSpecifications.hasUserId(query.getUserId()));
         }
 
-        if (query.getInstitutionId() != 0) {
-
+        if (query.getInstitutionId() != null) {
             if (!institutionMemberService.isAdmin(requesterId, query.getInstitutionId())) {
                 throw new NotInstitutionAdminException(query.getInstitutionId(), requesterId);
             }
-
-            spec = spec.and(
-                    (root, _, cb) -> cb.equal(root.get("institutionId"), query.getInstitutionId()));
+            spec = spec.and(InvitationSpecifications.hasInstitutionId(query.getInstitutionId()));
         }
 
         return invitationRepository.findAll(spec, pageable);

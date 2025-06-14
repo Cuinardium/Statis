@@ -4,6 +4,7 @@ import ar.edu.itba.pf.statis.institution.Institution;
 import ar.edu.itba.pf.statis.team.membership.TeamMembership;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -30,6 +31,9 @@ public class Team {
     @GeneratedValue
     private Long id;
 
+    @Column(nullable = false)
+    private String name;
+
     /* --- Relaciones --- */
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
@@ -38,4 +42,9 @@ public class Team {
     // Miembros del equipo con datos adicionales
     @OneToMany(mappedBy = "team", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<TeamMembership> members = new HashSet<>();
+
+    public Team(String name, Institution institution) {
+        this.name = name;
+        this.institution = institution;
+    }
 }
