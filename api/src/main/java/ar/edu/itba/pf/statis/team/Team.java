@@ -1,7 +1,7 @@
 package ar.edu.itba.pf.statis.team;
 
 import ar.edu.itba.pf.statis.institution.Institution;
-import ar.edu.itba.pf.statis.team.membership.TeamMembership;
+import ar.edu.itba.pf.statis.team.membership.TeamMember;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -41,7 +41,7 @@ public class Team {
 
     // Miembros del equipo con datos adicionales
     @OneToMany(mappedBy = "team", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<TeamMembership> members = new HashSet<>();
+    private Set<TeamMember> members = new HashSet<>();
 
     public Team(String name, Institution institution) {
         this.name = name;

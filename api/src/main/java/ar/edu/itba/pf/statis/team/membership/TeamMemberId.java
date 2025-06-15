@@ -12,7 +12,7 @@ import java.io.Serializable;
 @Getter
 @Setter
 @NoArgsConstructor
-public class TeamMembershipId implements Serializable {
+public class TeamMemberId implements Serializable {
     private Long teamId;
     private Long userId;
 }

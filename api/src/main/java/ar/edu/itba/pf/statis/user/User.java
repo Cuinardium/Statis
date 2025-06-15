@@ -2,7 +2,7 @@ package ar.edu.itba.pf.statis.user;
 
 import ar.edu.itba.pf.statis.institution.membership.InstitutionMember;
 import ar.edu.itba.pf.statis.invitation.Invitation;
-import ar.edu.itba.pf.statis.team.membership.TeamMembership;
+import ar.edu.itba.pf.statis.team.membership.TeamMember;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -66,5 +66,5 @@ public class User {
 
     // Pertenencias a equipos (camiseta, posición, etc.)
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<TeamMembership> teamMemberships = new HashSet<>();
+    private Set<TeamMember> teamMemberships = new HashSet<>();
 }

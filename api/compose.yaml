@@ -49,9 +49,6 @@ services:
         }
     command: >
       --issuer-id mock
-    volumes:
-      - ./mock-oauth2-config.json:/app/mock-oauth2-config.json:ro
-
 
 volumes:
   statis-dev-data:

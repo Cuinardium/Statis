@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import jakarta.validation.Valid;
 
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.http.ResponseEntity;
@@ -52,7 +53,7 @@ public class InstitutionMemberController {
     public ResponseEntity<Slice<InstitutionMemberDto>> getMembers(
             @CurrentUserId Long currentUserId,
             @PathVariable long institutionId,
-            Pageable pageable) {
+            @ParameterObject Pageable pageable) {
 
         Slice<InstitutionMember> members = institutionMemberService.getMembers(institutionId, currentUserId, pageable);
         Slice<InstitutionMemberDto> memberDtos = members.map(InstitutionMemberDto::fromModel);
