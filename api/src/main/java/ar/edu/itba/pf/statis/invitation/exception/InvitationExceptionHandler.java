@@ -38,4 +38,12 @@ public class InvitationExceptionHandler {
         ErrorDto error = new ErrorDto("NOT_PENDING", ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
+
+    @ExceptionHandler(InvitationAlreadyExists.class)
+    public ResponseEntity<ErrorDto> handleInvitationAlreadyExists(InvitationAlreadyExists ex) {
+        logger.info("Invitation already exists: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("INVITATION_ALREADY_EXISTS", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
 }

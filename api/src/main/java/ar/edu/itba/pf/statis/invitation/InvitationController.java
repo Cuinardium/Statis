@@ -84,7 +84,7 @@ public class InvitationController {
         @ApiResponse(responseCode = "404", description = "User with given email not found"),
         @ApiResponse(
                 responseCode = "409",
-                description = "Conflict - User already in an institution")
+                description = "Conflict - User already in an institution or invitation already sent")
     })
     @PostMapping
     public ResponseEntity<InvitationDto> createInvitation(

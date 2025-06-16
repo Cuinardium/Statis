@@ -11,6 +11,7 @@ import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.invitation.dto.CreateInvitationRequest;
 import ar.edu.itba.pf.statis.invitation.dto.InvitationQuery;
 import ar.edu.itba.pf.statis.invitation.dto.UpdateInvitationRequest;
+import ar.edu.itba.pf.statis.invitation.exception.InvitationAlreadyExists;
 import ar.edu.itba.pf.statis.invitation.exception.InvitationNotFoundException;
 import ar.edu.itba.pf.statis.invitation.exception.NotInviteeException;
 import ar.edu.itba.pf.statis.invitation.exception.NotPendingException;
@@ -76,6 +77,10 @@ public class InvitationServiceImpl implements InvitationService {
                 .getInstitutionById(institutionId, creatorId)
                 .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
 
+        if (invitationRepository.existsByInvitedUserIdAndInstitutionId(inviteeId, institutionId)) {
+            throw new InvitationAlreadyExists(inviteeId, institutionId);
+        }
+
         Invitation invitation = new Invitation(invitee, institution, InvitationStatus.PENDING);
         invitation = invitationRepository.save(invitation);
 
@@ -114,6 +119,17 @@ public class InvitationServiceImpl implements InvitationService {
         if (newStatus == InvitationStatus.ACCEPTED) {
             Institution institution = invitation.getInstitution();
             institutionMemberService.addMember(institution, invitee, InstitutionRole.MEMBER);
+
+            // Cancel all other pending invitations for the user
+            invitationRepository
+                    .findAllByInvitedUserIdAndStatus(invitee.getId(), InvitationStatus.PENDING)
+                    .forEach(
+                            pendingInvitation -> {
+                                if (pendingInvitation.getId() != invitationId) {
+                                    pendingInvitation.setStatus(InvitationStatus.DECLINED);
+                                    invitationRepository.save(pendingInvitation);
+                                }
+                            });
         }
 
         // TODO: MAIL?
