@@ -92,7 +92,7 @@ public class UserController {
     public ResponseEntity<UserDto> getCurrentUser(@CurrentUserId Long currentUserId) {
         return userService
                 .getUserById(currentUserId, currentUserId)
-                .map(UserDto::fromModel)
+                .map(UserDto::fromModelWithLinks)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
