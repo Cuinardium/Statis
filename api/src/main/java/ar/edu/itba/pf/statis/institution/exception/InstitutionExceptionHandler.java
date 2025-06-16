@@ -77,4 +77,13 @@ public class InstitutionExceptionHandler {
         ErrorDto error = new ErrorDto("FORBIDDEN_MEMBER_DELETE", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
     }
+
+    @ExceptionHandler(UserInTeamException.class)
+    public ResponseEntity<ErrorDto> handleUserInTeam(UserInTeamException ex) {
+
+        logger.info("User is in a team: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("USER_IN_TEAM", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
 }

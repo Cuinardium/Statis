@@ -1,12 +1,8 @@
 package ar.edu.itba.pf.statis.institution;
 
-import ar.edu.itba.pf.statis.institution.exception.AlreadyInInstitutionException;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionMember;
-import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberId;
-import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.invitation.Invitation;
 import ar.edu.itba.pf.statis.team.Team;
-import ar.edu.itba.pf.statis.user.User;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -30,9 +26,7 @@ import java.util.Set;
 @NoArgsConstructor
 public class Institution {
 
-    @Id
-    @GeneratedValue
-    private Long id;
+    @Id @GeneratedValue private Long id;
 
     @Column(nullable = false)
     private String name;

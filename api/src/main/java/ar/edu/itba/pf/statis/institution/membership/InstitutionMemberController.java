@@ -96,6 +96,7 @@ public class InstitutionMemberController {
             @ApiResponse(responseCode = "403", description = "Forbidden - User is not allowed to update this member"),
             @ApiResponse(responseCode = "404", description = "Not Found - Member or institution does not exist or"
                     + " user is not a member of the institution"),
+            @ApiResponse(responseCode = "409", description = "Conflict - Member is in a team and cannot be updated to admin"),
     })
     @PatchMapping("/{userId:\\d+}")
     public ResponseEntity<InstitutionMemberDto> updateMember(
@@ -118,6 +119,7 @@ public class InstitutionMemberController {
             @ApiResponse(responseCode = "403", description = "Forbidden - User is not allowed to delete this member"),
             @ApiResponse(responseCode = "404", description = "Not Found - Member or institution does not exist or"
                     + " user is not a member of the institution"),
+            @ApiResponse(responseCode = "409", description = "Conflict - Member is in a team and cannot be deleted"),
     })
     @DeleteMapping("/{userId:\\d+}")
     public ResponseEntity<Void> deleteMember(

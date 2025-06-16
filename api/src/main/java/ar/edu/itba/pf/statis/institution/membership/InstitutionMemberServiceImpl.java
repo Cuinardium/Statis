@@ -7,6 +7,7 @@ import ar.edu.itba.pf.statis.institution.exception.ForbiddenMemberDeleteExceptio
 import ar.edu.itba.pf.statis.institution.exception.ForbiddenRoleUpdateException;
 import ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
+import ar.edu.itba.pf.statis.institution.exception.UserInTeamException;
 import ar.edu.itba.pf.statis.institution.membership.dto.UpdateInstitutionMemberRequest;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
@@ -119,6 +120,11 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
             throw new ForbiddenRoleUpdateException(requesterId, userId, currentRole, newRole);
         }
 
+        // If user is in team, they cannot be admin
+        if (newRole == InstitutionRole.ADMIN && accessControlService.isInATeam(userId)) {
+            throw new UserInTeamException(userId);
+        }
+
         // Admins can upgrade members to admin, and we already checked that
         member.setRole(newRole);
         return institutionMemberRepository.save(member);
@@ -151,6 +157,10 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
             throw new ForbiddenMemberDeleteException(userId, requesterId, role);
         }
 
+        // Member is in a team and cannot be deleted
+        if (accessControlService.isInATeam(userId)) {
+            throw new UserInTeamException(userId);
+        }
 
         institutionMemberRepository.delete(member);
     }
