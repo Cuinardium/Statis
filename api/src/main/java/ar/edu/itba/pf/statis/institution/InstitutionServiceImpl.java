@@ -47,9 +47,10 @@ public class InstitutionServiceImpl implements InstitutionService {
     @Transactional
     public Institution createInstitution(CreateInstitutionRequest request, long creatorId) {
 
-        User creator = userService
-                .getUserById(creatorId, creatorId)
-                .orElseThrow(() -> new UserNotFoundException(creatorId));
+        User creator =
+                userService
+                        .getUserById(creatorId, creatorId)
+                        .orElseThrow(() -> UserNotFoundException.byId(creatorId));
 
         // Only one institution per user
         if (institutionMemberService.isInAnInstitution(creatorId)) {

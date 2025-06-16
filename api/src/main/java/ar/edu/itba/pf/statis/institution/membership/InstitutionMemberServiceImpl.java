@@ -8,6 +8,7 @@ import ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.institution.membership.dto.UpdateInstitutionMemberRequest;
 import ar.edu.itba.pf.statis.user.User;
+import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -154,7 +155,7 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
         InstitutionMember member =
                 institutionMemberRepository
                         .findByInstitutionIdAndUserId(institutionId, userId)
-                        .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
+                        .orElseThrow(() -> UserNotFoundException.byId(userId));
 
         // Creator cannot be deleted
         InstitutionRole role = member.getRole();

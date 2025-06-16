@@ -71,7 +71,7 @@ public class TeamMemberServiceImpl implements TeamMemberService {
         User user =
                 userService
                         .getUserById(request.getUserId(), creatorId)
-                        .orElseThrow(() -> new UserNotFoundException(request.getUserId()));
+                        .orElseThrow(() -> UserNotFoundException.byId(request.getUserId()));
 
         if (institutionMemberService.isAdmin(user.getId(), institutionId)) {
             throw new UserIsAdminException(user.getId(), institutionId);

@@ -59,9 +59,10 @@ public class InvitationServiceImpl implements InvitationService {
 
         // User already in an institution
         String inviteeEmail = invitationRequest.getInviteeEmail();
-        User invitee = userService
-                .getUserByEmail(inviteeEmail)
-                .orElseThrow(() -> new UserNotFoundException(inviteeEmail));
+        User invitee =
+                userService
+                        .getUserByEmail(inviteeEmail)
+                        .orElseThrow(() -> UserNotFoundException.byEmail(inviteeEmail));
 
         long inviteeId = invitee.getId();
         if (institutionMemberService.isInAnInstitution(inviteeId)) {
