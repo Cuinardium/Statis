@@ -19,15 +19,5 @@ public interface InstitutionMemberService {
 
     void deleteMember(long institutionId, long userId, long requesterId);
 
-
-
-    boolean isAdmin(long userId, long institutionId);
-    boolean isMember(long userId, long institutionId);
-    boolean isCreator(long userId, long institutionId);
-
-    boolean isInAnInstitution(long userId);
-
-    boolean sharesInstitution(long userId, long otherUserId);
-
     void addMember(Institution institution, User user, InstitutionRole role);
 }

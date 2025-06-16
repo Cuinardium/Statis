@@ -16,4 +16,6 @@ public interface TeamMemberRepository
     boolean existsByTeamIdAndUserId(Long id, long userId);
 
     Optional<TeamMember> findByTeamIdAndUserId(long teamId, long memberId);
+
+    boolean existsByUserId(long userId);
 }

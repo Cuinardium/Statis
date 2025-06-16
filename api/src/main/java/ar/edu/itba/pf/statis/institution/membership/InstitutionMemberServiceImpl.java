@@ -1,5 +1,6 @@
 package ar.edu.itba.pf.statis.institution.membership;
 
+import ar.edu.itba.pf.statis.access.AccessControlService;
 import ar.edu.itba.pf.statis.institution.Institution;
 import ar.edu.itba.pf.statis.institution.exception.AlreadyInInstitutionException;
 import ar.edu.itba.pf.statis.institution.exception.ForbiddenMemberDeleteException;
@@ -15,7 +16,6 @@ import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -23,30 +23,13 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
 
     private final InstitutionMemberRepository institutionMemberRepository;
 
-    public InstitutionMemberServiceImpl(InstitutionMemberRepository institutionMemberRepository) {
+    private final AccessControlService accessControlService;
+
+    public InstitutionMemberServiceImpl(
+            InstitutionMemberRepository institutionMemberRepository,
+            AccessControlService accessControlService) {
         this.institutionMemberRepository = institutionMemberRepository;
-    }
-
-    @Override
-    public boolean isAdmin(long userId, long institutionId) {
-        return institutionMemberRepository.existsByInstitutionIdAndUserIdAndRoleIn(
-                institutionId, userId, List.of(InstitutionRole.CREATOR, InstitutionRole.ADMIN));
-    }
-
-    @Override
-    public boolean isMember(long userId, long institutionId) {
-        return institutionMemberRepository.existsByUserIdAndInstitutionId(userId, institutionId);
-    }
-
-    @Override
-    public boolean isCreator(long userId, long institutionId) {
-        return institutionMemberRepository.existsByInstitutionIdAndUserIdAndRole(
-                institutionId, userId, InstitutionRole.CREATOR);
-    }
-
-    @Override
-    public boolean isInAnInstitution(long userId) {
-        return institutionMemberRepository.existsByUserId(userId);
+        this.accessControlService = accessControlService;
     }
 
     @Transactional
@@ -55,10 +38,10 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
         long userId = user.getId();
         long institutionId = institution.getId();
 
-        if (isInAnInstitution(userId)) {
+        if (accessControlService.isInAnInstitution(userId)) {
             throw new AlreadyInInstitutionException(userId);
         }
-        if (isMember(userId, institutionId)) {
+        if (accessControlService.isMember(userId, institutionId)) {
             throw new AlreadyInInstitutionException(userId, institutionId);
         }
 
@@ -78,7 +61,7 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
     @Override
     public Slice<InstitutionMember> getMembers(
             long institutionId, long requesterId, Pageable pageable) {
-        if (!isMember(requesterId, institutionId)) {
+        if (!accessControlService.isMember(requesterId, institutionId)) {
             throw new InstitutionNotFoundException(institutionId);
         }
 
@@ -88,7 +71,7 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
     @Override
     public Optional<InstitutionMember> getMember(
             long institutionId, long userId, long requesterId) {
-        if (!isMember(requesterId, institutionId)) {
+        if (!accessControlService.isMember(requesterId, institutionId)) {
             throw new InstitutionNotFoundException(institutionId);
         }
 
@@ -110,7 +93,7 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
         // Admin and creator can upgrade to admin
         // Only creator can downgrade to member
         // No one can change role to creator or downgrade creator
-        if (!isAdmin(requesterId, institutionId)) {
+        if (!accessControlService.isAdmin(requesterId, institutionId)) {
             throw new NotInstitutionAdminException(institutionId, userId);
         }
 
@@ -131,7 +114,7 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
         // Only creator can downgrade admin to member
         if (currentRole == InstitutionRole.ADMIN
                 && newRole == InstitutionRole.MEMBER
-                && !isCreator(requesterId, institutionId)) {
+                && !accessControlService.isCreator(requesterId, institutionId)) {
 
             throw new ForbiddenRoleUpdateException(requesterId, userId, currentRole, newRole);
         }
@@ -144,11 +127,11 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
     @Override
     @Transactional
     public void deleteMember(long institutionId, long userId, long requesterId) {
-        if (!isMember(requesterId, institutionId)) {
+        if (!accessControlService.isMember(requesterId, institutionId)) {
             throw new InstitutionNotFoundException(institutionId);
         }
 
-        if (!isAdmin(requesterId, institutionId)) {
+        if (!accessControlService.isAdmin(requesterId, institutionId)) {
             throw new NotInstitutionAdminException(institutionId, userId);
         }
 
@@ -164,15 +147,11 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
         }
 
         // Only creator can kick admin
-        if (role == InstitutionRole.ADMIN && !isCreator(requesterId, institutionId)) {
+        if (role == InstitutionRole.ADMIN && !accessControlService.isCreator(requesterId, institutionId)) {
             throw new ForbiddenMemberDeleteException(userId, requesterId, role);
         }
 
-        institutionMemberRepository.delete(member);
-    }
 
-    @Override
-    public boolean sharesInstitution(long userId, long otherUserId) {
-        return institutionMemberRepository.existsSharedInstitution(userId, otherUserId);
+        institutionMemberRepository.delete(member);
     }
 }
