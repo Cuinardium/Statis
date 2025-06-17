@@ -2,6 +2,9 @@ package ar.edu.itba.pf.statis.user;
 
 import ar.edu.itba.pf.statis.access.AccessControlService;
 import ar.edu.itba.pf.statis.access.AccessControlServiceImpl;
+import ar.edu.itba.pf.statis.user.dto.CreateUserRequest;
+import ar.edu.itba.pf.statis.user.dto.UserIdentity;
+import ar.edu.itba.pf.statis.user.exception.UserAlreadyExistsException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,6 +37,51 @@ public class UserServiceImplTest {
 
     @InjectMocks
     private UserServiceImpl us;
+
+    // ========== CREATE USER ==========
+
+    @Test()
+    public void shouldThrowUserAlreadyExistsException_whenSUBAlreadyExists() {
+        // 1. Preconditions
+        Mockito.when(userRepository.findBySub(TEST_USER_SUB)).thenReturn(Optional.of(new User()));
+        // 2. Exercise class under test
+        // 3. Meaningful assertions
+        Assertions.assertThrows(UserAlreadyExistsException.class, () -> us.createUser(null, new UserIdentity(TEST_USER_SUB, TEST_USER_EMAIL)));
+    }
+
+    @Test
+    public void shouldThrowUserAlreadyExistsException_whenEmailIsAlreadyInUse() {
+        // 1. Preconditions
+        Mockito.when(userRepository.findBySub(TEST_USER_SUB)).thenReturn(Optional.empty());
+        Mockito.when(userRepository.findByEmail(TEST_USER_EMAIL)).thenReturn(Optional.of(new User()));
+        // 2. Exercise class under test
+        // 3. Meaningful assertions
+        Assertions.assertThrows(UserAlreadyExistsException.class, () -> us.createUser(null, new UserIdentity(TEST_USER_SUB, TEST_USER_EMAIL)));
+    }
+
+    @Test
+    public void shouldReturnUser_whenSubAndEmailAreNew() {
+        // 1. Preconditions
+        Mockito.when(userRepository.findBySub(TEST_USER_SUB)).thenReturn(Optional.empty());
+        Mockito.when(userRepository.findByEmail(TEST_USER_EMAIL)).thenReturn(Optional.empty());
+        Mockito.when(userRepository.save(Mockito.any(User.class)))
+                .thenReturn(
+                    new User(TEST_USER_SUB, TEST_USER_NAME, TEST_USER_EMAIL, TEST_USER_BIRTHDATE)
+                );
+        
+        // 2. Exercise class under test
+        User user = us.createUser(new CreateUserRequest(TEST_USER_NAME, TEST_USER_BIRTHDATE), new UserIdentity(TEST_USER_SUB, TEST_USER_EMAIL));
+
+        // 3. Meaningful assertions
+        // TODO: should we add a builder to propperly attach userID?
+        // Assertions.assertEquals(TEST_USER_ID, user.getId());
+        Assertions.assertEquals(TEST_USER_SUB, user.getSub());
+        Assertions.assertEquals(TEST_USER_NAME, user.getName());
+        Assertions.assertEquals(TEST_USER_EMAIL, user.getEmail());
+        Assertions.assertEquals(TEST_USER_BIRTHDATE, user.getBirthDate());
+    }
+
+    // ========== GET USER BY ID ==========
 
     @Test
     public void shouldReturnUser_whenUserAndRequesterShareInstitution() {
