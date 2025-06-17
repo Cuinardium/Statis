@@ -5,18 +5,19 @@ import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { AuthProvider, useAuth } from '../providers/AuthProvider'; // make sure useAuth is exported
+import { AuthProvider, useAuth } from '../providers/AuthProvider';
 import { QueryProvider } from '@/providers/QueryProvider';
 
 function RootNavigator() {
   const { user } = useAuth();
+
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
       {user ? (
         <Stack.Screen name="(tabs)" />
       ) : (
-        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(auth)/index" />
       )}
       <Stack.Screen name="+not-found" />
     </Stack>
