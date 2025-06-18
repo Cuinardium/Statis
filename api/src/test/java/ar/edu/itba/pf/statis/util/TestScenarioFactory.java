@@ -15,6 +15,7 @@ import ar.edu.itba.pf.statis.team.membership.TeamMemberRepository;
 import ar.edu.itba.pf.statis.team.membership.TeamRole;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserRepository;
+import jakarta.transaction.Transactional;
 
 import org.springframework.stereotype.Component;
 
@@ -52,6 +53,17 @@ public class TestScenarioFactory {
 
     public ScenarioBuilder newScenario() {
         return new ScenarioBuilder();
+    }
+
+    @Transactional
+    public void reset() {
+        // Aca importa el orden por las FK
+        teamMemberRepo.deleteAll();
+        teamRepo.deleteAll();
+        invitationRepo.deleteAll();
+        memberRepo.deleteAll();
+        institutionRepo.deleteAll();
+        userRepo.deleteAll();
     }
 
     public class ScenarioBuilder {
