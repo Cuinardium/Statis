@@ -8,10 +8,9 @@ import ar.edu.itba.pf.statis.user.dto.UserDto;
 import ar.edu.itba.pf.statis.util.MockOAuth2ServerInitializer;
 import ar.edu.itba.pf.statis.util.TestScenarioFactory;
 import ar.edu.itba.pf.statis.util.TestScenarioFactory.TestScenario;
-import java.time.LocalDate;
-import java.util.Map;
-import java.util.Optional;
+
 import no.nav.security.mock.oauth2.MockOAuth2Server;
+
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -24,35 +23,41 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.Optional;
+
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@ContextConfiguration(initializers = { MockOAuth2ServerInitializer.class })
+@ContextConfiguration(initializers = {MockOAuth2ServerInitializer.class})
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class UserIntegrationTest {
 
-    @Container
-    @ServiceConnection
+    @Container @ServiceConnection
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17");
 
-    @Autowired
-    MockOAuth2Server mockOAuth2Server;
-    @Autowired
-    TestRestTemplate restTemplate;
+    @Autowired MockOAuth2Server mockOAuth2Server;
+    @Autowired TestRestTemplate restTemplate;
 
-    @Autowired
-    TestScenarioFactory factory;
+    @Autowired TestScenarioFactory factory;
 
-    @Autowired
-    UserRepository userRepo;
+    @Autowired UserRepository userRepo;
 
     private String issueToken(String sub, String email, boolean verified) {
-        return mockOAuth2Server.issueToken("default", sub, "client", Map.of("email", email, "email_verified", verified))
+        return mockOAuth2Server
+                .issueToken(
+                        "default",
+                        sub,
+                        "client",
+                        Map.of("email", email, "email_verified", verified))
                 .serialize();
     }
 
     private String issueToken(String sub, String email) {
-        return mockOAuth2Server.issueToken("default", sub, "client", Map.of("email", email, "email_verified", true))
+        return mockOAuth2Server
+                .issueToken(
+                        "default", sub, "client", Map.of("email", email, "email_verified", true))
                 .serialize();
     }
 
@@ -67,14 +72,16 @@ class UserIntegrationTest {
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(token);
             headers.setContentType(MediaType.APPLICATION_JSON);
-            return restTemplate.postForEntity("/users", new HttpEntity<>(body, headers), UserDto.class);
+            return restTemplate.postForEntity(
+                    "/users", new HttpEntity<>(body, headers), UserDto.class);
         }
 
         private ResponseEntity<String> postUserRaw(String token, String json) {
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(token);
             headers.setContentType(MediaType.APPLICATION_JSON);
-            return restTemplate.postForEntity("/users", new HttpEntity<>(json, headers), String.class);
+            return restTemplate.postForEntity(
+                    "/users", new HttpEntity<>(json, headers), String.class);
         }
 
         @Test
@@ -122,7 +129,8 @@ class UserIntegrationTest {
             postUser(token1, new CreateUserRequest("Dup", LocalDate.of(1995, 3, 15)));
 
             String token2 = issueToken("sub-dup", "dup@example.com", true);
-            var response = postUser(token2, new CreateUserRequest("Dup", LocalDate.of(1995, 3, 15)));
+            var response =
+                    postUser(token2, new CreateUserRequest("Dup", LocalDate.of(1995, 3, 15)));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         }
@@ -154,19 +162,30 @@ class UserIntegrationTest {
 
             @Test
             void shouldReject_whenBirthDateInFuture() {
-                CreateUserRequest req = new CreateUserRequest("Future", LocalDate.now().plusDays(1));
+                CreateUserRequest req =
+                        new CreateUserRequest("Future", LocalDate.now().plusDays(1));
                 var response = postUser(token, req);
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
 
             @Test
+            void shouldReject_whenNameNull() {
+                String json = "{\"name\":null, \"birthDate\":\"1990-01-01\"}";
+                var response = postUserRaw(token, json);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            }
+
+            @Test
             void shouldReject_whenBirthDateNull() {
-                String json = """
-                {
-                    "name" : "NullBirth", "birthDate" : null
-                }
-                """;
-                    var response = postUserRaw(token, json);
+                String json = "{\"name\":\"NullBirth\",\"birthDate\":null}";
+                var response = postUserRaw(token, json);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            }
+
+            @Test
+            void shouldReject_whenRequestBodyInvalid() {
+                String json = "{\"name\":\"Invalid\", \"birthDate\":\"not-a-date\"}";
+                var response = postUserRaw(token, json);
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
         }
@@ -191,13 +210,14 @@ class UserIntegrationTest {
             String sub = "self-sub";
             String email = "self@mail.com";
 
-            User user = factory.newScenario()
-                    .createUser(sub)
-                    .createInstitution("MyInst")
-                    .addMember(sub, InstitutionRole.ADMIN)
-                    .build()
-                    .users()
-                    .get(0);
+            User user =
+                    factory.newScenario()
+                            .createUser(sub)
+                            .createInstitution("MyInst")
+                            .addMember(sub, InstitutionRole.ADMIN)
+                            .build()
+                            .users()
+                            .get(0);
 
             String token = issueToken(sub, email);
             var response = get(token, user.getId());
@@ -208,13 +228,14 @@ class UserIntegrationTest {
 
         @Test
         void shouldReturn200_whenUsersShareInstitution() {
-            TestScenario scenario = factory.newScenario()
-                    .createUser("sub-1")
-                    .createUser("sub-2")
-                    .createInstitution("SharedInst")
-                    .addMember("sub-1", InstitutionRole.MEMBER)
-                    .addMember("sub-2", InstitutionRole.MEMBER)
-                    .build();
+            TestScenario scenario =
+                    factory.newScenario()
+                            .createUser("sub-1")
+                            .createUser("sub-2")
+                            .createInstitution("SharedInst")
+                            .addMember("sub-1", InstitutionRole.MEMBER)
+                            .addMember("sub-2", InstitutionRole.MEMBER)
+                            .build();
 
             User requester = scenario.users().get(0);
             User target = scenario.users().get(1);
@@ -228,21 +249,23 @@ class UserIntegrationTest {
 
         @Test
         void shouldReturn404_whenUsersDoNotShareInstitution() {
-            User user1 = factory.newScenario()
-                    .createUser("sub-a")
-                    .createInstitution("InstA")
-                    .addMember("sub-a", InstitutionRole.ADMIN)
-                    .build()
-                    .users()
-                    .get(0);
+            User user1 =
+                    factory.newScenario()
+                            .createUser("sub-a")
+                            .createInstitution("InstA")
+                            .addMember("sub-a", InstitutionRole.ADMIN)
+                            .build()
+                            .users()
+                            .get(0);
 
-            User user2 = factory.newScenario()
-                    .createUser("sub-b")
-                    .createInstitution("InstB")
-                    .addMember("sub-b", InstitutionRole.ADMIN)
-                    .build()
-                    .users()
-                    .get(0);
+            User user2 =
+                    factory.newScenario()
+                            .createUser("sub-b")
+                            .createInstitution("InstB")
+                            .addMember("sub-b", InstitutionRole.ADMIN)
+                            .build()
+                            .users()
+                            .get(0);
 
             String token = issueToken(user1.getSub(), user1.getEmail());
             var response = get(token, user2.getId());

@@ -6,7 +6,9 @@ import ar.edu.itba.pf.statis.institution.dto.*;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.util.MockOAuth2ServerInitializer;
 import ar.edu.itba.pf.statis.util.TestScenarioFactory;
+
 import no.nav.security.mock.oauth2.MockOAuth2Server;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -34,8 +36,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class InstitutionIntegrationTest {
 
-    @Container
-    @ServiceConnection
+    @Container @ServiceConnection
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17");
 
     @Autowired MockOAuth2Server mockOAuth2Server;
@@ -46,7 +47,9 @@ class InstitutionIntegrationTest {
 
     @Autowired InstitutionRepository institutionRepository;
 
-    private String issueToken(String sub) { return mockOAuth2Server.issueToken("default", sub).serialize(); }
+    private String issueToken(String sub) {
+        return mockOAuth2Server.issueToken("default", sub).serialize();
+    }
 
     @BeforeEach
     void clearDatabase() {
@@ -60,19 +63,21 @@ class InstitutionIntegrationTest {
     @Nested
     class PostInstitutionTests {
 
-        private ResponseEntity<InstitutionDto> postInstitution(String token, CreateInstitutionRequest request) {
+        private ResponseEntity<InstitutionDto> postInstitution(
+                String token, CreateInstitutionRequest request) {
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(token);
             headers.setContentType(MediaType.APPLICATION_JSON);
-            return restTemplate.postForEntity("/institutions", new HttpEntity<>(request, headers),
-                                              InstitutionDto.class);
+            return restTemplate.postForEntity(
+                    "/institutions", new HttpEntity<>(request, headers), InstitutionDto.class);
         }
 
         private ResponseEntity<String> postInstitutionRaw(String token, String json) {
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(token);
             headers.setContentType(MediaType.APPLICATION_JSON);
-            return restTemplate.postForEntity("/institutions", new HttpEntity<>(json, headers), String.class);
+            return restTemplate.postForEntity(
+                    "/institutions", new HttpEntity<>(json, headers), String.class);
         }
 
         @Test
@@ -94,8 +99,10 @@ class InstitutionIntegrationTest {
 
         @Test
         void shouldReturn409_whenUserAlreadyInInstitution() {
-            factory.newScenario().createUser("sub-in").createInstitution("Goethe").addMember("sub-in",
-                                                                                             InstitutionRole.MEMBER);
+            factory.newScenario()
+                    .createUser("sub-in")
+                    .createInstitution("Goethe")
+                    .addMember("sub-in", InstitutionRole.MEMBER);
 
             var token = issueToken("sub-in");
 
@@ -135,11 +142,7 @@ class InstitutionIntegrationTest {
 
             @Test
             void shouldReject_whenNameNull() {
-                String json = """
-                {
-                    "name" : null
-                }
-                """;
+                String json = "{\"name\":null}";
                 var response = postInstitutionRaw(token, json);
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
@@ -157,16 +160,18 @@ class InstitutionIntegrationTest {
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(token);
             HttpEntity<Void> entity = new HttpEntity<>(headers);
-            return restTemplate.exchange("/institutions/" + id, HttpMethod.GET, entity, InstitutionDto.class);
+            return restTemplate.exchange(
+                    "/institutions/" + id, HttpMethod.GET, entity, InstitutionDto.class);
         }
 
         @Test
         void shouldReturn200_whenRequesterIsMember() {
-            var scenario = factory.newScenario()
-                               .createUser("sub-ok")
-                               .createInstitution("Goethe")
-                               .addMember("sub-ok", InstitutionRole.ADMIN)
-                               .build();
+            var scenario =
+                    factory.newScenario()
+                            .createUser("sub-ok")
+                            .createInstitution("Goethe")
+                            .addMember("sub-ok", InstitutionRole.ADMIN)
+                            .build();
 
             String token = issueToken("sub-ok");
             long institutionId = scenario.institution().getId();
@@ -183,11 +188,12 @@ class InstitutionIntegrationTest {
         void shouldReturn404_whenRequesterIsNotMember() {
             factory.newScenario().createUser("sub-not-member").build();
 
-            var otherScenario = factory.newScenario()
-                                    .createUser("sub-member")
-                                    .createInstitution("Goethe")
-                                    .addMember("sub-member", InstitutionRole.ADMIN)
-                                    .build();
+            var otherScenario =
+                    factory.newScenario()
+                            .createUser("sub-member")
+                            .createInstitution("Goethe")
+                            .addMember("sub-member", InstitutionRole.ADMIN)
+                            .build();
 
             String token = issueToken("sub-not-member");
             long institutionId = otherScenario.institution().getId();
@@ -216,12 +222,14 @@ class InstitutionIntegrationTest {
     @Nested
     class PutInstitutionTests {
 
-        private ResponseEntity<InstitutionDto> putInstitution(String token, long id, UpdateInstitutionRequest body) {
+        private ResponseEntity<InstitutionDto> putInstitution(
+                String token, long id, UpdateInstitutionRequest body) {
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(token);
             headers.setContentType(MediaType.APPLICATION_JSON);
             HttpEntity<UpdateInstitutionRequest> entity = new HttpEntity<>(body, headers);
-            return restTemplate.exchange("/institutions/" + id, HttpMethod.PUT, entity, InstitutionDto.class);
+            return restTemplate.exchange(
+                    "/institutions/" + id, HttpMethod.PUT, entity, InstitutionDto.class);
         }
 
         private ResponseEntity<String> putInstitutionRaw(String token, long id, String json) {
@@ -229,16 +237,18 @@ class InstitutionIntegrationTest {
             headers.setBearerAuth(token);
             headers.setContentType(MediaType.APPLICATION_JSON);
             HttpEntity<String> entity = new HttpEntity<>(json, headers);
-            return restTemplate.exchange("/institutions/" + id, HttpMethod.PUT, entity, String.class);
+            return restTemplate.exchange(
+                    "/institutions/" + id, HttpMethod.PUT, entity, String.class);
         }
 
         @Test
         void shouldReturn200_andUpdateInstitution_whenAdmin() {
-            var scenario = factory.newScenario()
-                               .createUser("sub-admin")
-                               .createInstitution("Goethe")
-                               .addMember("sub-admin", InstitutionRole.ADMIN)
-                               .build();
+            var scenario =
+                    factory.newScenario()
+                            .createUser("sub-admin")
+                            .createInstitution("Goethe")
+                            .addMember("sub-admin", InstitutionRole.ADMIN)
+                            .build();
 
             String token = issueToken("sub-admin");
             long id = scenario.institution().getId();
@@ -254,11 +264,12 @@ class InstitutionIntegrationTest {
 
         @Test
         void shouldReturn403_whenUserIsNotAdminButIsMember() {
-            var scenario = factory.newScenario()
-                               .createUser("sub-not-admin")
-                               .createInstitution("Goethe")
-                               .addMember("sub-not-admin", InstitutionRole.MEMBER)
-                               .build();
+            var scenario =
+                    factory.newScenario()
+                            .createUser("sub-not-admin")
+                            .createInstitution("Goethe")
+                            .addMember("sub-not-admin", InstitutionRole.MEMBER)
+                            .build();
 
             String token = issueToken("sub-not-admin");
             var req = new UpdateInstitutionRequest("SAG Villa Ballester");
@@ -272,11 +283,12 @@ class InstitutionIntegrationTest {
         void shouldReturn404_whenUserIsNotMemberOfInstitution() {
             factory.newScenario().createUser("sub-outsider").build();
 
-            var scenario = factory.newScenario()
-                               .createUser("sub-admin")
-                               .createInstitution("Goethe")
-                               .addMember("sub-admin", InstitutionRole.ADMIN)
-                               .build();
+            var scenario =
+                    factory.newScenario()
+                            .createUser("sub-admin")
+                            .createInstitution("Goethe")
+                            .addMember("sub-admin", InstitutionRole.ADMIN)
+                            .build();
 
             String token = issueToken("sub-outsider");
             var req = new UpdateInstitutionRequest("SAG Villa Ballester");
@@ -300,11 +312,12 @@ class InstitutionIntegrationTest {
 
         @Test
         void shouldReturn400_whenNameTooLong() {
-            var scenario = factory.newScenario()
-                               .createUser("sub-val")
-                               .createInstitution("Goethe")
-                               .addMember("sub-val", InstitutionRole.ADMIN)
-                               .build();
+            var scenario =
+                    factory.newScenario()
+                            .createUser("sub-val")
+                            .createInstitution("Goethe")
+                            .addMember("sub-val", InstitutionRole.ADMIN)
+                            .build();
 
             String token = issueToken("sub-val");
             String longName = "a".repeat(101);
@@ -317,19 +330,17 @@ class InstitutionIntegrationTest {
 
         @Test
         void shouldReturn400_whenNameIsNull() {
-            var scenario = factory.newScenario()
-                               .createUser("sub-val")
-                               .createInstitution("Goethe")
-                               .addMember("sub-val", InstitutionRole.ADMIN)
-                               .build();
+            var scenario =
+                    factory.newScenario()
+                            .createUser("sub-val")
+                            .createInstitution("Goethe")
+                            .addMember("sub-val", InstitutionRole.ADMIN)
+                            .build();
 
             String token = issueToken("sub-val");
 
-            String json = """
-            {
-                "name" : null
-            }
-            """;
+            String json = "{\"name\":null}";
+
             var response = putInstitutionRaw(token, scenario.institution().getId(), json);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
