@@ -301,5 +301,50 @@ public class TeamServiceImplTest {
         Assertions.assertEquals(TEST_TEAM_NAME, updatedTeam.getName());
     }
 
+    // ========== DELETE TEAM ==========
+
+    @Test
+    public void shouldThrowInstitutionNotFound_whenUserNotMemberOnDelete() {
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Assertions.assertThrows(InstitutionNotFoundException.class,
+                () -> ts.deleteTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID));
+    }
+
+    @Test
+    public void shouldThrowNotInstitutionAdmin_whenUserNotAdminOnDelete() {
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Assertions.assertThrows(NotInstitutionAdminException.class,
+                () -> ts.deleteTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID));
+    }
+
+    @Test
+    public void shouldThrowTeamNotFound_whenTeamDoesNotExistOnDelete() {
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.empty());
+
+        Assertions.assertThrows(TeamNotFoundException.class,
+                () -> ts.deleteTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID));
+    }
+
+    @Test
+    public void shouldDeleteTeamSuccessfully() {
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+
+        Institution institution = new Institution(TEST_INSTITUTION_NAME);
+        institution.setId(TEST_INSTITUTION_ID);
+        Team team = new Team(TEST_TEAM_NAME, institution);
+
+        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(team));
+
+        ts.deleteTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID);
+
+        // check its executed
+        Mockito.verify(teamRepository).delete(team);
+    }
 
 }
