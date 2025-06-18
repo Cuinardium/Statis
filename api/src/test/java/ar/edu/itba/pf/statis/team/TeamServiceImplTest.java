@@ -7,7 +7,9 @@ import ar.edu.itba.pf.statis.institution.InstitutionService;
 import ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.team.dto.CreateTeamRequest;
+import ar.edu.itba.pf.statis.team.dto.TeamQuery;
 import ar.edu.itba.pf.statis.team.exception.TeamAlreadyExistsException;
+import ar.edu.itba.pf.statis.user.exception.NotUserException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,7 +17,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.*;
+import org.springframework.data.jpa.domain.Specification;
 
+import java.util.ArrayList;
 import java.util.Optional;
 
 
@@ -23,8 +28,12 @@ import java.util.Optional;
 public class TeamServiceImplTest {
 
     private static final Long TEST_INSTITUTION_ID = 1L;
+    private static final String TEST_INSTITUTION_NAME = "testInstitutionName";
     private static final String TEST_TEAM_NAME = "testTeamName";
+    private static final String TEST_TEAM_NAME_2 = "testTeamName2";
     private static final Long TEST_CREATOR_ID = 2L;
+    private static final Long TEST_REQUESTER_ID = 3L;
+    private static final Long TEST_NON_REQUESTER_ID = 4L;
 
     @Mock
     private TeamRepository teamRepository;
@@ -89,4 +98,67 @@ public class TeamServiceImplTest {
         Assertions.assertEquals(TEST_TEAM_NAME, team.getName());
         Assertions.assertEquals(team.getInstitution(), institution);
     }
+
+    // ========== FIND TEAM BY INSTITUTION ==========
+
+    @Test
+    public void shouldThrowInstitutionNotFoundException_whenRequesterIsNotPart () {
+        // 1. Preconditions
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+        // 2. Exercise class under test
+        // 3. Meaningful assertions
+        Assertions.assertThrows(InstitutionNotFoundException.class, () -> ts.findTeamsByInstitution(TEST_INSTITUTION_ID, TEST_REQUESTER_ID, null, null));
+    }
+
+    @Test
+    public void shouldThrowNotUserException_whenRequesterIdIsNotPartOfTeamQuery() {
+        // 1. Preconditions
+        TeamQuery teamQuery = new TeamQuery();
+        teamQuery.setUserId(TEST_NON_REQUESTER_ID);
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        // 2. Exercise class under test
+        // 3. Meaningful assertions
+        Assertions.assertThrows(NotUserException.class, () -> ts.findTeamsByInstitution(TEST_INSTITUTION_ID, TEST_REQUESTER_ID, teamQuery, null));
+    }
+
+    @Test
+    public void shouldFindTeamsByInstitution_whenTeamQueryUserIdIsNull () {
+        TeamQuery teamQuery = new TeamQuery();
+        teamQuery.setUserId(null);
+        ArrayList<Team> teams = new ArrayList<>();
+        Institution institution = new Institution(TEST_INSTITUTION_NAME);
+        teams.add(new Team(TEST_TEAM_NAME, institution));
+        teams.add(new Team(TEST_TEAM_NAME_2, institution));
+        // TODO: SliceImpl did not work, why?
+        Page<Team> expectedSlice = new PageImpl<>(teams);
+
+        Pageable pageable = PageRequest.of(0, 10);
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(teamRepository.findAll(Mockito.any(Specification.class), Mockito.eq(pageable)))
+                .thenReturn(expectedSlice);
+        Slice<Team> teamSlice = ts.findTeamsByInstitution(TEST_INSTITUTION_ID, TEST_REQUESTER_ID, teamQuery, pageable);
+
+        Assertions.assertEquals(expectedSlice, teamSlice);
+    }
+
+    @Test
+    public void shouldFindTeamsByInstitution_whenTeamQueryUserIdIsRequesterId() {
+        TeamQuery teamQuery = new TeamQuery();
+        teamQuery.setUserId(TEST_REQUESTER_ID);
+        ArrayList<Team> teams = new ArrayList<>();
+        Institution institution = new Institution(TEST_INSTITUTION_NAME);
+        teams.add(new Team(TEST_TEAM_NAME, institution));
+        teams.add(new Team(TEST_TEAM_NAME_2, institution));
+        // TODO: SliceImpl did not work, why?
+        Page<Team> expectedSlice = new PageImpl<>(teams);
+
+        Pageable pageable = PageRequest.of(0, 10);
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(teamRepository.findAll(Mockito.any(Specification.class), Mockito.eq(pageable)))
+                .thenReturn(expectedSlice);
+        Slice<Team> teamSlice = ts.findTeamsByInstitution(TEST_INSTITUTION_ID, TEST_REQUESTER_ID, teamQuery, pageable);
+
+        Assertions.assertEquals(expectedSlice, teamSlice);
+    }
+
 }
