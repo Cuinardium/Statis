@@ -133,7 +133,6 @@ public class TeamServiceImpl implements TeamService {
 
     @Override
     public void deleteTeam(long id, long institutionId, long currentUserId) {
-        Team team = getTeamForId(id, institutionId, currentUserId);
-        teamRepository.delete(team);
+        teamRepository.delete(getTeamForId(id, institutionId, currentUserId));
     }
 }
