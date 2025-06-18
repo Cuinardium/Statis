@@ -8,7 +8,9 @@ import ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.team.dto.CreateTeamRequest;
 import ar.edu.itba.pf.statis.team.dto.TeamQuery;
+import ar.edu.itba.pf.statis.team.dto.UpdateTeamRequest;
 import ar.edu.itba.pf.statis.team.exception.TeamAlreadyExistsException;
+import ar.edu.itba.pf.statis.team.exception.TeamNotFoundException;
 import ar.edu.itba.pf.statis.user.exception.NotUserException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -35,6 +37,7 @@ public class TeamServiceImplTest {
     private static final Long TEST_CREATOR_ID = 3L;
     private static final Long TEST_REQUESTER_ID = 4L;
     private static final Long TEST_NON_REQUESTER_ID = 5L;
+    private static final Long TEST_USER_ID = 6L;
 
     @Mock
     private TeamRepository teamRepository;
@@ -91,7 +94,7 @@ public class TeamServiceImplTest {
                 .thenReturn(Optional.of(institution));
         Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(teamRepository.existsByNameAndInstitutionId(TEST_TEAM_NAME, TEST_INSTITUTION_ID)).thenReturn(false);
-        Mockito.when(teamRepository.save(Mockito.any(Team.class))).thenReturn(new Team(TEST_TEAM_NAME, institution));
+        Mockito.when(teamRepository.save(Mockito.any())).thenAnswer(invocation -> invocation.getArgument(0));
         // 2. Exercise class under test
         Team team = ts.createTeam(new CreateTeamRequest(TEST_TEAM_NAME), TEST_INSTITUTION_ID, TEST_CREATOR_ID);
         // 3. Meaningful assertions
@@ -206,4 +209,97 @@ public class TeamServiceImplTest {
         // 3. Meaningful assertions
         Assertions.assertFalse(team.isPresent()); // Should be empty because institution does not match
     }
+
+    // ========== UPDATE TEAM ==========
+
+    @Test
+    public void shouldThrowInstitutionNotFound_whenUserNotMember() {
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Assertions.assertThrows(InstitutionNotFoundException.class,
+                () -> ts.updateTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID, new UpdateTeamRequest()));
+    }
+
+    @Test
+    public void shouldThrowNotInstitutionAdmin_whenUserNotAdmin() {
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Assertions.assertThrows(NotInstitutionAdminException.class,
+                () -> ts.updateTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID, new UpdateTeamRequest()));
+    }
+
+    @Test
+    public void shouldThrowTeamNotFound_whenTeamDoesNotExistInInstitution() {
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.empty());
+
+        Assertions.assertThrows(TeamNotFoundException.class,
+                () -> ts.updateTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID, new UpdateTeamRequest()));
+    }
+
+    @Test
+    public void shouldThrowTeamAlreadyExists_whenTeamNameExists() {
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+
+        Institution institution = new Institution(TEST_INSTITUTION_NAME);
+        institution.setId(TEST_INSTITUTION_ID);
+        Team team = new Team(TEST_TEAM_NAME, institution);
+
+        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(team));
+
+        UpdateTeamRequest request = new UpdateTeamRequest();
+        request.setName(TEST_TEAM_NAME);
+
+        Mockito.when(teamRepository.existsByNameAndInstitutionId(TEST_TEAM_NAME, TEST_INSTITUTION_ID)).thenReturn(true);
+
+        Assertions.assertThrows(TeamAlreadyExistsException.class,
+                () -> ts.updateTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID, request));
+    }
+
+    @Test
+    public void shouldUpdateTeamNameSuccessfully() {
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+
+        Institution institution = new Institution(TEST_INSTITUTION_NAME);
+        institution.setId(TEST_INSTITUTION_ID);
+        Team team = new Team(TEST_TEAM_NAME, institution);
+
+        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(team));
+
+        UpdateTeamRequest request = new UpdateTeamRequest();
+        request.setName("New Team Name");
+
+        Mockito.when(teamRepository.existsByNameAndInstitutionId("New Team Name", TEST_INSTITUTION_ID)).thenReturn(false);
+        Mockito.when(teamRepository.save(Mockito.any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Team updatedTeam = ts.updateTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID, request);
+
+        Assertions.assertEquals("New Team Name", updatedTeam.getName());
+    }
+
+    @Test
+    public void shouldReturnSameTeam_whenNoNameProvided() {
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+
+        Institution institution = new Institution(TEST_INSTITUTION_NAME);
+        institution.setId(TEST_INSTITUTION_ID);
+        Team team = new Team(TEST_TEAM_NAME, institution);
+
+        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(team));
+        Mockito.when(teamRepository.save(Mockito.any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UpdateTeamRequest request = new UpdateTeamRequest();
+        request.setName(null);
+
+        Team updatedTeam = ts.updateTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID, request);
+
+        Assertions.assertEquals(TEST_TEAM_NAME, updatedTeam.getName());
+    }
+
+
 }
