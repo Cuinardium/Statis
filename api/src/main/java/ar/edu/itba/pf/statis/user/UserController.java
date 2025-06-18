@@ -81,6 +81,10 @@ public class UserController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // =========================================================================
+    // == [Mapping: /users/me] ==============================================
+    // ========================================================================
+
     /** GET */
     @Operation(summary = "Get current user", description = "Retrieves the current authenticated user.")
     @ApiResponses({
