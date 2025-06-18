@@ -29,11 +29,12 @@ public class TeamServiceImplTest {
 
     private static final Long TEST_INSTITUTION_ID = 1L;
     private static final String TEST_INSTITUTION_NAME = "testInstitutionName";
+    private static final Long TEST_TEAM_ID = 2L;
     private static final String TEST_TEAM_NAME = "testTeamName";
     private static final String TEST_TEAM_NAME_2 = "testTeamName2";
-    private static final Long TEST_CREATOR_ID = 2L;
-    private static final Long TEST_REQUESTER_ID = 3L;
-    private static final Long TEST_NON_REQUESTER_ID = 4L;
+    private static final Long TEST_CREATOR_ID = 3L;
+    private static final Long TEST_REQUESTER_ID = 4L;
+    private static final Long TEST_NON_REQUESTER_ID = 5L;
 
     @Mock
     private TeamRepository teamRepository;
@@ -161,4 +162,48 @@ public class TeamServiceImplTest {
         Assertions.assertEquals(expectedSlice, teamSlice);
     }
 
+    // ========== GET TEAM BY ID ==========
+
+    @Test
+    public void shouldThrowInstitutionNotFoundException_whenRequesterIsNotMemberOfInstitution() {
+        // 1. Preconditions
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+        // 2. Exercise class under test
+        // 3. Meaningful assertions
+        Assertions.assertThrows(InstitutionNotFoundException.class, () -> ts.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID));
+    }
+
+    @Test
+    public void shouldFindTeamById () {
+        // 1. Preconditions
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Institution institution = new Institution(TEST_INSTITUTION_NAME);
+        institution.setId(TEST_INSTITUTION_ID);
+        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(new Team(TEST_TEAM_NAME, institution)));
+
+        // 2. Exercise class under test
+        Optional<Team> team = ts.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID);
+
+        // 3. Meaningful assertions
+        Assertions.assertTrue(team.isPresent());
+        Assertions.assertEquals(TEST_TEAM_NAME, team.get().getName());
+        Assertions.assertEquals(TEST_INSTITUTION_ID, team.get().getInstitution().getId());
+    }
+
+    @Test
+    public void shouldReturnEmptyOptional_whenTeamDoesNotBelongToInstitution() {
+        // 1. Preconditions
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Institution otherInstitution = new Institution(TEST_INSTITUTION_NAME);
+        otherInstitution.setId(TEST_INSTITUTION_ID + 1); // Different institution ID
+
+        Mockito.when(teamRepository.findById(TEST_TEAM_ID))
+                .thenReturn(Optional.of(new Team(TEST_TEAM_NAME, otherInstitution)));
+
+        // 2. Exercise class under test
+        Optional<Team> team = ts.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID);
+
+        // 3. Meaningful assertions
+        Assertions.assertFalse(team.isPresent()); // Should be empty because institution does not match
+    }
 }
