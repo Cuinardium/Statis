@@ -3,6 +3,7 @@ package ar.edu.itba.pf.statis.institution;
 import static org.assertj.core.api.Assertions.*;
 
 import ar.edu.itba.pf.statis.institution.dto.*;
+import ar.edu.itba.pf.statis.institution.membership.*;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.util.MockOAuth2ServerInitializer;
 import ar.edu.itba.pf.statis.util.TestScenarioFactory;
@@ -46,6 +47,7 @@ class InstitutionIntegrationTest {
     @Autowired TestScenarioFactory factory;
 
     @Autowired InstitutionRepository institutionRepository;
+    @Autowired InstitutionMemberRepository institutionMemberRepository;
 
     private String issueToken(String sub) {
         return mockOAuth2Server.issueToken("default", sub).serialize();
@@ -81,9 +83,10 @@ class InstitutionIntegrationTest {
         }
 
         @Test
-        void shouldReturn201_andPersistInstitution_whenValidTokenAndRequest() {
-            factory.newScenario().createUser("sub-creator").build();
+        void shouldReturn201_andPersistInstitution_andSetCreatorRole_whenValidTokenAndRequest() {
+            var scenario = factory.newScenario().createUser("sub-creator").build();
             var token = issueToken("sub-creator");
+            var userId = scenario.getUser("sub-creator").getId();
 
             CreateInstitutionRequest req = new CreateInstitutionRequest("Goethe");
             var response = postInstitution(token, req);
@@ -95,6 +98,14 @@ class InstitutionIntegrationTest {
             var institutions = institutionRepository.findAll();
             assertThat(institutions).hasSize(1);
             assertThat(institutions.get(0).getName()).isEqualTo("Goethe");
+
+            var institutionId = institutions.get(0).getId();
+
+            var members = institutionMemberRepository.findAll();
+            assertThat(members).hasSize(1);
+            assertThat(members.get(0).getId().getUserId()).isEqualTo(userId);
+            assertThat(members.get(0).getId().getInstitutionId()).isEqualTo(institutionId);
+            assertThat(members.get(0).getRole()).isEqualTo(InstitutionRole.CREATOR);
         }
 
         @Test
