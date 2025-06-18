@@ -96,11 +96,7 @@ public class TeamServiceImpl implements TeamService {
                 .filter((team) -> team.getInstitution().getId() == institutionId);
     }
 
-    @Override
-    @Transactional
-    public Team updateTeam(
-            long id, long institutionId, long currentUserId, UpdateTeamRequest request) {
-
+    private Team getTeamForId(long id, long institutionId, long currentUserId) {
         // Check if the current user is a member of the institution
         if (!accessControlService.isMember(currentUserId, institutionId)) {
             throw new InstitutionNotFoundException(institutionId);
@@ -111,11 +107,18 @@ public class TeamServiceImpl implements TeamService {
             throw new NotInstitutionAdminException(institutionId, currentUserId);
         }
 
-        Team team = teamRepository
+        return teamRepository
                 .findById(id)
                 .filter(t -> t.getInstitution().getId() == institutionId)
                 .orElseThrow(() -> new TeamNotFoundException(id, institutionId));
+    }
 
+    @Override
+    @Transactional
+    public Team updateTeam(
+            long id, long institutionId, long currentUserId, UpdateTeamRequest request) {
+
+        Team team = getTeamForId(id, institutionId, currentUserId);
         // Update team name if provided
         if (request.getName() != null) {
             String name = request.getName();
@@ -130,21 +133,7 @@ public class TeamServiceImpl implements TeamService {
 
     @Override
     public void deleteTeam(long id, long institutionId, long currentUserId) {
-        // Check if the current user is a member of the institution
-        if (!accessControlService.isMember(currentUserId, institutionId)) {
-            throw new InstitutionNotFoundException(institutionId);
-        }
-
-        // Check if the current user is an admin of the institution
-        if (!accessControlService.isAdmin(currentUserId, institutionId)) {
-            throw new NotInstitutionAdminException(institutionId, currentUserId);
-        }
-
-        Team team = teamRepository
-                .findById(id)
-                .filter(t -> t.getInstitution().getId() == institutionId)
-                .orElseThrow(() -> new TeamNotFoundException(id, institutionId));
-
+        Team team = getTeamForId(id, institutionId, currentUserId);
         teamRepository.delete(team);
     }
 }
