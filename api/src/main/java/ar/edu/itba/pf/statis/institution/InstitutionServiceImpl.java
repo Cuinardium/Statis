@@ -51,9 +51,10 @@ public class InstitutionServiceImpl implements InstitutionService {
     @Transactional
     public Institution createInstitution(CreateInstitutionRequest request, long creatorId) {
 
-        User creator = userService
-                .getUserById(creatorId, creatorId)
-                .orElseThrow(() -> UserNotFoundException.byId(creatorId));
+        User creator =
+                userService
+                        .getUserById(creatorId, creatorId)
+                        .orElseThrow(() -> UserNotFoundException.byId(creatorId));
 
         // Only one institution per user
         if (accessControlService.isInAnInstitution(creatorId)) {
@@ -75,9 +76,9 @@ public class InstitutionServiceImpl implements InstitutionService {
     public Institution updateInstitution(
             long institutionId, UpdateInstitutionRequest request, long requesterId) {
         // Fetch the institution
-        Institution institution = institutionRepository
-                .findById(institutionId)
-                .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
+        Institution institution =
+                getInstitutionById(institutionId, requesterId)
+                        .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
 
         // Check if the requester is an admin
         if (!accessControlService.isAdmin(requesterId, institutionId)) {
