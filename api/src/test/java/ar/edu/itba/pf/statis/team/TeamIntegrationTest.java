@@ -1,16 +1,6 @@
 package ar.edu.itba.pf.statis.team;
 
-import static org.assertj.core.api.Assertions.*;
-
-import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
-import ar.edu.itba.pf.statis.team.dto.*;
-import ar.edu.itba.pf.statis.team.membership.*;
-import ar.edu.itba.pf.statis.team.membership.TeamRole;
-import ar.edu.itba.pf.statis.util.MockOAuth2ServerInitializer;
-import ar.edu.itba.pf.statis.util.SliceResponse;
-import ar.edu.itba.pf.statis.util.TestScenarioFactory;
-
-import no.nav.security.mock.oauth2.MockOAuth2Server;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -19,19 +9,22 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ContextConfiguration;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+
+import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
+import ar.edu.itba.pf.statis.team.dto.CreateTeamRequest;
+import ar.edu.itba.pf.statis.team.dto.TeamDto;
+import ar.edu.itba.pf.statis.team.dto.UpdateTeamRequest;
+import ar.edu.itba.pf.statis.team.membership.TeamMemberRepository;
+import ar.edu.itba.pf.statis.team.membership.TeamRole;
+import ar.edu.itba.pf.statis.util.MockOAuth2ServerInitializer;
+import ar.edu.itba.pf.statis.util.TestScenarioFactory;
+import no.nav.security.mock.oauth2.MockOAuth2Server;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
@@ -45,7 +38,7 @@ class TeamIntegrationTest {
 
     @Autowired MockOAuth2Server mockOAuth2Server;
 
-    @Autowired TestRestTemplate restTemplate;
+    @Autowired TeamTestClient teamClient;
 
     @Autowired TestScenarioFactory factory;
 
@@ -68,18 +61,6 @@ class TeamIntegrationTest {
     @Nested
     class GetTeamsByInstitutionTests {
 
-
-        private ResponseEntity<SliceResponse<TeamDto>> getTeams(
-                String token, long institutionId, String queryParams) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            HttpEntity<Void> entity = new HttpEntity<>(headers);
-            String url = "/institutions/" + institutionId + "/teams" + queryParams;
-
-            return restTemplate.exchange(
-                    url, HttpMethod.GET, entity, new ParameterizedTypeReference<>() {});
-        }
-
         @Test
         void shouldReturn200_andListTeams_whenUserIsMember() {
             var scenario =
@@ -94,7 +75,7 @@ class TeamIntegrationTest {
             String token = issueToken("sub-member");
             long institutionId = scenario.institution().getId();
 
-            var response = getTeams(token, institutionId, "");
+            var response = teamClient.getTeams(token, institutionId, "");
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody()).isNotNull();
@@ -122,7 +103,7 @@ class TeamIntegrationTest {
             long institutionId = scenario.institution().getId();
             long userId = scenario.getUser("sub1").getId();
 
-            var response = getTeams(token, institutionId, "?userId=" + userId);
+            var response = teamClient.getTeams(token, institutionId, "?userId=" + userId);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody()).isNotNull();
@@ -143,7 +124,7 @@ class TeamIntegrationTest {
             String token = issueToken("sub-member");
             long institutionId = scenario.institution().getId();
 
-            var response = getTeams(token, institutionId, "?userId=-10");
+            var response = teamClient.getTeams(token, institutionId, "?userId=-10");
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         }
@@ -154,7 +135,7 @@ class TeamIntegrationTest {
 
             String token = issueToken("sub-ghost");
 
-            var response = getTeams(token, 1, "");
+            var response = teamClient.getTeams(token, 1, "");
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -172,7 +153,7 @@ class TeamIntegrationTest {
 
             String token = issueToken("sub-out");
 
-            var response = getTeams(token, scenario.institution().getId(), "");
+            var response = teamClient.getTeams(token, scenario.institution().getId(), "");
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -195,7 +176,7 @@ class TeamIntegrationTest {
                 String token = issueToken("sub-page");
                 long institutionId = scenario.institution().getId();
 
-                var response = getTeams(token, institutionId, "?size=2&page=0");
+                var response = teamClient.getTeams(token, institutionId, "?size=2&page=0");
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
                 var slice = response.getBody();
@@ -221,7 +202,7 @@ class TeamIntegrationTest {
                 String token = issueToken("sub-page-last");
                 long institutionId = scenario.institution().getId();
 
-                var response = getTeams(token, institutionId, "?size=2&page=1");
+                var response = teamClient.getTeams(token, institutionId, "?size=2&page=1");
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
                 var slice = response.getBody();
@@ -244,7 +225,7 @@ class TeamIntegrationTest {
                 String token = issueToken("sub-empty");
                 long institutionId = scenario.institution().getId();
 
-                var response = getTeams(token, institutionId, "?size=2&page=5");
+                var response = teamClient.getTeams(token, institutionId, "?size=2&page=5");
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
                 var slice = response.getBody();
@@ -262,27 +243,6 @@ class TeamIntegrationTest {
     @Nested
     class PostTeamTests {
 
-        private ResponseEntity<TeamDto> postTeam(
-                String token, long institutionId, CreateTeamRequest body) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            return restTemplate.postForEntity(
-                    "/institutions/" + institutionId + "/teams",
-                    new HttpEntity<>(body, headers),
-                    TeamDto.class);
-        }
-
-        private ResponseEntity<String> postTeamRaw(String token, long institutionId, String json) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            return restTemplate.postForEntity(
-                    "/institutions/" + institutionId + "/teams",
-                    new HttpEntity<>(json, headers),
-                    String.class);
-        }
-
         @Test
         void shouldReturn201_andPersistTeam_whenAdminCreatesValidTeam() {
             var scenario =
@@ -296,14 +256,14 @@ class TeamIntegrationTest {
             long institutionId = scenario.institution().getId();
             var request = new CreateTeamRequest("Inferiores");
 
-            var response = postTeam(token, institutionId, request);
+            var response = teamClient.postTeam(token, institutionId, request);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
             assertThat(response.getBody()).isNotNull();
             assertThat(response.getBody().getName()).isEqualTo("Inferiores");
 
             assertThat(teamRepository.findAll()).hasSize(1);
-            var team = teamRepository.findAll().get(0);
+            var team = teamRepository.findAll().getFirst();
 
             assertThat(team.getName()).isEqualTo("Inferiores");
             assertThat(team.getInstitution().getId()).isEqualTo(institutionId);
@@ -321,7 +281,7 @@ class TeamIntegrationTest {
             String token = issueToken("sub-member");
             var request = new CreateTeamRequest("Reserva");
 
-            var response = postTeam(token, scenario.institution().getId(), request);
+            var response = teamClient.postTeam(token, scenario.institution().getId(), request);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         }
@@ -340,7 +300,7 @@ class TeamIntegrationTest {
             String token = issueToken("sub-stranger");
             var request = new CreateTeamRequest("Primera");
 
-            var response = postTeam(token, scenario.institution().getId(), request);
+            var response = teamClient.postTeam(token, scenario.institution().getId(), request);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -352,7 +312,7 @@ class TeamIntegrationTest {
             String token = issueToken("sub-ghost");
             var request = new CreateTeamRequest("Fantasma");
 
-            var response = postTeam(token, 1, request);
+            var response = teamClient.postTeam(token, 1, request);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -370,7 +330,7 @@ class TeamIntegrationTest {
             String token = issueToken("sub-admin");
             var request = new CreateTeamRequest("Juveniles");
 
-            var response = postTeam(token, scenario.institution().getId(), request);
+            var response = teamClient.postTeam(token, scenario.institution().getId(), request);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         }
@@ -397,7 +357,7 @@ class TeamIntegrationTest {
             @Test
             void shouldReturn400_whenTeamNameIsBlank() {
                 var request = new CreateTeamRequest(" ");
-                var response = postTeam(token, institutionId, request);
+                var response = teamClient.postTeam(token, institutionId, request);
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
@@ -407,7 +367,7 @@ class TeamIntegrationTest {
                 String name = "a".repeat(101);
                 var request = new CreateTeamRequest(name);
 
-                var response = postTeam(token, institutionId, request);
+                var response = teamClient.postTeam(token, institutionId, request);
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
@@ -415,7 +375,7 @@ class TeamIntegrationTest {
             @Test
             void shouldReturn400_whenTeamNameIsNull() {
                 String json = "{\"name\":null}";
-                var response = postTeamRaw(token, institutionId, json);
+                var response = teamClient.postTeamRaw(token, institutionId, json);
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
@@ -429,14 +389,6 @@ class TeamIntegrationTest {
     @Nested
     class GetTeamByIdTests {
 
-        private ResponseEntity<TeamDto> getTeam(String token, long institutionId, long teamId) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            HttpEntity<Void> entity = new HttpEntity<>(headers);
-            String url = "/institutions/" + institutionId + "/teams/" + teamId;
-            return restTemplate.exchange(url, HttpMethod.GET, entity, TeamDto.class);
-        }
-
         @Test
         void shouldReturn200_andTeamDetails_whenUserIsMember() {
             var scenario =
@@ -449,9 +401,9 @@ class TeamIntegrationTest {
 
             String token = issueToken("sub-ok");
             long institutionId = scenario.institution().getId();
-            long teamId = scenario.teams().get(0).getId();
+            long teamId = scenario.teams().getFirst().getId();
 
-            var response = getTeam(token, institutionId, teamId);
+            var response = teamClient.getTeam(token, institutionId, teamId);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody()).isNotNull();
@@ -471,7 +423,7 @@ class TeamIntegrationTest {
             String token = issueToken("sub-missing");
             long institutionId = scenario.institution().getId();
 
-            var response = getTeam(token, institutionId, 999999L); // non-existent team
+            var response = teamClient.getTeam(token, institutionId, 999999L); // non-existent team
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -481,7 +433,7 @@ class TeamIntegrationTest {
             factory.newScenario().createUser("sub-ghost");
             String token = issueToken("sub-ghost");
 
-            var response = getTeam(token, 1, 1);
+            var response = teamClient.getTeam(token, 1, 1);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -500,9 +452,9 @@ class TeamIntegrationTest {
 
             String token = issueToken("sub-out");
             long institutionId = scenario.institution().getId();
-            long teamId = scenario.teams().get(0).getId();
+            long teamId = scenario.teams().getFirst().getId();
 
-            var response = getTeam(token, institutionId, teamId);
+            var response = teamClient.getTeam(token, institutionId, teamId);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -527,10 +479,10 @@ class TeamIntegrationTest {
             String token = issueToken("sub-in2");
 
             var response =
-                    getTeam(
+                    teamClient.getTeam(
                             token,
                             institutionWithoutTeam.institution().getId(),
-                            scenarioWithTeam.teams().get(0).getId());
+                            scenarioWithTeam.teams().getFirst().getId());
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -542,30 +494,6 @@ class TeamIntegrationTest {
 
     @Nested
     class PutTeamTests {
-
-        private ResponseEntity<TeamDto> putTeam(
-                String token, long institutionId, long teamId, UpdateTeamRequest body) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            return restTemplate.exchange(
-                    "/institutions/" + institutionId + "/teams/" + teamId,
-                    HttpMethod.PUT,
-                    new HttpEntity<>(body, headers),
-                    TeamDto.class);
-        }
-
-        private ResponseEntity<String> putTeamRaw(
-                String token, long institutionId, long teamId, String json) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            return restTemplate.exchange(
-                    "/institutions/" + institutionId + "/teams/" + teamId,
-                    HttpMethod.PUT,
-                    new HttpEntity<>(json, headers),
-                    String.class);
-        }
 
         @Test
         void shouldReturn200_andUpdateTeam_whenAdminAndValidRequest() {
@@ -579,11 +507,11 @@ class TeamIntegrationTest {
 
             String token = issueToken("sub-admin");
             long instId = scenario.institution().getId();
-            long teamId = scenario.teams().get(0).getId();
+            long teamId = scenario.teams().getFirst().getId();
 
             var req = new UpdateTeamRequest("Juveniles");
 
-            var response = putTeam(token, instId, teamId, req);
+            var response = teamClient.putTeam(token, instId, teamId, req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody()).isNotNull();
@@ -609,10 +537,10 @@ class TeamIntegrationTest {
             var req = new UpdateTeamRequest("Juveniles");
 
             var response =
-                    putTeam(
+                    teamClient.putTeam(
                             token,
                             scenario.institution().getId(),
-                            scenario.teams().get(0).getId(),
+                            scenario.teams().getFirst().getId(),
                             req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
@@ -635,10 +563,10 @@ class TeamIntegrationTest {
             var req = new UpdateTeamRequest("Reserva");
 
             var response =
-                    putTeam(
+                    teamClient.putTeam(
                             token,
                             scenario.institution().getId(),
-                            scenario.teams().get(0).getId(),
+                            scenario.teams().getFirst().getId(),
                             req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
@@ -658,7 +586,7 @@ class TeamIntegrationTest {
 
             var req = new UpdateTeamRequest("Reserva");
 
-            var response = putTeam(token, institutionId, 999999L, req);
+            var response = teamClient.putTeam(token, institutionId, 999999L, req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -670,7 +598,7 @@ class TeamIntegrationTest {
             String token = issueToken("sub-ghost");
             var req = new UpdateTeamRequest("Reserva");
 
-            var response = putTeam(token, 1, 1, req);
+            var response = teamClient.putTeam(token, 1, 1, req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -688,11 +616,11 @@ class TeamIntegrationTest {
 
             String token = issueToken("sub-dup");
             long institutionId = scenario.institution().getId();
-            long teamIdToUpdate = scenario.teams().get(0).getId(); // "Primera"
+            long teamIdToUpdate = scenario.teams().getFirst().getId(); // "Primera"
 
             var req = new UpdateTeamRequest("Reserva"); // duplicate
 
-            var response = putTeam(token, institutionId, teamIdToUpdate, req);
+            var response = teamClient.putTeam(token, institutionId, teamIdToUpdate, req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         }
@@ -716,13 +644,13 @@ class TeamIntegrationTest {
 
                 token = issueToken("sub-val");
                 institutionId = scenario.institution().getId();
-                teamId = scenario.teams().get(0).getId();
+                teamId = scenario.teams().getFirst().getId();
             }
 
             @Test
             void shouldReturn400_whenNameIsBlank() {
                 var req = new UpdateTeamRequest(" ");
-                var response = putTeam(token, institutionId, teamId, req);
+                var response = teamClient.putTeam(token, institutionId, teamId, req);
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
@@ -731,7 +659,7 @@ class TeamIntegrationTest {
             void shouldReturn400_whenNameTooLong() {
                 String longName = "a".repeat(101);
                 var req = new UpdateTeamRequest(longName);
-                var response = putTeam(token, institutionId, teamId, req);
+                var response = teamClient.putTeam(token, institutionId, teamId, req);
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
@@ -739,7 +667,7 @@ class TeamIntegrationTest {
             @Test
             void shouldReturn400_whenNameIsNull() {
                 String json = "{\"name\":null}";
-                var response = putTeamRaw(token, institutionId, teamId, json);
+                var response = teamClient.putTeamRaw(token, institutionId, teamId, json);
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
@@ -753,14 +681,6 @@ class TeamIntegrationTest {
     @Nested
     class DeleteTeamTests {
 
-        private ResponseEntity<Void> deleteTeam(String token, long institutionId, long teamId) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            HttpEntity<Void> entity = new HttpEntity<>(headers);
-            String url = "/institutions/" + institutionId + "/teams/" + teamId;
-            return restTemplate.exchange(url, HttpMethod.DELETE, entity, Void.class);
-        }
-
         @Test
         void shouldReturn204_andDeleteTeam_whenAdmin() {
             var scenario =
@@ -773,9 +693,9 @@ class TeamIntegrationTest {
 
             String token = issueToken("sub-admin");
             long institutionId = scenario.institution().getId();
-            long teamId = scenario.teams().get(0).getId();
+            long teamId = scenario.teams().getFirst().getId();
 
-            var response = deleteTeam(token, institutionId, teamId);
+            var response = teamClient.deleteTeam(token, institutionId, teamId);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(teamRepository.findById(teamId)).isEmpty();
@@ -796,11 +716,11 @@ class TeamIntegrationTest {
 
             String token = issueToken("sub-admin");
             long institutionId = scenario.institution().getId();
-            long teamId = scenario.teams().get(0).getId();
+            long teamId = scenario.teams().getFirst().getId();
 
             assertThat(teamMemberRepository.findAll()).hasSize(1);
 
-            var response = deleteTeam(token, institutionId, teamId);
+            var response = teamClient.deleteTeam(token, institutionId, teamId);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(teamRepository.findById(teamId)).isEmpty();
@@ -819,9 +739,9 @@ class TeamIntegrationTest {
 
             String token = issueToken("sub-member");
             long institutionId = scenario.institution().getId();
-            long teamId = scenario.teams().get(0).getId();
+            long teamId = scenario.teams().getFirst().getId();
 
-            var response = deleteTeam(token, institutionId, teamId);
+            var response = teamClient.deleteTeam(token, institutionId, teamId);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
             assertThat(teamRepository.findById(teamId)).isPresent();
@@ -841,9 +761,9 @@ class TeamIntegrationTest {
 
             String token = issueToken("sub-out");
             long institutionId = scenario.institution().getId();
-            long teamId = scenario.teams().get(0).getId();
+            long teamId = scenario.teams().getFirst().getId();
 
-            var response = deleteTeam(token, institutionId, teamId);
+            var response = teamClient.deleteTeam(token, institutionId, teamId);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
             assertThat(teamRepository.findById(teamId)).isPresent();
@@ -861,7 +781,7 @@ class TeamIntegrationTest {
             String token = issueToken("sub-ghost");
             long institutionId = scenario.institution().getId();
 
-            var response = deleteTeam(token, institutionId, 999999L);
+            var response = teamClient.deleteTeam(token, institutionId, 999999L);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }

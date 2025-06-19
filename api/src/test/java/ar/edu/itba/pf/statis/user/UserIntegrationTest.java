@@ -1,31 +1,31 @@
 package ar.edu.itba.pf.statis.user;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
-import ar.edu.itba.pf.statis.user.dto.CreateUserRequest;
-import ar.edu.itba.pf.statis.user.dto.UserDto;
-import ar.edu.itba.pf.statis.util.MockOAuth2ServerInitializer;
-import ar.edu.itba.pf.statis.util.TestScenarioFactory;
-import ar.edu.itba.pf.statis.util.TestScenarioFactory.TestScenario;
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.Optional;
 
-import no.nav.security.mock.oauth2.MockOAuth2Server;
-
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.http.*;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.ContextConfiguration;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import java.time.LocalDate;
-import java.util.Map;
-import java.util.Optional;
+import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
+import ar.edu.itba.pf.statis.user.dto.CreateUserRequest;
+import ar.edu.itba.pf.statis.util.MockOAuth2ServerInitializer;
+import ar.edu.itba.pf.statis.util.TestScenarioFactory;
+import ar.edu.itba.pf.statis.util.TestScenarioFactory.TestScenario;
+import no.nav.security.mock.oauth2.MockOAuth2Server;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
@@ -38,7 +38,7 @@ class UserIntegrationTest {
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17");
 
     @Autowired MockOAuth2Server mockOAuth2Server;
-    @Autowired TestRestTemplate restTemplate;
+    @Autowired UserTestClient userClient;
 
     @Autowired TestScenarioFactory factory;
 
@@ -68,21 +68,6 @@ class UserIntegrationTest {
     @Nested
     class PostUsersTests {
 
-        private ResponseEntity<UserDto> postUser(String token, CreateUserRequest body) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            return restTemplate.postForEntity(
-                    "/users", new HttpEntity<>(body, headers), UserDto.class);
-        }
-
-        private ResponseEntity<String> postUserRaw(String token, String json) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            return restTemplate.postForEntity(
-                    "/users", new HttpEntity<>(json, headers), String.class);
-        }
 
         @Test
         void shouldReturn201_andPersistUser_whenValidTokenAndRequest() {
@@ -91,7 +76,7 @@ class UserIntegrationTest {
             String token = issueToken(sub, email, true);
 
             CreateUserRequest req = new CreateUserRequest("Alice", LocalDate.of(1990, 5, 20));
-            var response = postUser(token, req);
+            var response = userClient.postUser(token, req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
             assertThat(response.getBody()).isNotNull();
@@ -108,7 +93,7 @@ class UserIntegrationTest {
             String token = issueToken("sub-fail", "fail@example.com", false);
             CreateUserRequest req = new CreateUserRequest("Nope", LocalDate.of(2000, 1, 1));
 
-            var response = postUser(token, req);
+            var response = userClient.postUser(token, req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         }
@@ -118,7 +103,7 @@ class UserIntegrationTest {
             String token = mockOAuth2Server.issueToken("default", "sub-bad", "client").serialize();
             CreateUserRequest req = new CreateUserRequest("NoClaims", LocalDate.of(1990, 1, 1));
 
-            var response = postUser(token, req);
+            var response = userClient.postUser(token, req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         }
@@ -126,11 +111,11 @@ class UserIntegrationTest {
         @Test
         void shouldReturn409_whenUserAlreadyExists() {
             String token1 = issueToken("sub-dup", "dup@example.com", true);
-            postUser(token1, new CreateUserRequest("Dup", LocalDate.of(1995, 3, 15)));
+            userClient.postUser(token1, new CreateUserRequest("Dup", LocalDate.of(1995, 3, 15)));
 
             String token2 = issueToken("sub-dup", "dup@example.com", true);
             var response =
-                    postUser(token2, new CreateUserRequest("Dup", LocalDate.of(1995, 3, 15)));
+                    userClient.postUser(token2, new CreateUserRequest("Dup", LocalDate.of(1995, 3, 15)));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         }
@@ -148,7 +133,7 @@ class UserIntegrationTest {
             @Test
             void shouldReject_whenNameBlank() {
                 CreateUserRequest req = new CreateUserRequest(" ", LocalDate.of(1990, 1, 1));
-                var response = postUser(token, req);
+                var response = userClient.postUser(token, req);
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
 
@@ -156,7 +141,7 @@ class UserIntegrationTest {
             void shouldReject_whenNameTooLong() {
                 String name = "a".repeat(101);
                 CreateUserRequest req = new CreateUserRequest(name, LocalDate.of(1990, 1, 1));
-                var response = postUser(token, req);
+                var response = userClient.postUser(token, req);
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
 
@@ -164,28 +149,28 @@ class UserIntegrationTest {
             void shouldReject_whenBirthDateInFuture() {
                 CreateUserRequest req =
                         new CreateUserRequest("Future", LocalDate.now().plusDays(1));
-                var response = postUser(token, req);
+                var response = userClient.postUser(token, req);
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
 
             @Test
             void shouldReject_whenNameNull() {
                 String json = "{\"name\":null, \"birthDate\":\"1990-01-01\"}";
-                var response = postUserRaw(token, json);
+                var response = userClient.postUserRaw(token, json);
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
 
             @Test
             void shouldReject_whenBirthDateNull() {
                 String json = "{\"name\":\"NullBirth\",\"birthDate\":null}";
-                var response = postUserRaw(token, json);
+                var response = userClient.postUserRaw(token, json);
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
 
             @Test
             void shouldReject_whenRequestBodyInvalid() {
                 String json = "{\"name\":\"Invalid\", \"birthDate\":\"not-a-date\"}";
-                var response = postUserRaw(token, json);
+                var response = userClient.postUserRaw(token, json);
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
         }
@@ -198,12 +183,6 @@ class UserIntegrationTest {
     @Nested
     class GetUserByIdTests {
 
-        private ResponseEntity<UserDto> get(String token, long id) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            HttpEntity<Void> entity = new HttpEntity<>(headers);
-            return restTemplate.exchange("/users/" + id, HttpMethod.GET, entity, UserDto.class);
-        }
 
         @Test
         void shouldReturn200_whenUserIsSelf() {
@@ -217,10 +196,10 @@ class UserIntegrationTest {
                             .addMember(sub, InstitutionRole.ADMIN)
                             .build()
                             .users()
-                            .get(0);
+                            .getFirst();
 
             String token = issueToken(sub, email);
-            var response = get(token, user.getId());
+            var response = userClient.get(token, user.getId());
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody().getEmail()).isEqualTo(user.getEmail());
@@ -237,11 +216,11 @@ class UserIntegrationTest {
                             .addMember("sub-2", InstitutionRole.MEMBER)
                             .build();
 
-            User requester = scenario.users().get(0);
+            User requester = scenario.users().getFirst();
             User target = scenario.users().get(1);
 
             String token = issueToken(requester.getSub(), requester.getEmail());
-            var response = get(token, target.getId());
+            var response = userClient.get(token, target.getId());
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody().getEmail()).isEqualTo(target.getEmail());
@@ -256,7 +235,7 @@ class UserIntegrationTest {
                             .addMember("sub-a", InstitutionRole.ADMIN)
                             .build()
                             .users()
-                            .get(0);
+                            .getFirst();
 
             User user2 =
                     factory.newScenario()
@@ -265,10 +244,10 @@ class UserIntegrationTest {
                             .addMember("sub-b", InstitutionRole.ADMIN)
                             .build()
                             .users()
-                            .get(0);
+                            .getFirst();
 
             String token = issueToken(user1.getSub(), user1.getEmail());
-            var response = get(token, user2.getId());
+            var response = userClient.get(token, user2.getId());
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -276,7 +255,7 @@ class UserIntegrationTest {
         @Test
         void shouldReturn404_whenUserDoesNotExist() {
             String token = issueToken("ghost", "ghost@mail.com");
-            var response = get(token, 999999L);
+            var response = userClient.get(token, 999999L);
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
     }
@@ -288,13 +267,6 @@ class UserIntegrationTest {
     @Nested
     class GetCurrentUserTests {
 
-        private ResponseEntity<UserDto> getMe(String token) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            HttpEntity<Void> entity = new HttpEntity<>(headers);
-            return restTemplate.exchange("/users/me", HttpMethod.GET, entity, UserDto.class);
-        }
-
         @Test
         void shouldReturn200_whenUserExistsAndTokenValid() {
             // Arrange
@@ -305,7 +277,7 @@ class UserIntegrationTest {
             String token = issueToken(sub, email, true);
 
             // Act
-            var response = getMe(token);
+            var response = userClient.getMe(token);
 
             // Assert
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -319,7 +291,7 @@ class UserIntegrationTest {
             String token = issueToken("ghost-sub", "ghost@example.com", true);
 
             // Act
-            var response = getMe(token);
+            var response = userClient.getMe(token);
 
             // Assert
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
@@ -327,18 +299,13 @@ class UserIntegrationTest {
 
         @Test
         void shouldReturn401_whenNoToken() {
-            var response = restTemplate.getForEntity("/users/me", String.class);
+            var response = userClient.getMeWithoutToken();
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         }
 
         @Test
         void shouldReturn401_whenInvalidToken() {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth("invalid.token.here");
-            HttpEntity<Void> entity = new HttpEntity<>(headers);
-
-            var response = restTemplate.exchange("/users/me", HttpMethod.GET, entity, String.class);
-
+            var response = userClient.getMe("invalid.token");
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         }
     }

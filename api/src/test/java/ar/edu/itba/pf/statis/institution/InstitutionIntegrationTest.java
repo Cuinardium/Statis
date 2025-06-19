@@ -1,14 +1,6 @@
 package ar.edu.itba.pf.statis.institution;
 
-import static org.assertj.core.api.Assertions.*;
-
-import ar.edu.itba.pf.statis.institution.dto.*;
-import ar.edu.itba.pf.statis.institution.membership.*;
-import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
-import ar.edu.itba.pf.statis.util.MockOAuth2ServerInitializer;
-import ar.edu.itba.pf.statis.util.TestScenarioFactory;
-
-import no.nav.security.mock.oauth2.MockOAuth2Server;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -17,18 +9,20 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ContextConfiguration;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+
+import ar.edu.itba.pf.statis.institution.dto.CreateInstitutionRequest;
+import ar.edu.itba.pf.statis.institution.dto.UpdateInstitutionRequest;
+import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberRepository;
+import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
+import ar.edu.itba.pf.statis.util.MockOAuth2ServerInitializer;
+import ar.edu.itba.pf.statis.util.TestScenarioFactory;
+import no.nav.security.mock.oauth2.MockOAuth2Server;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
@@ -42,7 +36,7 @@ class InstitutionIntegrationTest {
 
     @Autowired MockOAuth2Server mockOAuth2Server;
 
-    @Autowired TestRestTemplate restTemplate;
+    @Autowired InstitutionTestClient institutionClient;
 
     @Autowired TestScenarioFactory factory;
 
@@ -65,23 +59,6 @@ class InstitutionIntegrationTest {
     @Nested
     class PostInstitutionTests {
 
-        private ResponseEntity<InstitutionDto> postInstitution(
-                String token, CreateInstitutionRequest request) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            return restTemplate.postForEntity(
-                    "/institutions", new HttpEntity<>(request, headers), InstitutionDto.class);
-        }
-
-        private ResponseEntity<String> postInstitutionRaw(String token, String json) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            return restTemplate.postForEntity(
-                    "/institutions", new HttpEntity<>(json, headers), String.class);
-        }
-
         @Test
         void shouldReturn201_andPersistInstitution_andSetCreatorRole_whenValidTokenAndRequest() {
             var scenario = factory.newScenario().createUser("sub-creator").build();
@@ -89,7 +66,7 @@ class InstitutionIntegrationTest {
             var userId = scenario.getUser("sub-creator").getId();
 
             CreateInstitutionRequest req = new CreateInstitutionRequest("Goethe");
-            var response = postInstitution(token, req);
+            var response = institutionClient.postInstitution(token, req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
             assertThat(response.getBody()).isNotNull();
@@ -97,15 +74,15 @@ class InstitutionIntegrationTest {
 
             var institutions = institutionRepository.findAll();
             assertThat(institutions).hasSize(1);
-            assertThat(institutions.get(0).getName()).isEqualTo("Goethe");
+            assertThat(institutions.getFirst().getName()).isEqualTo("Goethe");
 
-            var institutionId = institutions.get(0).getId();
+            var institutionId = institutions.getFirst().getId();
 
             var members = institutionMemberRepository.findAll();
             assertThat(members).hasSize(1);
-            assertThat(members.get(0).getId().getUserId()).isEqualTo(userId);
-            assertThat(members.get(0).getId().getInstitutionId()).isEqualTo(institutionId);
-            assertThat(members.get(0).getRole()).isEqualTo(InstitutionRole.CREATOR);
+            assertThat(members.getFirst().getId().getUserId()).isEqualTo(userId);
+            assertThat(members.getFirst().getId().getInstitutionId()).isEqualTo(institutionId);
+            assertThat(members.getFirst().getRole()).isEqualTo(InstitutionRole.CREATOR);
         }
 
         @Test
@@ -118,7 +95,7 @@ class InstitutionIntegrationTest {
             var token = issueToken("sub-in");
 
             var req = new CreateInstitutionRequest("SAG Villa Ballester");
-            var response = postInstitution(token, req);
+            var response = institutionClient.postInstitution(token, req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         }
@@ -137,7 +114,7 @@ class InstitutionIntegrationTest {
             @Test
             void shouldReject_whenNameBlank() {
                 var req = new CreateInstitutionRequest(" ");
-                var response = postInstitution(token, req);
+                var response = institutionClient.postInstitution(token, req);
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
@@ -146,7 +123,7 @@ class InstitutionIntegrationTest {
             void shouldReject_whenNameTooLong() {
                 var name = "a".repeat(101);
                 var req = new CreateInstitutionRequest(name);
-                var response = postInstitution(token, req);
+                var response = institutionClient.postInstitution(token, req);
 
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
@@ -154,7 +131,7 @@ class InstitutionIntegrationTest {
             @Test
             void shouldReject_whenNameNull() {
                 String json = "{\"name\":null}";
-                var response = postInstitutionRaw(token, json);
+                var response = institutionClient.postInstitutionRaw(token, json);
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             }
         }
@@ -166,14 +143,6 @@ class InstitutionIntegrationTest {
 
     @Nested
     class GetInstitutionTests {
-
-        private ResponseEntity<InstitutionDto> getInstitution(String token, long id) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            HttpEntity<Void> entity = new HttpEntity<>(headers);
-            return restTemplate.exchange(
-                    "/institutions/" + id, HttpMethod.GET, entity, InstitutionDto.class);
-        }
 
         @Test
         void shouldReturn200_whenRequesterIsMember() {
@@ -187,7 +156,7 @@ class InstitutionIntegrationTest {
             String token = issueToken("sub-ok");
             long institutionId = scenario.institution().getId();
 
-            var response = getInstitution(token, institutionId);
+            var response = institutionClient.getInstitution(token, institutionId);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody()).isNotNull();
@@ -209,7 +178,7 @@ class InstitutionIntegrationTest {
             String token = issueToken("sub-not-member");
             long institutionId = otherScenario.institution().getId();
 
-            var response = getInstitution(token, institutionId);
+            var response = institutionClient.getInstitution(token, institutionId);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -220,7 +189,7 @@ class InstitutionIntegrationTest {
 
             String token = issueToken("sub-missing");
 
-            var response = getInstitution(token, 1);
+            var response = institutionClient.getInstitution(token, 1);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -232,25 +201,6 @@ class InstitutionIntegrationTest {
 
     @Nested
     class PutInstitutionTests {
-
-        private ResponseEntity<InstitutionDto> putInstitution(
-                String token, long id, UpdateInstitutionRequest body) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            HttpEntity<UpdateInstitutionRequest> entity = new HttpEntity<>(body, headers);
-            return restTemplate.exchange(
-                    "/institutions/" + id, HttpMethod.PUT, entity, InstitutionDto.class);
-        }
-
-        private ResponseEntity<String> putInstitutionRaw(String token, long id, String json) {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(token);
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            HttpEntity<String> entity = new HttpEntity<>(json, headers);
-            return restTemplate.exchange(
-                    "/institutions/" + id, HttpMethod.PUT, entity, String.class);
-        }
 
         @Test
         void shouldReturn200_andUpdateInstitution_whenAdmin() {
@@ -265,7 +215,7 @@ class InstitutionIntegrationTest {
             long id = scenario.institution().getId();
             var req = new UpdateInstitutionRequest("SAG Villa Ballester");
 
-            var response = putInstitution(token, id, req);
+            var response = institutionClient.putInstitution(token, id, req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody()).isNotNull();
@@ -285,7 +235,7 @@ class InstitutionIntegrationTest {
             String token = issueToken("sub-not-admin");
             var req = new UpdateInstitutionRequest("SAG Villa Ballester");
 
-            var response = putInstitution(token, scenario.institution().getId(), req);
+            var response = institutionClient.putInstitution(token, scenario.institution().getId(), req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         }
@@ -304,7 +254,7 @@ class InstitutionIntegrationTest {
             String token = issueToken("sub-outsider");
             var req = new UpdateInstitutionRequest("SAG Villa Ballester");
 
-            var response = putInstitution(token, scenario.institution().getId(), req);
+            var response = institutionClient.putInstitution(token, scenario.institution().getId(), req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -316,7 +266,7 @@ class InstitutionIntegrationTest {
             String token = issueToken("sub-missing");
             var req = new UpdateInstitutionRequest("Ghost Org");
 
-            var response = putInstitution(token, 999999L, req);
+            var response = institutionClient.putInstitution(token, 999999L, req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -334,7 +284,7 @@ class InstitutionIntegrationTest {
             String longName = "a".repeat(101);
             var req = new UpdateInstitutionRequest(longName);
 
-            var response = putInstitution(token, scenario.institution().getId(), req);
+            var response = institutionClient.putInstitution(token, scenario.institution().getId(), req);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         }
@@ -352,7 +302,7 @@ class InstitutionIntegrationTest {
 
             String json = "{\"name\":null}";
 
-            var response = putInstitutionRaw(token, scenario.institution().getId(), json);
+            var response = institutionClient.putInstitutionRaw(token, scenario.institution().getId(), json);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         }
