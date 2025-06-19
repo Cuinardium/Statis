@@ -305,4 +305,50 @@ public class InvitationServiceImplTest {
 
         Mockito.verify(invitationRepository).delete(invitation);
     }
+
+    // ========== GET INVITATION ==========
+    @Test
+    public void shouldReturnInvitation_whenRequesterIsInvitedUser() {
+        Institution institution = new Institution();
+        institution.setId(TEST_INSTITUTION_ID);
+
+        User user = new User();
+        user.setId(TEST_INVITEE_ID);
+
+        Invitation invitation = new Invitation();
+        invitation.setStatus(InvitationStatus.PENDING);
+        invitation.setId(TEST_INVITATION_ID);
+        invitation.setInstitution(institution);
+        invitation.setInvitedUser(user);
+
+        Mockito.when(invitationRepository.findById(TEST_INVITATION_ID)).thenReturn(Optional.of(invitation));
+
+        Optional<Invitation> actual = is.getInvitationById(TEST_INVITATION_ID, TEST_INVITEE_ID);
+
+        Assertions.assertTrue(actual.isPresent());
+        Assertions.assertEquals(invitation, actual.get());
+    }
+
+    @Test
+    public void shouldReturnInvitation_whenRequesterIsInstitutionAdmin() {
+        Institution institution = new Institution();
+        institution.setId(TEST_INSTITUTION_ID);
+
+        User user = new User();
+        user.setId(TEST_INVITEE_ID);
+
+        Invitation invitation = new Invitation();
+        invitation.setStatus(InvitationStatus.PENDING);
+        invitation.setId(TEST_INVITATION_ID);
+        invitation.setInstitution(institution);
+        invitation.setInvitedUser(user);
+
+        Mockito.when(invitationRepository.findById(TEST_INVITATION_ID)).thenReturn(Optional.of(invitation));
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+
+        Optional<Invitation> actual = is.getInvitationById(TEST_INVITATION_ID, TEST_REQUESTER_ID);
+
+        Assertions.assertTrue(actual.isPresent());
+        Assertions.assertEquals(invitation, actual.get());
+    }
 }
