@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import ar.edu.itba.pf.statis.invitation.dto.CreateInvitationRequest;
 import ar.edu.itba.pf.statis.invitation.dto.InvitationDto;
 import ar.edu.itba.pf.statis.invitation.dto.UpdateInvitationRequest;
-import ar.edu.itba.pf.statis.util.SliceResponse;
+import ar.edu.itba.pf.statis.testsupport.util.SliceResponse;
 
 @Component
 public class InvitationTestClient {

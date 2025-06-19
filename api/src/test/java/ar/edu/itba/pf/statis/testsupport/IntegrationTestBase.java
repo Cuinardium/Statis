@@ -1,6 +1,10 @@
 
-package ar.edu.itba.pf.statis.util;
+package ar.edu.itba.pf.statis.testsupport;
 
+import ar.edu.itba.pf.statis.testsupport.config.MockOAuth2ServerInitializer;
+import ar.edu.itba.pf.statis.testsupport.config.PostgresContainerConfig;
+import ar.edu.itba.pf.statis.testsupport.util.TestScenarioFactory;
+import ar.edu.itba.pf.statis.testsupport.util.TokenHelper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;

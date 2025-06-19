@@ -1,4 +1,4 @@
-package ar.edu.itba.pf.statis.util;
+package ar.edu.itba.pf.statis.testsupport.config;
 
 import no.nav.security.mock.oauth2.MockOAuth2Server;
 

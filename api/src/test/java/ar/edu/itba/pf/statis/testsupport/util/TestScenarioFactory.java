@@ -1,4 +1,4 @@
-package ar.edu.itba.pf.statis.util;
+package ar.edu.itba.pf.statis.testsupport.util;
 
 import ar.edu.itba.pf.statis.institution.Institution;
 import ar.edu.itba.pf.statis.institution.InstitutionRepository;

@@ -6,7 +6,7 @@ import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberRepository;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.invitation.dto.CreateInvitationRequest;
 import ar.edu.itba.pf.statis.invitation.dto.UpdateInvitationRequest;
-import ar.edu.itba.pf.statis.util.IntegrationTestBase;
+import ar.edu.itba.pf.statis.testsupport.IntegrationTestBase;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;

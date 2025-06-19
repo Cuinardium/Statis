@@ -14,7 +14,7 @@ import ar.edu.itba.pf.statis.team.dto.TeamDto;
 import ar.edu.itba.pf.statis.team.dto.UpdateTeamRequest;
 import ar.edu.itba.pf.statis.team.membership.TeamMemberRepository;
 import ar.edu.itba.pf.statis.team.membership.TeamRole;
-import ar.edu.itba.pf.statis.util.IntegrationTestBase;
+import ar.edu.itba.pf.statis.testsupport.IntegrationTestBase;
 
 class TeamIntegrationTest extends IntegrationTestBase {
 

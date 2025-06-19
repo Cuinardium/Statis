@@ -3,7 +3,7 @@ package ar.edu.itba.pf.statis.team;
 import ar.edu.itba.pf.statis.team.dto.CreateTeamRequest;
 import ar.edu.itba.pf.statis.team.dto.TeamDto;
 import ar.edu.itba.pf.statis.team.dto.UpdateTeamRequest;
-import ar.edu.itba.pf.statis.util.SliceResponse;
+import ar.edu.itba.pf.statis.testsupport.util.SliceResponse;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;

@@ -13,8 +13,8 @@ import org.springframework.http.HttpStatus;
 
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.user.dto.CreateUserRequest;
-import ar.edu.itba.pf.statis.util.IntegrationTestBase;
-import ar.edu.itba.pf.statis.util.TestScenarioFactory.TestScenario;
+import ar.edu.itba.pf.statis.testsupport.IntegrationTestBase;
+import ar.edu.itba.pf.statis.testsupport.util.TestScenarioFactory.TestScenario;
 
 class UserIntegrationTest extends IntegrationTestBase {
 

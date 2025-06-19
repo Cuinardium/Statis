@@ -12,7 +12,7 @@ import ar.edu.itba.pf.statis.institution.dto.CreateInstitutionRequest;
 import ar.edu.itba.pf.statis.institution.dto.UpdateInstitutionRequest;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberRepository;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
-import ar.edu.itba.pf.statis.util.IntegrationTestBase;
+import ar.edu.itba.pf.statis.testsupport.IntegrationTestBase;
 
 class InstitutionIntegrationTest extends IntegrationTestBase {
 
