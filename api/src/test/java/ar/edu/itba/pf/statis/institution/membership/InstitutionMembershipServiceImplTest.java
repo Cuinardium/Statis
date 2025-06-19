@@ -93,4 +93,23 @@ public class InstitutionMembershipServiceImplTest {
         Mockito.verify(institutionMemberRepository).findAllByInstitutionId(Mockito.eq(TEST_INSTITUTION_ID), Mockito.eq(pageable));
     }
 
+    // ========== GET MEMBER ==========
+
+    @Test
+    public void getMember_shouldThrowInstitutionNotFoundException_whenUserDoesNotExist () {
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Assertions.assertThrows(InstitutionNotFoundException.class, () -> ims.getMember(TEST_INSTITUTION_ID, TEST_USER_ID, TEST_REQUESTER_ID));
+    }
+
+    @Test
+    public void getMember_shouldGetAllMembers () {
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+
+        ims.getMember(TEST_INSTITUTION_ID, TEST_USER_ID, TEST_REQUESTER_ID);
+
+        Mockito.verify(institutionMemberRepository).findByInstitutionIdAndUserId(Mockito.eq(TEST_INSTITUTION_ID), Mockito.eq(TEST_USER_ID));
+    }
+
+
 }
