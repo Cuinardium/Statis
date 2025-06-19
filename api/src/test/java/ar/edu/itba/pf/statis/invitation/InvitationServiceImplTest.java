@@ -7,12 +7,16 @@ import ar.edu.itba.pf.statis.institution.exception.AlreadyInInstitutionException
 import ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberService;
+import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.invitation.dto.CreateInvitationRequest;
+import ar.edu.itba.pf.statis.invitation.dto.UpdateInvitationRequest;
 import ar.edu.itba.pf.statis.invitation.exception.InvitationAlreadyExists;
+import ar.edu.itba.pf.statis.invitation.exception.InvitationNotFoundException;
+import ar.edu.itba.pf.statis.invitation.exception.NotInviteeException;
+import ar.edu.itba.pf.statis.invitation.exception.NotPendingException;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
 import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
-import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,7 +26,6 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
-import java.util.Date;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
@@ -54,6 +57,7 @@ public class InvitationServiceImplTest {
     private final LocalDate TEST_INVITEE_BIRTHDATE = LocalDate.now();
     private final String TEST_INVITEE_EMAIL = "testInviteeEmail";
     private final String TEST_INVITEE_NAME = "testInviteeName";
+    private final Long TEST_REQUESTER_ID = 5L;
 
 
     // ========== CREATE INVITATION ==========
@@ -158,6 +162,103 @@ public class InvitationServiceImplTest {
         Assertions.assertEquals(institution, createdInvitation.getInstitution());
         Assertions.assertEquals(InvitationStatus.PENDING, createdInvitation.getStatus());
         Mockito.verify(invitationRepository).save(Mockito.any(Invitation.class));
+    }
+
+    // ========== UPDATE INVITATION ==========
+
+    @Test
+    public void shouldThrowInvitationNotFoundException_whenInvitationDoesNotExist() {
+        UpdateInvitationRequest request = new UpdateInvitationRequest(InvitationStatus.ACCEPTED);
+
+        Mockito.when(invitationRepository.findById(TEST_INVITEE_ID)).thenReturn(Optional.empty());
+
+        Assertions.assertThrows(InvitationNotFoundException.class, () -> is.updateInvitation(TEST_INVITEE_ID, request, TEST_INVITEE_ID));
+    }
+
+    @Test
+    public void shouldThrowNotInviteeException_whenRequesterIsNotInvitee() {
+        UpdateInvitationRequest request = new UpdateInvitationRequest(InvitationStatus.ACCEPTED);
+
+        Invitation invitation = new Invitation();
+        User invitee = new User(TEST_INVITEE_SUB, TEST_INVITEE_NAME, TEST_INVITEE_EMAIL, TEST_INVITEE_BIRTHDATE);
+        invitee.setId(TEST_INVITEE_ID);
+        invitation.setInvitedUser(invitee);
+        invitation.setStatus(InvitationStatus.PENDING);
+
+        Mockito.when(invitationRepository.findById(TEST_INVITEE_ID)).thenReturn(Optional.of(invitation));
+
+        Assertions.assertThrows(NotInviteeException.class, () -> is.updateInvitation(TEST_INVITEE_ID, request, TEST_REQUESTER_ID));
+    }
+
+    @Test
+    public void shouldThrowNotPendingException_whenInvitationIsNotPending() {
+        UpdateInvitationRequest request = new UpdateInvitationRequest(InvitationStatus.ACCEPTED);
+
+        Invitation invitation = new Invitation();
+        User invitee = new User(TEST_INVITEE_SUB, TEST_INVITEE_NAME, TEST_INVITEE_EMAIL, TEST_INVITEE_BIRTHDATE);
+        invitee.setId(TEST_INVITEE_ID);
+        invitation.setInvitedUser(invitee);
+        invitation.setStatus(InvitationStatus.ACCEPTED); // Already accepted, not pending
+
+        Mockito.when(invitationRepository.findById(TEST_INVITEE_ID)).thenReturn(Optional.of(invitation));
+
+        Assertions.assertThrows(NotPendingException.class, () -> is.updateInvitation(TEST_INVITEE_ID, request, TEST_INVITEE_ID));
+    }
+
+    @Test
+    public void shouldDeclineInvitationSuccessfully() {
+        UpdateInvitationRequest request = new UpdateInvitationRequest(InvitationStatus.DECLINED);
+
+        Invitation invitation = new Invitation();
+        User invitee = new User(TEST_INVITEE_SUB, TEST_INVITEE_NAME, TEST_INVITEE_EMAIL, TEST_INVITEE_BIRTHDATE);
+        invitee.setId(TEST_INVITEE_ID);
+        invitation.setId(TEST_INVITEE_ID);
+        invitation.setInvitedUser(invitee);
+        invitation.setStatus(InvitationStatus.PENDING);
+
+        Mockito.when(invitationRepository.findById(TEST_INVITEE_ID)).thenReturn(Optional.of(invitation));
+        Mockito.when(invitationRepository.save(Mockito.any(Invitation.class))).thenAnswer(i -> i.getArgument(0));
+
+        Invitation updatedInvitation = is.updateInvitation(TEST_INVITEE_ID, request, TEST_INVITEE_ID);
+
+        Assertions.assertEquals(InvitationStatus.DECLINED, updatedInvitation.getStatus());
+        Mockito.verify(invitationRepository).save(invitation);
+    }
+
+    @Test
+    public void shouldAcceptInvitationAndDeclineOthers() {
+        UpdateInvitationRequest request = new UpdateInvitationRequest(InvitationStatus.ACCEPTED);
+
+        // Current invitation to accept
+        Invitation invitation = new Invitation();
+        User invitee = new User(TEST_INVITEE_SUB, TEST_INVITEE_NAME, TEST_INVITEE_EMAIL, TEST_INVITEE_BIRTHDATE);
+        invitee.setId(TEST_INVITEE_ID);
+        Institution institution = new Institution(TEST_INSTITUTION_NAME);
+        institution.setId(TEST_INSTITUTION_ID);
+        invitation.setId(TEST_INVITEE_ID);
+        invitation.setInvitedUser(invitee);
+        invitation.setInstitution(institution);
+        invitation.setStatus(InvitationStatus.PENDING);
+
+        // Another pending invitation to decline
+        Invitation otherInvitation = new Invitation();
+        otherInvitation.setId(2L);
+        otherInvitation.setInvitedUser(invitee);
+        otherInvitation.setInstitution(new Institution("Other Institution"));
+        otherInvitation.setStatus(InvitationStatus.PENDING);
+
+        Mockito.when(invitationRepository.findById(TEST_INVITEE_ID)).thenReturn(Optional.of(invitation));
+        Mockito.when(invitationRepository.save(Mockito.any(Invitation.class))).thenAnswer(i -> i.getArgument(0));
+        Mockito.when(invitationRepository.findAllByInvitedUserIdAndStatus(TEST_INVITEE_ID, InvitationStatus.PENDING))
+                .thenReturn(java.util.List.of(invitation, otherInvitation)); // Both invitations are pending
+
+        Invitation updatedInvitation = is.updateInvitation(TEST_INVITEE_ID, request, TEST_INVITEE_ID);
+
+        Assertions.assertEquals(InvitationStatus.ACCEPTED, updatedInvitation.getStatus());
+        Mockito.verify(institutionMemberService).addMember(institution, invitee, InstitutionRole.MEMBER);
+        Mockito.verify(invitationRepository).save(invitation);
+        Mockito.verify(invitationRepository).save(otherInvitation);
+        Assertions.assertEquals(InvitationStatus.DECLINED, otherInvitation.getStatus());
     }
 
 }
