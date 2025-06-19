@@ -263,4 +263,46 @@ public class InvitationServiceImplTest {
         Assertions.assertEquals(InvitationStatus.DECLINED, otherInvitation.getStatus());
     }
 
+    // ========== DELETE INVITATION ==========
+
+    @Test
+    public void shouldThrowInvitationNotFoundException() {
+        Mockito.when(invitationRepository.findById(TEST_INVITATION_ID)).thenReturn(Optional.empty());
+
+        Assertions.assertThrows(InvitationNotFoundException.class, () -> is.deleteInvitation(TEST_INVITATION_ID, TEST_DELETER_ID));
+    }
+
+    @Test
+    public void shouldThrowNotInstitutionAdmin_whenDeleterIsNotAdmin() {
+        Institution institution = new Institution();
+        institution.setId(TEST_INSTITUTION_ID);
+        Invitation invitation = new Invitation();
+
+        invitation.setStatus(InvitationStatus.PENDING);
+        invitation.setId(TEST_INVITATION_ID);
+        invitation.setInstitution(institution);
+
+        Mockito.when(invitationRepository.findById(TEST_INVITATION_ID)).thenReturn(Optional.of(invitation));
+        Mockito.when(accessControlService.isAdmin(TEST_DELETER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Assertions.assertThrows(NotInstitutionAdminException.class, () -> is.deleteInvitation(TEST_INVITATION_ID, TEST_DELETER_ID));
+    }
+
+    @Test
+    public void shouldDeleteInvitation() {
+        Institution institution = new Institution();
+        institution.setId(TEST_INSTITUTION_ID);
+        Invitation invitation = new Invitation();
+
+        invitation.setStatus(InvitationStatus.PENDING);
+        invitation.setId(TEST_INVITATION_ID);
+        invitation.setInstitution(institution);
+
+        Mockito.when(invitationRepository.findById(TEST_INVITATION_ID)).thenReturn(Optional.of(invitation));
+        Mockito.when(accessControlService.isAdmin(TEST_DELETER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+
+        is.deleteInvitation(TEST_INVITATION_ID, TEST_DELETER_ID);
+
+        Mockito.verify(invitationRepository).delete(invitation);
+    }
 }
