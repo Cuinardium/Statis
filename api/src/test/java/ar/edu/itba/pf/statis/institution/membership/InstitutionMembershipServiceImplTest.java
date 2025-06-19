@@ -1,0 +1,72 @@
+package ar.edu.itba.pf.statis.institution.membership;
+
+import ar.edu.itba.pf.statis.access.AccessControlService;
+import ar.edu.itba.pf.statis.institution.Institution;
+import ar.edu.itba.pf.statis.institution.InstitutionRepository;
+import ar.edu.itba.pf.statis.institution.exception.AlreadyInInstitutionException;
+import ar.edu.itba.pf.statis.user.User;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Mockito;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+public class InstitutionMembershipServiceImplTest {
+
+    private static final Long TEST_USER_ID = 1L;
+    private static final Long TEST_INSTITUTION_ID = 2L;
+
+    @Mock
+    private InstitutionMemberRepository institutionMemberRepository;
+
+    @Mock
+    private AccessControlService accessControlService;
+
+    @InjectMocks
+    InstitutionMemberServiceImpl ims;
+
+    // ========== ADD MEMBER ==========
+
+    @Test
+    public void shouldThrowAlreadyInInstitutionException_whenUserAlreadyInSaidInstitution() {
+        User user = new User();
+        user.setId(TEST_USER_ID);
+        Institution institution = new Institution();
+        institution.setId(TEST_INSTITUTION_ID);
+
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+
+        Assertions.assertThrows(AlreadyInInstitutionException.class, () -> ims.addMember(institution, user, InstitutionRole.MEMBER));
+    }
+
+    @Test
+    public void shouldThrowAlreadyInInstitutionException_whenUserIsInAnyInstitution() {
+        User user = new User();
+        user.setId(TEST_USER_ID);
+        Institution institution = new Institution();
+        institution.setId(TEST_INSTITUTION_ID);
+
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+        Mockito.when(accessControlService.isInAnInstitution(TEST_USER_ID)).thenReturn(true);
+
+        Assertions.assertThrows(AlreadyInInstitutionException.class, () -> ims.addMember(institution, user, InstitutionRole.MEMBER));
+    }
+
+    @Test
+    public void shouldAddMember () {
+        User user = new User();
+        user.setId(TEST_USER_ID);
+        Institution institution = new Institution();
+        institution.setId(TEST_INSTITUTION_ID);
+
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+        Mockito.when(accessControlService.isInAnInstitution(TEST_USER_ID)).thenReturn(false);
+
+        ims.addMember(institution, user, InstitutionRole.MEMBER);
+
+        Mockito.verify(institutionMemberRepository).save(Mockito.any());
+    }
+}
