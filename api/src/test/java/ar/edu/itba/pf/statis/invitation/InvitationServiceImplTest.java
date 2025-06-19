@@ -9,6 +9,7 @@ import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberService;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.invitation.dto.CreateInvitationRequest;
+import ar.edu.itba.pf.statis.invitation.dto.InvitationQuery;
 import ar.edu.itba.pf.statis.invitation.dto.UpdateInvitationRequest;
 import ar.edu.itba.pf.statis.invitation.exception.InvitationAlreadyExists;
 import ar.edu.itba.pf.statis.invitation.exception.InvitationNotFoundException;
@@ -16,6 +17,7 @@ import ar.edu.itba.pf.statis.invitation.exception.NotInviteeException;
 import ar.edu.itba.pf.statis.invitation.exception.NotPendingException;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
+import ar.edu.itba.pf.statis.user.exception.NotUserException;
 import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -24,8 +26,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.*;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
@@ -350,5 +355,47 @@ public class InvitationServiceImplTest {
 
         Assertions.assertTrue(actual.isPresent());
         Assertions.assertEquals(invitation, actual.get());
+    }
+
+    // ========== Find Invitation ========
+
+    @Test
+    public void shouldThrowNotUserException_whenRequesterIsNotQueryUser() {
+        InvitationQuery query = new InvitationQuery();
+        query.setUserId(TEST_REQUESTER_ID + 1);
+
+        Assertions.assertThrows(NotUserException.class, () -> is.findInvitations(query, TEST_REQUESTER_ID, null));
+    }
+
+    @Test
+    public void shouldThrowNotInstitutionAdminException_whenRequesterIsNotQueryInstitutionAdmin() {
+        InvitationQuery query = new InvitationQuery();
+        query.setUserId(TEST_REQUESTER_ID);
+        query.setInstitutionId(TEST_INSTITUTION_ID);
+
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Assertions.assertThrows(NotInstitutionAdminException.class, () -> is.findInvitations(query, TEST_REQUESTER_ID, null));
+    }
+
+    @Test
+    public void shouldReturnInvitation() {
+        InvitationQuery query = new InvitationQuery();
+        query.setUserId(TEST_REQUESTER_ID);
+        query.setInstitutionId(TEST_INSTITUTION_ID);
+
+        Invitation invitation = new Invitation();
+        Invitation invitation2 = new Invitation();
+
+        Page<Invitation> expected = new PageImpl<>(List.of(invitation, invitation2));
+
+        Pageable pageable = PageRequest.of(0, 10);
+
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(invitationRepository.findAll(Mockito.any(Specification.class), Mockito.eq(pageable))).thenReturn(expected);
+
+        Slice<Invitation> actual = is.findInvitations(query, TEST_REQUESTER_ID, pageable);
+
+        Assertions.assertEquals(expected, actual);
     }
 }
