@@ -58,6 +58,8 @@ public class InvitationServiceImplTest {
     private final String TEST_INVITEE_EMAIL = "testInviteeEmail";
     private final String TEST_INVITEE_NAME = "testInviteeName";
     private final Long TEST_REQUESTER_ID = 5L;
+    private final Long TEST_INVITATION_ID = 6L;
+    private final Long TEST_DELETER_ID = 7L;
 
 
     // ========== CREATE INVITATION ==========
@@ -170,9 +172,9 @@ public class InvitationServiceImplTest {
     public void shouldThrowInvitationNotFoundException_whenInvitationDoesNotExist() {
         UpdateInvitationRequest request = new UpdateInvitationRequest(InvitationStatus.ACCEPTED);
 
-        Mockito.when(invitationRepository.findById(TEST_INVITEE_ID)).thenReturn(Optional.empty());
+        Mockito.when(invitationRepository.findById(TEST_INVITATION_ID)).thenReturn(Optional.empty());
 
-        Assertions.assertThrows(InvitationNotFoundException.class, () -> is.updateInvitation(TEST_INVITEE_ID, request, TEST_INVITEE_ID));
+        Assertions.assertThrows(InvitationNotFoundException.class, () -> is.updateInvitation(TEST_INVITATION_ID, request, TEST_INVITEE_ID));
     }
 
     @Test
@@ -185,9 +187,9 @@ public class InvitationServiceImplTest {
         invitation.setInvitedUser(invitee);
         invitation.setStatus(InvitationStatus.PENDING);
 
-        Mockito.when(invitationRepository.findById(TEST_INVITEE_ID)).thenReturn(Optional.of(invitation));
+        Mockito.when(invitationRepository.findById(TEST_INVITATION_ID)).thenReturn(Optional.of(invitation));
 
-        Assertions.assertThrows(NotInviteeException.class, () -> is.updateInvitation(TEST_INVITEE_ID, request, TEST_REQUESTER_ID));
+        Assertions.assertThrows(NotInviteeException.class, () -> is.updateInvitation(TEST_INVITATION_ID, request, TEST_REQUESTER_ID));
     }
 
     @Test
@@ -200,9 +202,9 @@ public class InvitationServiceImplTest {
         invitation.setInvitedUser(invitee);
         invitation.setStatus(InvitationStatus.ACCEPTED); // Already accepted, not pending
 
-        Mockito.when(invitationRepository.findById(TEST_INVITEE_ID)).thenReturn(Optional.of(invitation));
+        Mockito.when(invitationRepository.findById(TEST_INVITATION_ID)).thenReturn(Optional.of(invitation));
 
-        Assertions.assertThrows(NotPendingException.class, () -> is.updateInvitation(TEST_INVITEE_ID, request, TEST_INVITEE_ID));
+        Assertions.assertThrows(NotPendingException.class, () -> is.updateInvitation(TEST_INVITATION_ID, request, TEST_INVITEE_ID));
     }
 
     @Test
@@ -212,14 +214,14 @@ public class InvitationServiceImplTest {
         Invitation invitation = new Invitation();
         User invitee = new User(TEST_INVITEE_SUB, TEST_INVITEE_NAME, TEST_INVITEE_EMAIL, TEST_INVITEE_BIRTHDATE);
         invitee.setId(TEST_INVITEE_ID);
-        invitation.setId(TEST_INVITEE_ID);
+        invitation.setId(TEST_INVITATION_ID);
         invitation.setInvitedUser(invitee);
         invitation.setStatus(InvitationStatus.PENDING);
 
-        Mockito.when(invitationRepository.findById(TEST_INVITEE_ID)).thenReturn(Optional.of(invitation));
+        Mockito.when(invitationRepository.findById(TEST_INVITATION_ID)).thenReturn(Optional.of(invitation));
         Mockito.when(invitationRepository.save(Mockito.any(Invitation.class))).thenAnswer(i -> i.getArgument(0));
 
-        Invitation updatedInvitation = is.updateInvitation(TEST_INVITEE_ID, request, TEST_INVITEE_ID);
+        Invitation updatedInvitation = is.updateInvitation(TEST_INVITATION_ID, request, TEST_INVITEE_ID);
 
         Assertions.assertEquals(InvitationStatus.DECLINED, updatedInvitation.getStatus());
         Mockito.verify(invitationRepository).save(invitation);
@@ -235,7 +237,7 @@ public class InvitationServiceImplTest {
         invitee.setId(TEST_INVITEE_ID);
         Institution institution = new Institution(TEST_INSTITUTION_NAME);
         institution.setId(TEST_INSTITUTION_ID);
-        invitation.setId(TEST_INVITEE_ID);
+        invitation.setId(TEST_INVITATION_ID);
         invitation.setInvitedUser(invitee);
         invitation.setInstitution(institution);
         invitation.setStatus(InvitationStatus.PENDING);
@@ -247,12 +249,12 @@ public class InvitationServiceImplTest {
         otherInvitation.setInstitution(new Institution("Other Institution"));
         otherInvitation.setStatus(InvitationStatus.PENDING);
 
-        Mockito.when(invitationRepository.findById(TEST_INVITEE_ID)).thenReturn(Optional.of(invitation));
+        Mockito.when(invitationRepository.findById(TEST_INVITATION_ID)).thenReturn(Optional.of(invitation));
         Mockito.when(invitationRepository.save(Mockito.any(Invitation.class))).thenAnswer(i -> i.getArgument(0));
         Mockito.when(invitationRepository.findAllByInvitedUserIdAndStatus(TEST_INVITEE_ID, InvitationStatus.PENDING))
                 .thenReturn(java.util.List.of(invitation, otherInvitation)); // Both invitations are pending
 
-        Invitation updatedInvitation = is.updateInvitation(TEST_INVITEE_ID, request, TEST_INVITEE_ID);
+        Invitation updatedInvitation = is.updateInvitation(TEST_INVITATION_ID, request, TEST_INVITEE_ID);
 
         Assertions.assertEquals(InvitationStatus.ACCEPTED, updatedInvitation.getStatus());
         Mockito.verify(institutionMemberService).addMember(institution, invitee, InstitutionRole.MEMBER);
