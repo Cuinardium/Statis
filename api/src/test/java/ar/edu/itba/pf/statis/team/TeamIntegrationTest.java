@@ -7,6 +7,7 @@ import ar.edu.itba.pf.statis.team.dto.*;
 import ar.edu.itba.pf.statis.team.membership.*;
 import ar.edu.itba.pf.statis.team.membership.TeamRole;
 import ar.edu.itba.pf.statis.util.MockOAuth2ServerInitializer;
+import ar.edu.itba.pf.statis.util.SliceResponse;
 import ar.edu.itba.pf.statis.util.TestScenarioFactory;
 
 import no.nav.security.mock.oauth2.MockOAuth2Server;
@@ -31,8 +32,6 @@ import org.springframework.test.context.ContextConfiguration;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-
-import java.util.List;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
@@ -69,14 +68,6 @@ class TeamIntegrationTest {
     @Nested
     class GetTeamsByInstitutionTests {
 
-        public record SliceResponse<T>(
-                List<T> content,
-                boolean last,
-                boolean first,
-                int numberOfElements,
-                int size,
-                int number,
-                boolean empty) {}
 
         private ResponseEntity<SliceResponse<TeamDto>> getTeams(
                 String token, long institutionId, String queryParams) {

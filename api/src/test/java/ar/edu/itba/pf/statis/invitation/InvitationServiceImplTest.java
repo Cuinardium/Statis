@@ -368,11 +368,23 @@ public class InvitationServiceImplTest {
     }
 
     @Test
+    public void shouldThrowInstitutionNotFoundException_whenRequesterIsNotQueryInstitutionMember() {
+        InvitationQuery query = new InvitationQuery();
+        query.setUserId(TEST_REQUESTER_ID);
+        query.setInstitutionId(TEST_INSTITUTION_ID);
+
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Assertions.assertThrows(InstitutionNotFoundException.class, () -> is.findInvitations(query, TEST_REQUESTER_ID, null));
+    }
+
+    @Test
     public void shouldThrowNotInstitutionAdminException_whenRequesterIsNotQueryInstitutionAdmin() {
         InvitationQuery query = new InvitationQuery();
         query.setUserId(TEST_REQUESTER_ID);
         query.setInstitutionId(TEST_INSTITUTION_ID);
 
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
         Assertions.assertThrows(NotInstitutionAdminException.class, () -> is.findInvitations(query, TEST_REQUESTER_ID, null));
@@ -391,6 +403,7 @@ public class InvitationServiceImplTest {
 
         Pageable pageable = PageRequest.of(0, 10);
 
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(invitationRepository.findAll(Mockito.any(Specification.class), Mockito.eq(pageable))).thenReturn(expected);
 

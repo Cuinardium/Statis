@@ -24,7 +24,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 @Component
 public class TestScenarioFactory {
@@ -77,6 +76,7 @@ public class TestScenarioFactory {
 
         private final Map<String, User> subMap = new HashMap<>();
 
+        @Transactional
         public ScenarioBuilder createUser(String sub) {
             User user = new User(sub, "User " + sub, sub + "@mail.com", LocalDate.of(1990, 1, 1));
             user = userRepo.save(user);
@@ -85,6 +85,7 @@ public class TestScenarioFactory {
             return this;
         }
 
+        @Transactional
         public ScenarioBuilder createUser(String sub, String email) {
             User user = new User(sub, "User " + sub, email, LocalDate.of(1990, 1, 1));
             user = userRepo.save(user);
@@ -93,11 +94,13 @@ public class TestScenarioFactory {
             return this;
         }
 
+        @Transactional
         public ScenarioBuilder createInstitution(String name) {
             this.institution = institutionRepo.save(new Institution(name));
             return this;
         }
 
+        @Transactional
         public ScenarioBuilder addMember(String sub, InstitutionRole role) {
             User user = getUser(sub);
             InstitutionMember member = new InstitutionMember();
@@ -108,6 +111,7 @@ public class TestScenarioFactory {
             return this;
         }
 
+        @Transactional
         public ScenarioBuilder inviteUser(String sub, InvitationStatus status) {
             User user = getUser(sub);
             Invitation invitation = new Invitation(user, institution, status);
@@ -115,12 +119,14 @@ public class TestScenarioFactory {
             return this;
         }
 
+        @Transactional
         public ScenarioBuilder createTeam(String name) {
             Team team = new Team(name, institution);
             teams.add(teamRepo.save(team));
             return this;
         }
 
+        @Transactional
         public ScenarioBuilder addTeamMember(
                 String teamName, String sub, int shirtNumber, TeamRole role) {
             Team team = teams.stream()
@@ -138,9 +144,14 @@ public class TestScenarioFactory {
         }
 
         private User getUser(String sub) {
-            return Optional.ofNullable(subMap.get(sub))
-                    .orElseThrow(
+            User user = subMap.get(sub);
+            if (user == null) {
+                user = userRepo.findBySub(sub).orElseThrow(
                             () -> new IllegalArgumentException("User not found for sub: " + sub));
+
+            }
+
+            return user;
         }
 
         public TestScenario build() {
