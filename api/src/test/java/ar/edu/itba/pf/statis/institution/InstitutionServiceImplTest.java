@@ -2,7 +2,10 @@ package ar.edu.itba.pf.statis.institution;
 
 import ar.edu.itba.pf.statis.access.AccessControlService;
 import ar.edu.itba.pf.statis.institution.dto.CreateInstitutionRequest;
+import ar.edu.itba.pf.statis.institution.dto.UpdateInstitutionRequest;
 import ar.edu.itba.pf.statis.institution.exception.AlreadyInInstitutionException;
+import ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException;
+import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberService;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.user.User;
@@ -100,5 +103,36 @@ public class InstitutionServiceImplTest {
         Assertions.assertEquals(TEST_INSTITUTION_NAME, actual.getName());
     }
 
+    @Test
+    public void shouldThrowInstitutionNotFoundException_whenInstitutionDoesNotExist() {
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(institutionRepository.findById(TEST_INSTITUTION_ID)).thenReturn(Optional.empty());
 
+        Assertions.assertThrows(InstitutionNotFoundException.class, () -> is.updateInstitution(TEST_INSTITUTION_ID, null, TEST_REQUESTER_ID));
+    }
+
+    @Test
+    public void shouldThrowNotInstitutionAdminException_whenRequesterIsNotAdmin() {
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(institutionRepository.findById(TEST_INSTITUTION_ID)).thenReturn(Optional.of(new Institution()));
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Assertions.assertThrows(NotInstitutionAdminException.class, () -> is.updateInstitution(TEST_INSTITUTION_ID, null, TEST_REQUESTER_ID));
+    }
+
+    @Test
+    public void shouldUpdateInstitution() {
+        UpdateInstitutionRequest request = new UpdateInstitutionRequest();
+        request.setName(TEST_INSTITUTION_NAME);
+        Institution institution = new Institution();
+
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(institutionRepository.findById(TEST_INSTITUTION_ID)).thenReturn(Optional.of(institution));
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(institutionRepository.save(Mockito.any(Institution.class))).thenAnswer(i -> i.getArguments()[0]);
+
+        Institution actual = is.updateInstitution(TEST_INSTITUTION_ID, request, TEST_REQUESTER_ID);
+
+        Assertions.assertEquals(institution, actual);
+    }
 }
