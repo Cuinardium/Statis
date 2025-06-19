@@ -39,11 +39,12 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
         long userId = user.getId();
         long institutionId = institution.getId();
 
-        if (accessControlService.isInAnInstitution(userId)) {
-            throw new AlreadyInInstitutionException(userId);
-        }
         if (accessControlService.isMember(userId, institutionId)) {
             throw new AlreadyInInstitutionException(userId, institutionId);
+        }
+
+        if (accessControlService.isInAnInstitution(userId)) {
+            throw new AlreadyInInstitutionException(userId);
         }
 
         InstitutionMemberId id = new InstitutionMemberId();
