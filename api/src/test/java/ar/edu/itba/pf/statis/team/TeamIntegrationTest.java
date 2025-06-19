@@ -5,16 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.context.ContextConfiguration;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.team.dto.CreateTeamRequest;
@@ -22,37 +14,14 @@ import ar.edu.itba.pf.statis.team.dto.TeamDto;
 import ar.edu.itba.pf.statis.team.dto.UpdateTeamRequest;
 import ar.edu.itba.pf.statis.team.membership.TeamMemberRepository;
 import ar.edu.itba.pf.statis.team.membership.TeamRole;
-import ar.edu.itba.pf.statis.util.MockOAuth2ServerInitializer;
-import ar.edu.itba.pf.statis.util.TestScenarioFactory;
-import no.nav.security.mock.oauth2.MockOAuth2Server;
+import ar.edu.itba.pf.statis.util.IntegrationTestBase;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Testcontainers
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@ContextConfiguration(initializers = {MockOAuth2ServerInitializer.class})
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class TeamIntegrationTest {
-
-    @Container @ServiceConnection
-    static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17");
-
-    @Autowired MockOAuth2Server mockOAuth2Server;
+class TeamIntegrationTest extends IntegrationTestBase {
 
     @Autowired TeamTestClient teamClient;
 
-    @Autowired TestScenarioFactory factory;
-
     @Autowired TeamRepository teamRepository;
     @Autowired TeamMemberRepository teamMemberRepository;
-
-    private String issueToken(String sub) {
-        return mockOAuth2Server.issueToken("default", sub).serialize();
-    }
-
-    @BeforeEach
-    void clearDatabase() {
-        factory.reset();
-    }
 
     // -----------------------------------------------------
     // = Endpoint: GET /institutions/{institutionId}/teams =
@@ -72,7 +41,7 @@ class TeamIntegrationTest {
                             .createTeam("Primera Femenina")
                             .build();
 
-            String token = issueToken("sub-member");
+            String token = tokenHelper.issueAccessToken("sub-member");
             long institutionId = scenario.institution().getId();
 
             var response = teamClient.getTeams(token, institutionId, "");
@@ -99,7 +68,7 @@ class TeamIntegrationTest {
                             .addTeamMember("Juveniles", "sub2", 11, TeamRole.PLAYER)
                             .build();
 
-            String token = issueToken("sub1");
+            String token = tokenHelper.issueAccessToken("sub1");
             long institutionId = scenario.institution().getId();
             long userId = scenario.getUser("sub1").getId();
 
@@ -121,7 +90,7 @@ class TeamIntegrationTest {
                             .createTeam("Intermedia")
                             .build();
 
-            String token = issueToken("sub-member");
+            String token = tokenHelper.issueAccessToken("sub-member");
             long institutionId = scenario.institution().getId();
 
             var response = teamClient.getTeams(token, institutionId, "?userId=-10");
@@ -133,7 +102,7 @@ class TeamIntegrationTest {
         void shouldReturn404_whenInstitutionDoesNotExist() {
             factory.newScenario().createUser("sub-ghost");
 
-            String token = issueToken("sub-ghost");
+            String token = tokenHelper.issueAccessToken("sub-ghost");
 
             var response = teamClient.getTeams(token, 1, "");
 
@@ -151,7 +120,7 @@ class TeamIntegrationTest {
                             .createTeam("Cadetes")
                             .build();
 
-            String token = issueToken("sub-out");
+            String token = tokenHelper.issueAccessToken("sub-out");
 
             var response = teamClient.getTeams(token, scenario.institution().getId(), "");
 
@@ -173,7 +142,7 @@ class TeamIntegrationTest {
                                 .createTeam("Tercera")
                                 .build();
 
-                String token = issueToken("sub-page");
+                String token = tokenHelper.issueAccessToken("sub-page");
                 long institutionId = scenario.institution().getId();
 
                 var response = teamClient.getTeams(token, institutionId, "?size=2&page=0");
@@ -199,7 +168,7 @@ class TeamIntegrationTest {
                                 .createTeam("C")
                                 .build();
 
-                String token = issueToken("sub-page-last");
+                String token = tokenHelper.issueAccessToken("sub-page-last");
                 long institutionId = scenario.institution().getId();
 
                 var response = teamClient.getTeams(token, institutionId, "?size=2&page=1");
@@ -222,7 +191,7 @@ class TeamIntegrationTest {
                                 .createTeam("OnlyTeam")
                                 .build();
 
-                String token = issueToken("sub-empty");
+                String token = tokenHelper.issueAccessToken("sub-empty");
                 long institutionId = scenario.institution().getId();
 
                 var response = teamClient.getTeams(token, institutionId, "?size=2&page=5");
@@ -252,7 +221,7 @@ class TeamIntegrationTest {
                             .addMember("sub-admin", InstitutionRole.ADMIN)
                             .build();
 
-            String token = issueToken("sub-admin");
+            String token = tokenHelper.issueAccessToken("sub-admin");
             long institutionId = scenario.institution().getId();
             var request = new CreateTeamRequest("Inferiores");
 
@@ -278,7 +247,7 @@ class TeamIntegrationTest {
                             .addMember("sub-member", InstitutionRole.MEMBER)
                             .build();
 
-            String token = issueToken("sub-member");
+            String token = tokenHelper.issueAccessToken("sub-member");
             var request = new CreateTeamRequest("Reserva");
 
             var response = teamClient.postTeam(token, scenario.institution().getId(), request);
@@ -297,7 +266,7 @@ class TeamIntegrationTest {
                             .addMember("sub-internal", InstitutionRole.ADMIN)
                             .build();
 
-            String token = issueToken("sub-stranger");
+            String token = tokenHelper.issueAccessToken("sub-stranger");
             var request = new CreateTeamRequest("Primera");
 
             var response = teamClient.postTeam(token, scenario.institution().getId(), request);
@@ -309,7 +278,7 @@ class TeamIntegrationTest {
         void shouldReturn404_whenInstitutionDoesNotExist() {
             factory.newScenario().createUser("sub-ghost");
 
-            String token = issueToken("sub-ghost");
+            String token = tokenHelper.issueAccessToken("sub-ghost");
             var request = new CreateTeamRequest("Fantasma");
 
             var response = teamClient.postTeam(token, 1, request);
@@ -327,7 +296,7 @@ class TeamIntegrationTest {
                             .createTeam("Juveniles")
                             .build();
 
-            String token = issueToken("sub-admin");
+            String token = tokenHelper.issueAccessToken("sub-admin");
             var request = new CreateTeamRequest("Juveniles");
 
             var response = teamClient.postTeam(token, scenario.institution().getId(), request);
@@ -350,7 +319,7 @@ class TeamIntegrationTest {
                                 .addMember("sub-validate", InstitutionRole.ADMIN)
                                 .build();
 
-                token = issueToken("sub-validate");
+                token = tokenHelper.issueAccessToken("sub-validate");
                 institutionId = scenario.institution().getId();
             }
 
@@ -399,7 +368,7 @@ class TeamIntegrationTest {
                             .createTeam("Futsal")
                             .build();
 
-            String token = issueToken("sub-ok");
+            String token = tokenHelper.issueAccessToken("sub-ok");
             long institutionId = scenario.institution().getId();
             long teamId = scenario.teams().getFirst().getId();
 
@@ -420,7 +389,7 @@ class TeamIntegrationTest {
                             .addMember("sub-missing", InstitutionRole.ADMIN)
                             .build();
 
-            String token = issueToken("sub-missing");
+            String token = tokenHelper.issueAccessToken("sub-missing");
             long institutionId = scenario.institution().getId();
 
             var response = teamClient.getTeam(token, institutionId, 999999L); // non-existent team
@@ -431,7 +400,7 @@ class TeamIntegrationTest {
         @Test
         void shouldReturn404_whenInstitutionDoesNotExist() {
             factory.newScenario().createUser("sub-ghost");
-            String token = issueToken("sub-ghost");
+            String token = tokenHelper.issueAccessToken("sub-ghost");
 
             var response = teamClient.getTeam(token, 1, 1);
 
@@ -450,7 +419,7 @@ class TeamIntegrationTest {
                             .createTeam("Juveniles")
                             .build();
 
-            String token = issueToken("sub-out");
+            String token = tokenHelper.issueAccessToken("sub-out");
             long institutionId = scenario.institution().getId();
             long teamId = scenario.teams().getFirst().getId();
 
@@ -476,7 +445,7 @@ class TeamIntegrationTest {
                             .addMember("sub-in2", InstitutionRole.ADMIN)
                             .build();
 
-            String token = issueToken("sub-in2");
+            String token = tokenHelper.issueAccessToken("sub-in2");
 
             var response =
                     teamClient.getTeam(
@@ -505,7 +474,7 @@ class TeamIntegrationTest {
                             .createTeam("Primera")
                             .build();
 
-            String token = issueToken("sub-admin");
+            String token = tokenHelper.issueAccessToken("sub-admin");
             long instId = scenario.institution().getId();
             long teamId = scenario.teams().getFirst().getId();
 
@@ -533,7 +502,7 @@ class TeamIntegrationTest {
                             .createTeam("Reserva")
                             .build();
 
-            String token = issueToken("sub-nonadmin");
+            String token = tokenHelper.issueAccessToken("sub-nonadmin");
             var req = new UpdateTeamRequest("Juveniles");
 
             var response =
@@ -558,7 +527,7 @@ class TeamIntegrationTest {
                             .createTeam("Juveniles")
                             .build();
 
-            String token = issueToken("sub-out");
+            String token = tokenHelper.issueAccessToken("sub-out");
 
             var req = new UpdateTeamRequest("Reserva");
 
@@ -581,7 +550,7 @@ class TeamIntegrationTest {
                             .addMember("sub-ghost", InstitutionRole.ADMIN)
                             .build();
 
-            String token = issueToken("sub-ghost");
+            String token = tokenHelper.issueAccessToken("sub-ghost");
             long institutionId = scenario.institution().getId();
 
             var req = new UpdateTeamRequest("Reserva");
@@ -595,7 +564,7 @@ class TeamIntegrationTest {
         void shouldReturn404_whenInstitutionDoesNotExist() {
             factory.newScenario().createUser("sub-ghost");
 
-            String token = issueToken("sub-ghost");
+            String token = tokenHelper.issueAccessToken("sub-ghost");
             var req = new UpdateTeamRequest("Reserva");
 
             var response = teamClient.putTeam(token, 1, 1, req);
@@ -614,7 +583,7 @@ class TeamIntegrationTest {
                             .createTeam("Reserva")
                             .build();
 
-            String token = issueToken("sub-dup");
+            String token = tokenHelper.issueAccessToken("sub-dup");
             long institutionId = scenario.institution().getId();
             long teamIdToUpdate = scenario.teams().getFirst().getId(); // "Primera"
 
@@ -642,7 +611,7 @@ class TeamIntegrationTest {
                                 .createTeam("Original")
                                 .build();
 
-                token = issueToken("sub-val");
+                token = tokenHelper.issueAccessToken("sub-val");
                 institutionId = scenario.institution().getId();
                 teamId = scenario.teams().getFirst().getId();
             }
@@ -691,7 +660,7 @@ class TeamIntegrationTest {
                             .createTeam("Primera")
                             .build();
 
-            String token = issueToken("sub-admin");
+            String token = tokenHelper.issueAccessToken("sub-admin");
             long institutionId = scenario.institution().getId();
             long teamId = scenario.teams().getFirst().getId();
 
@@ -714,7 +683,7 @@ class TeamIntegrationTest {
                             .addTeamMember("Inferiores", "sub-player", 10, TeamRole.PLAYER)
                             .build();
 
-            String token = issueToken("sub-admin");
+            String token = tokenHelper.issueAccessToken("sub-admin");
             long institutionId = scenario.institution().getId();
             long teamId = scenario.teams().getFirst().getId();
 
@@ -737,7 +706,7 @@ class TeamIntegrationTest {
                             .createTeam("Reserva")
                             .build();
 
-            String token = issueToken("sub-member");
+            String token = tokenHelper.issueAccessToken("sub-member");
             long institutionId = scenario.institution().getId();
             long teamId = scenario.teams().getFirst().getId();
 
@@ -759,7 +728,7 @@ class TeamIntegrationTest {
                             .createTeam("Juveniles")
                             .build();
 
-            String token = issueToken("sub-out");
+            String token = tokenHelper.issueAccessToken("sub-out");
             long institutionId = scenario.institution().getId();
             long teamId = scenario.teams().getFirst().getId();
 
@@ -778,7 +747,7 @@ class TeamIntegrationTest {
                             .addMember("sub-ghost", InstitutionRole.ADMIN)
                             .build();
 
-            String token = issueToken("sub-ghost");
+            String token = tokenHelper.issueAccessToken("sub-ghost");
             long institutionId = scenario.institution().getId();
 
             var response = teamClient.deleteTeam(token, institutionId, 999999L);

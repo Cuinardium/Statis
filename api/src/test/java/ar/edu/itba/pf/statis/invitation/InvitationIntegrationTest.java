@@ -2,63 +2,30 @@ package ar.edu.itba.pf.statis.invitation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInstance;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.http.HttpStatus;
-import org.springframework.test.context.ContextConfiguration;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-
 import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberRepository;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.invitation.dto.CreateInvitationRequest;
 import ar.edu.itba.pf.statis.invitation.dto.UpdateInvitationRequest;
-import ar.edu.itba.pf.statis.util.MockOAuth2ServerInitializer;
-import ar.edu.itba.pf.statis.util.TestScenarioFactory;
-import no.nav.security.mock.oauth2.MockOAuth2Server;
+import ar.edu.itba.pf.statis.util.IntegrationTestBase;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Testcontainers
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@ContextConfiguration(initializers = { MockOAuth2ServerInitializer.class })
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class InvitationIntegrationTest {
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 
-    @Container
-    @ServiceConnection
-    static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17");
+class InvitationIntegrationTest extends IntegrationTestBase {
 
-    @Autowired
-    MockOAuth2Server mockOAuth2Server;
     @Autowired
     InvitationTestClient invitationClient;
-
-    @Autowired
-    TestScenarioFactory factory;
 
     @Autowired
     InvitationRepository invitationRepository;
     @Autowired
     InstitutionMemberRepository institutionMemberRepository;
-
-    private String issueToken(String sub) {
-        return mockOAuth2Server.issueToken("default", sub).serialize();
-    }
-
-    @BeforeEach
-    void clearDatabase() {
-        factory.reset();
-    }
 
     // ----------------------------------------------------
     // = ENDPOINT: GET /invitations =
@@ -66,7 +33,6 @@ class InvitationIntegrationTest {
 
     @Nested
     class GetInvitationsTests {
-
 
         @Test
         void shouldReturn200_andListOwnInvitations() {
@@ -78,7 +44,7 @@ class InvitationIntegrationTest {
                     .inviteUser("sub-invitee", InvitationStatus.PENDING)
                     .build();
 
-            String token = issueToken("sub-invitee");
+            String token = tokenHelper.issueAccessToken("sub-invitee");
             long userId = scenario.getUser("sub-invitee").getId();
 
             var response = invitationClient.getInvitations(token, "?userId=" + userId);
@@ -100,7 +66,7 @@ class InvitationIntegrationTest {
                     .build();
 
             long otherUserId = scenario.getUser("sub-b").getId();
-            String token = issueToken("sub-a");
+            String token = tokenHelper.issueAccessToken("sub-a");
 
             var response = invitationClient.getInvitations(token, "?userId=" + otherUserId);
 
@@ -115,7 +81,7 @@ class InvitationIntegrationTest {
                     .addMember("sub-nonadmin", InstitutionRole.MEMBER)
                     .build();
 
-            String token = issueToken("sub-nonadmin");
+            String token = tokenHelper.issueAccessToken("sub-nonadmin");
             long institutionId = scenario.institution().getId();
 
             var response = invitationClient.getInvitations(token, "?institutionId=" + institutionId);
@@ -130,7 +96,7 @@ class InvitationIntegrationTest {
                     .createInstitution("Dorrego")
                     .build();
 
-            String token = issueToken("sub-nonmember");
+            String token = tokenHelper.issueAccessToken("sub-nonmember");
             long institutionId = scenario.institution().getId();
 
             var response = invitationClient.getInvitations(token, "?institutionId=" + institutionId);
@@ -142,7 +108,7 @@ class InvitationIntegrationTest {
         void shouldReturn404_whenFilteringByInstitutionThatDoesNotExist() {
             factory.newScenario().createUser("sub-nonmember").build();
 
-            String token = issueToken("sub-nonmember");
+            String token = tokenHelper.issueAccessToken("sub-nonmember");
 
             var response = invitationClient.getInvitations(token, "?institutionId=" + 1);
 
@@ -157,7 +123,7 @@ class InvitationIntegrationTest {
             @BeforeEach
             void setup() {
                 factory.newScenario().createUser("sub-val");
-                token = issueToken("sub-val");
+                token = tokenHelper.issueAccessToken("sub-val");
             }
 
             @Test
@@ -187,7 +153,6 @@ class InvitationIntegrationTest {
     @Nested
     class PostInvitationTests {
 
-
         @Test
         void shouldReturn201_andPersistInvitation_whenAdminInvitesExistingUser() {
             var scenario = factory.newScenario()
@@ -197,7 +162,7 @@ class InvitationIntegrationTest {
                     .addMember("sub-admin", InstitutionRole.ADMIN)
                     .build();
 
-            String token = issueToken("sub-admin");
+            String token = tokenHelper.issueAccessToken("sub-admin");
             long institutionId = scenario.institution().getId();
 
             var request = new CreateInvitationRequest("invitee@mail.com", institutionId);
@@ -231,7 +196,7 @@ class InvitationIntegrationTest {
                     .addMember("sub-member", InstitutionRole.MEMBER)
                     .build();
 
-            String token = issueToken("sub-member");
+            String token = tokenHelper.issueAccessToken("sub-member");
             long institutionId = scenario.institution().getId();
 
             var req = new CreateInvitationRequest("invitee@mail.com", institutionId);
@@ -248,7 +213,7 @@ class InvitationIntegrationTest {
                     .addMember("sub-admin", InstitutionRole.ADMIN)
                     .build();
 
-            String token = issueToken("sub-admin");
+            String token = tokenHelper.issueAccessToken("sub-admin");
 
             var req = new CreateInvitationRequest(
                     "nonexistent@mail.com", scenario.institution().getId());
@@ -267,7 +232,7 @@ class InvitationIntegrationTest {
                     .addMember("sub-member", InstitutionRole.MEMBER)
                     .build();
 
-            String token = issueToken("sub-admin");
+            String token = tokenHelper.issueAccessToken("sub-admin");
 
             var req = new CreateInvitationRequest("member@mail.com", scenario.institution().getId());
             var response = invitationClient.postInvitation(token, req);
@@ -285,7 +250,7 @@ class InvitationIntegrationTest {
                     .inviteUser("sub-invitee", InvitationStatus.PENDING)
                     .build();
 
-            String token = issueToken("sub-admin");
+            String token = tokenHelper.issueAccessToken("sub-admin");
 
             var req = new CreateInvitationRequest("invitee@mail.com", scenario.institution().getId());
             var response = invitationClient.postInvitation(token, req);
@@ -308,7 +273,7 @@ class InvitationIntegrationTest {
                         .addMember("sub-val", InstitutionRole.ADMIN)
                         .build();
 
-                token = issueToken("sub-val");
+                token = tokenHelper.issueAccessToken("sub-val");
                 institutionId = scenario.institution().getId();
             }
 
@@ -358,7 +323,6 @@ class InvitationIntegrationTest {
     @Nested
     class GetInvitationByIdTests {
 
-
         @Test
         void shouldReturn200_whenRequestedByInvitedUser() {
             var scenario = factory.newScenario()
@@ -369,7 +333,7 @@ class InvitationIntegrationTest {
                     .inviteUser("sub-invitee", InvitationStatus.PENDING)
                     .build();
 
-            String token = issueToken("sub-invitee");
+            String token = tokenHelper.issueAccessToken("sub-invitee");
             long invitationId = scenario.invitations().getFirst().getId();
 
             var response = invitationClient.getInvitation(token, invitationId);
@@ -389,7 +353,7 @@ class InvitationIntegrationTest {
                     .inviteUser("sub-invitee", InvitationStatus.PENDING)
                     .build();
 
-            String token = issueToken("sub-admin");
+            String token = tokenHelper.issueAccessToken("sub-admin");
             long invitationId = scenario.invitations().getFirst().getId();
 
             var response = invitationClient.getInvitation(token, invitationId);
@@ -411,7 +375,7 @@ class InvitationIntegrationTest {
                     .inviteUser("sub-invitee", InvitationStatus.PENDING)
                     .build();
 
-            String token = issueToken("sub-stranger");
+            String token = tokenHelper.issueAccessToken("sub-stranger");
             long invitationId = scenario.invitations().getFirst().getId();
 
             var response = invitationClient.getInvitation(token, invitationId);
@@ -422,7 +386,7 @@ class InvitationIntegrationTest {
         @Test
         void shouldReturn404_whenInvitationDoesNotExist() {
             factory.newScenario().createUser("sub-ghost");
-            String token = issueToken("sub-ghost");
+            String token = tokenHelper.issueAccessToken("sub-ghost");
 
             var response = invitationClient.getInvitation(token, 1);
 
@@ -437,8 +401,6 @@ class InvitationIntegrationTest {
     @Nested
     class PatchInvitationTests {
 
-
-
         @Test
         void shouldReturn200_andAcceptInvitation_whenInvitedUserAccepts() {
             var scenario = factory.newScenario()
@@ -449,7 +411,7 @@ class InvitationIntegrationTest {
                     .inviteUser("sub-invitee", InvitationStatus.PENDING)
                     .build();
 
-            String token = issueToken("sub-invitee");
+            String token = tokenHelper.issueAccessToken("sub-invitee");
             long invitationId = scenario.invitations().getFirst().getId();
 
             var request = new UpdateInvitationRequest(InvitationStatus.ACCEPTED);
@@ -476,7 +438,7 @@ class InvitationIntegrationTest {
                     .inviteUser("sub-invitee", InvitationStatus.PENDING)
                     .build();
 
-            String token = issueToken("sub-invitee");
+            String token = tokenHelper.issueAccessToken("sub-invitee");
             long invitationId = scenario.invitations().getFirst().getId();
 
             var request = new UpdateInvitationRequest(InvitationStatus.ACCEPTED);
@@ -516,7 +478,7 @@ class InvitationIntegrationTest {
                     .inviteUser("sub-invitee", InvitationStatus.PENDING)
                     .build();
 
-            String token = issueToken("sub-invitee");
+            String token = tokenHelper.issueAccessToken("sub-invitee");
             long acceptedInvitationId = acceptedInstitution.invitations().getFirst().getId();
 
             var request = new UpdateInvitationRequest(InvitationStatus.ACCEPTED);
@@ -540,7 +502,7 @@ class InvitationIntegrationTest {
                     .inviteUser("sub-invitee", InvitationStatus.PENDING)
                     .build();
 
-            String token = issueToken("sub-invitee");
+            String token = tokenHelper.issueAccessToken("sub-invitee");
             long invitationId = scenario.invitations().getFirst().getId();
 
             var request = new UpdateInvitationRequest(InvitationStatus.DECLINED);
@@ -565,7 +527,7 @@ class InvitationIntegrationTest {
                     .inviteUser("sub-invitee", InvitationStatus.PENDING)
                     .build();
 
-            String token = issueToken(nonInviteeSub);
+            String token = tokenHelper.issueAccessToken(nonInviteeSub);
             long invitationId = scenario.invitations().getFirst().getId();
 
             var request = new UpdateInvitationRequest(InvitationStatus.ACCEPTED);
@@ -577,7 +539,7 @@ class InvitationIntegrationTest {
         @Test
         void shouldReturn404_whenInvitationDoesNotExist() {
             factory.newScenario().createUser("sub-ghost");
-            String token = issueToken("sub-ghost");
+            String token = tokenHelper.issueAccessToken("sub-ghost");
 
             var request = new UpdateInvitationRequest(InvitationStatus.ACCEPTED);
             var response = invitationClient.patchInvitation(token, 1, request);
@@ -596,7 +558,7 @@ class InvitationIntegrationTest {
                     .inviteUser("sub-invitee", alreadyHandledStatus)
                     .build();
 
-            String token = issueToken("sub-invitee");
+            String token = tokenHelper.issueAccessToken("sub-invitee");
             long invitationId = scenario.invitations().getFirst().getId();
 
             // Try to perform the opposite action
@@ -626,7 +588,7 @@ class InvitationIntegrationTest {
                         .inviteUser("sub-val", InvitationStatus.PENDING)
                         .build();
 
-                token = issueToken("sub-val");
+                token = tokenHelper.issueAccessToken("sub-val");
                 invitationId = scenario.invitations().getFirst().getId();
             }
 
@@ -655,7 +617,6 @@ class InvitationIntegrationTest {
     @Nested
     class DeleteInvitationTests {
 
-
         @Test
         void shouldReturn204_andDeleteInvitation_whenAdmin() {
             var scenario = factory.newScenario()
@@ -666,7 +627,7 @@ class InvitationIntegrationTest {
                     .inviteUser("sub-invitee", InvitationStatus.PENDING)
                     .build();
 
-            String token = issueToken("sub-admin");
+            String token = tokenHelper.issueAccessToken("sub-admin");
             long invitationId = scenario.invitations().getFirst().getId();
 
             var response = invitationClient.deleteInvitation(token, invitationId);
@@ -685,7 +646,7 @@ class InvitationIntegrationTest {
                     .inviteUser("sub-invitee", InvitationStatus.PENDING)
                     .build();
 
-            String token = issueToken("sub-member");
+            String token = tokenHelper.issueAccessToken("sub-member");
             long invitationId = scenario.invitations().getFirst().getId();
 
             var response = invitationClient.deleteInvitation(token, invitationId);
@@ -697,7 +658,7 @@ class InvitationIntegrationTest {
         @Test
         void shouldReturn404_whenInvitationDoesNotExist() {
             factory.newScenario().createUser("sub-admin");
-            String token = issueToken("sub-admin");
+            String token = tokenHelper.issueAccessToken("sub-admin");
 
             var response = invitationClient.deleteInvitation(token, 1);
 

@@ -3,63 +3,23 @@ package ar.edu.itba.pf.statis.user;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
-import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.context.ContextConfiguration;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.user.dto.CreateUserRequest;
-import ar.edu.itba.pf.statis.util.MockOAuth2ServerInitializer;
-import ar.edu.itba.pf.statis.util.TestScenarioFactory;
+import ar.edu.itba.pf.statis.util.IntegrationTestBase;
 import ar.edu.itba.pf.statis.util.TestScenarioFactory.TestScenario;
-import no.nav.security.mock.oauth2.MockOAuth2Server;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Testcontainers
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@ContextConfiguration(initializers = {MockOAuth2ServerInitializer.class})
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class UserIntegrationTest {
+class UserIntegrationTest extends IntegrationTestBase {
 
-    @Container @ServiceConnection
-    static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17");
-
-    @Autowired MockOAuth2Server mockOAuth2Server;
     @Autowired UserTestClient userClient;
-
-    @Autowired TestScenarioFactory factory;
-
     @Autowired UserRepository userRepo;
-
-    private String issueToken(String sub, String email, boolean verified) {
-        return mockOAuth2Server
-                .issueToken(
-                        "default",
-                        sub,
-                        "client",
-                        Map.of("email", email, "email_verified", verified))
-                .serialize();
-    }
-
-    private String issueToken(String sub, String email) {
-        return mockOAuth2Server
-                .issueToken(
-                        "default", sub, "client", Map.of("email", email, "email_verified", true))
-                .serialize();
-    }
 
     // ─────────────────────────────────────────────────────────────────────────────
     // = ENDPOINT: POST /users =
@@ -73,7 +33,7 @@ class UserIntegrationTest {
         void shouldReturn201_andPersistUser_whenValidTokenAndRequest() {
             String sub = "sub-ok";
             String email = "ok@example.com";
-            String token = issueToken(sub, email, true);
+            String token = tokenHelper.issueIdToken(sub, email, true);
 
             CreateUserRequest req = new CreateUserRequest("Alice", LocalDate.of(1990, 5, 20));
             var response = userClient.postUser(token, req);
@@ -90,7 +50,7 @@ class UserIntegrationTest {
 
         @Test
         void shouldReturn403_whenEmailNotVerified() {
-            String token = issueToken("sub-fail", "fail@example.com", false);
+            String token = tokenHelper.issueIdToken("sub-fail", "fail@example.com", false);
             CreateUserRequest req = new CreateUserRequest("Nope", LocalDate.of(2000, 1, 1));
 
             var response = userClient.postUser(token, req);
@@ -100,7 +60,7 @@ class UserIntegrationTest {
 
         @Test
         void shouldReturn400_whenTokenMissingClaims() {
-            String token = mockOAuth2Server.issueToken("default", "sub-bad", "client").serialize();
+            String token = tokenHelper.issueAccessToken("sub-bad");
             CreateUserRequest req = new CreateUserRequest("NoClaims", LocalDate.of(1990, 1, 1));
 
             var response = userClient.postUser(token, req);
@@ -110,10 +70,10 @@ class UserIntegrationTest {
 
         @Test
         void shouldReturn409_whenUserAlreadyExists() {
-            String token1 = issueToken("sub-dup", "dup@example.com", true);
+            String token1 = tokenHelper.issueIdToken("sub-dup", "dup@example.com", true);
             userClient.postUser(token1, new CreateUserRequest("Dup", LocalDate.of(1995, 3, 15)));
 
-            String token2 = issueToken("sub-dup", "dup@example.com", true);
+            String token2 = tokenHelper.issueIdToken("sub-dup", "dup@example.com", true);
             var response =
                     userClient.postUser(token2, new CreateUserRequest("Dup", LocalDate.of(1995, 3, 15)));
 
@@ -127,7 +87,7 @@ class UserIntegrationTest {
 
             @BeforeEach
             void initToken() {
-                token = issueToken("sub-val", "val@example.com", true);
+                token = tokenHelper.issueIdToken("sub-val", "val@example.com", true);
             }
 
             @Test
@@ -198,7 +158,7 @@ class UserIntegrationTest {
                             .users()
                             .getFirst();
 
-            String token = issueToken(sub, email);
+            String token = tokenHelper.issueIdToken(sub, email);
             var response = userClient.get(token, user.getId());
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -216,10 +176,10 @@ class UserIntegrationTest {
                             .addMember("sub-2", InstitutionRole.MEMBER)
                             .build();
 
-            User requester = scenario.users().getFirst();
-            User target = scenario.users().get(1);
+            User requester = scenario.getUser("sub-1");
+            User target = scenario.getUser("sub-2");
 
-            String token = issueToken(requester.getSub(), requester.getEmail());
+            String token = tokenHelper.issueIdToken(requester.getSub(), requester.getEmail());
             var response = userClient.get(token, target.getId());
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -246,7 +206,7 @@ class UserIntegrationTest {
                             .users()
                             .getFirst();
 
-            String token = issueToken(user1.getSub(), user1.getEmail());
+            String token = tokenHelper.issueIdToken(user1.getSub(), user1.getEmail());
             var response = userClient.get(token, user2.getId());
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
@@ -254,7 +214,7 @@ class UserIntegrationTest {
 
         @Test
         void shouldReturn404_whenUserDoesNotExist() {
-            String token = issueToken("ghost", "ghost@mail.com");
+            String token = tokenHelper.issueIdToken("ghost", "ghost@mail.com");
             var response = userClient.get(token, 999999L);
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -274,7 +234,7 @@ class UserIntegrationTest {
             String email = "me@example.com";
             factory.newScenario().createUser(sub, email).build();
 
-            String token = issueToken(sub, email, true);
+            String token = tokenHelper.issueIdToken(sub, email, true);
 
             // Act
             var response = userClient.getMe(token);
@@ -288,7 +248,7 @@ class UserIntegrationTest {
         @Test
         void shouldReturn404_whenUserDoesNotExist() {
             // Arrange
-            String token = issueToken("ghost-sub", "ghost@example.com", true);
+            String token = tokenHelper.issueIdToken("ghost-sub", "ghost@example.com", true);
 
             // Act
             var response = userClient.getMe(token);

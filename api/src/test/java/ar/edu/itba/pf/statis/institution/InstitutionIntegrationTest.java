@@ -5,52 +5,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.context.ContextConfiguration;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import ar.edu.itba.pf.statis.institution.dto.CreateInstitutionRequest;
 import ar.edu.itba.pf.statis.institution.dto.UpdateInstitutionRequest;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberRepository;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
-import ar.edu.itba.pf.statis.util.MockOAuth2ServerInitializer;
-import ar.edu.itba.pf.statis.util.TestScenarioFactory;
-import no.nav.security.mock.oauth2.MockOAuth2Server;
+import ar.edu.itba.pf.statis.util.IntegrationTestBase;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Testcontainers
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@ContextConfiguration(initializers = {MockOAuth2ServerInitializer.class})
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class InstitutionIntegrationTest {
-
-    @Container @ServiceConnection
-    static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17");
-
-    @Autowired MockOAuth2Server mockOAuth2Server;
+class InstitutionIntegrationTest extends IntegrationTestBase {
 
     @Autowired InstitutionTestClient institutionClient;
 
-    @Autowired TestScenarioFactory factory;
-
     @Autowired InstitutionRepository institutionRepository;
     @Autowired InstitutionMemberRepository institutionMemberRepository;
-
-    private String issueToken(String sub) {
-        return mockOAuth2Server.issueToken("default", sub).serialize();
-    }
-
-    @BeforeEach
-    void clearDatabase() {
-        factory.reset();
-    }
 
     // ─────────────────────────────────────────────────────────────────────────────
     // = ENDPOINT: POST /institutions =
@@ -62,7 +31,7 @@ class InstitutionIntegrationTest {
         @Test
         void shouldReturn201_andPersistInstitution_andSetCreatorRole_whenValidTokenAndRequest() {
             var scenario = factory.newScenario().createUser("sub-creator").build();
-            var token = issueToken("sub-creator");
+            var token = tokenHelper.issueAccessToken("sub-creator");
             var userId = scenario.getUser("sub-creator").getId();
 
             CreateInstitutionRequest req = new CreateInstitutionRequest("Goethe");
@@ -92,7 +61,7 @@ class InstitutionIntegrationTest {
                     .createInstitution("Goethe")
                     .addMember("sub-in", InstitutionRole.MEMBER);
 
-            var token = issueToken("sub-in");
+            var token = tokenHelper.issueAccessToken("sub-in");
 
             var req = new CreateInstitutionRequest("SAG Villa Ballester");
             var response = institutionClient.postInstitution(token, req);
@@ -108,7 +77,7 @@ class InstitutionIntegrationTest {
             @BeforeEach
             void setupToken() {
                 factory.newScenario().createUser("sub-val");
-                token = issueToken("sub-val");
+                token = tokenHelper.issueAccessToken("sub-val");
             }
 
             @Test
@@ -153,7 +122,7 @@ class InstitutionIntegrationTest {
                             .addMember("sub-ok", InstitutionRole.ADMIN)
                             .build();
 
-            String token = issueToken("sub-ok");
+            String token = tokenHelper.issueAccessToken("sub-ok");
             long institutionId = scenario.institution().getId();
 
             var response = institutionClient.getInstitution(token, institutionId);
@@ -175,7 +144,7 @@ class InstitutionIntegrationTest {
                             .addMember("sub-member", InstitutionRole.ADMIN)
                             .build();
 
-            String token = issueToken("sub-not-member");
+            String token = tokenHelper.issueAccessToken("sub-not-member");
             long institutionId = otherScenario.institution().getId();
 
             var response = institutionClient.getInstitution(token, institutionId);
@@ -187,7 +156,7 @@ class InstitutionIntegrationTest {
         void shouldReturn404_whenInstitutionDoesNotExist() {
             factory.newScenario().createUser("sub-missing");
 
-            String token = issueToken("sub-missing");
+            String token = tokenHelper.issueAccessToken("sub-missing");
 
             var response = institutionClient.getInstitution(token, 1);
 
@@ -211,7 +180,7 @@ class InstitutionIntegrationTest {
                             .addMember("sub-admin", InstitutionRole.ADMIN)
                             .build();
 
-            String token = issueToken("sub-admin");
+            String token = tokenHelper.issueAccessToken("sub-admin");
             long id = scenario.institution().getId();
             var req = new UpdateInstitutionRequest("SAG Villa Ballester");
 
@@ -232,7 +201,7 @@ class InstitutionIntegrationTest {
                             .addMember("sub-not-admin", InstitutionRole.MEMBER)
                             .build();
 
-            String token = issueToken("sub-not-admin");
+            String token = tokenHelper.issueAccessToken("sub-not-admin");
             var req = new UpdateInstitutionRequest("SAG Villa Ballester");
 
             var response = institutionClient.putInstitution(token, scenario.institution().getId(), req);
@@ -251,7 +220,7 @@ class InstitutionIntegrationTest {
                             .addMember("sub-admin", InstitutionRole.ADMIN)
                             .build();
 
-            String token = issueToken("sub-outsider");
+            String token = tokenHelper.issueAccessToken("sub-outsider");
             var req = new UpdateInstitutionRequest("SAG Villa Ballester");
 
             var response = institutionClient.putInstitution(token, scenario.institution().getId(), req);
@@ -263,7 +232,7 @@ class InstitutionIntegrationTest {
         void shouldReturn404_whenInstitutionDoesNotExist() {
             factory.newScenario().createUser("sub-missing");
 
-            String token = issueToken("sub-missing");
+            String token = tokenHelper.issueAccessToken("sub-missing");
             var req = new UpdateInstitutionRequest("Ghost Org");
 
             var response = institutionClient.putInstitution(token, 999999L, req);
@@ -280,7 +249,7 @@ class InstitutionIntegrationTest {
                             .addMember("sub-val", InstitutionRole.ADMIN)
                             .build();
 
-            String token = issueToken("sub-val");
+            String token = tokenHelper.issueAccessToken("sub-val");
             String longName = "a".repeat(101);
             var req = new UpdateInstitutionRequest(longName);
 
@@ -298,7 +267,7 @@ class InstitutionIntegrationTest {
                             .addMember("sub-val", InstitutionRole.ADMIN)
                             .build();
 
-            String token = issueToken("sub-val");
+            String token = tokenHelper.issueAccessToken("sub-val");
 
             String json = "{\"name\":null}";
 
