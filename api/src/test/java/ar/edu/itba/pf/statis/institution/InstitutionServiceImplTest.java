@@ -1,8 +1,15 @@
 package ar.edu.itba.pf.statis.institution;
 
 import ar.edu.itba.pf.statis.access.AccessControlService;
+import ar.edu.itba.pf.statis.institution.dto.CreateInstitutionRequest;
+import ar.edu.itba.pf.statis.institution.exception.AlreadyInInstitutionException;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberService;
+import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
+import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
+import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +24,8 @@ import java.util.Optional;
 public class InstitutionServiceImplTest {
     private static final Long TEST_INSTITUTION_ID = 1L;
     private static final Long TEST_REQUESTER_ID = 2L;
+    private static final Long TEST_CREATOR_ID = 3L;
+    private static final String TEST_INSTITUTION_NAME = "testInstitutionName";
 
     @Mock
     InstitutionRepository institutionRepository;
@@ -55,5 +64,41 @@ public class InstitutionServiceImplTest {
         Assertions.assertTrue(maybeInstitution.isPresent());
         Assertions.assertEquals(institution, maybeInstitution.get());
     }
+
+    @Test
+    public void shouldThrowUserNotFoundException_whenCreatorIsNotFound() {
+        Mockito.when(userService.getUserById(TEST_CREATOR_ID, TEST_CREATOR_ID)).thenReturn(Optional.empty());
+        
+        Assertions.assertThrows(UserNotFoundException.class, () -> is.createInstitution(null, TEST_CREATOR_ID));
+    }
+
+    @Test
+    public void shouldThrowAlreadyInInstitutionException_whenTryingToCreateSecondInstitution() {
+        User user = new User();
+        user.setId(TEST_CREATOR_ID);
+        Mockito.when(userService.getUserById(TEST_CREATOR_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(user));
+        Mockito.when(accessControlService.isInAnInstitution(TEST_CREATOR_ID)).thenReturn(true);
+
+        Assertions.assertThrows(AlreadyInInstitutionException.class, () -> is.createInstitution(null, TEST_CREATOR_ID));
+    }
+
+    @Test
+    public void shouldCreateInstitution() {
+        CreateInstitutionRequest request = new CreateInstitutionRequest();
+        request.setName(TEST_INSTITUTION_NAME);
+
+        User user = new User();
+        user.setId(TEST_CREATOR_ID);
+        Mockito.when(userService.getUserById(TEST_CREATOR_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(user));
+        Mockito.when(accessControlService.isInAnInstitution(TEST_CREATOR_ID)).thenReturn(false);
+        Mockito.when(institutionRepository.save(Mockito.any(Institution.class))).thenAnswer(i -> i.getArguments()[0]);
+
+        Institution actual = is.createInstitution(request, TEST_CREATOR_ID);
+
+        Mockito.verify(institutionMemberService).addMember(Mockito.any(Institution.class), Mockito.eq(user), Mockito.eq(InstitutionRole.CREATOR));
+        Assertions.assertNotNull(actual);
+        Assertions.assertEquals(TEST_INSTITUTION_NAME, actual.getName());
+    }
+
 
 }
