@@ -92,6 +92,13 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
                 getMember(institutionId, userId, requesterId)
                         .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
 
+        InstitutionRole currentRole = member.getRole();
+        InstitutionRole newRole = request.getRole();
+
+        if (currentRole.equals(newRole)) {
+            return member;
+        }
+
         // Admin and creator can upgrade to admin
         // Only creator can downgrade to member
         // No one can change role to creator or downgrade creator
@@ -99,11 +106,8 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
             throw new NotInstitutionAdminException(institutionId, userId);
         }
 
-        InstitutionRole currentRole = member.getRole();
-        InstitutionRole newRole = request.getRole();
-
         // No new creators
-        if (newRole == InstitutionRole.CREATOR && currentRole != InstitutionRole.CREATOR) {
+        if (newRole == InstitutionRole.CREATOR) {
             throw new ForbiddenRoleUpdateException(requesterId, userId, currentRole, newRole);
         }
 
