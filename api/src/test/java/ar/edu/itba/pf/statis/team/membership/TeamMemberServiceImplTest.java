@@ -1,6 +1,7 @@
 package ar.edu.itba.pf.statis.team.membership;
 
 import ar.edu.itba.pf.statis.access.AccessControlService;
+import ar.edu.itba.pf.statis.institution.Institution;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.team.Team;
 import ar.edu.itba.pf.statis.team.TeamService;
@@ -189,5 +190,35 @@ public class TeamMemberServiceImplTest {
         Assertions.assertEquals(expected.getId().getUserId(), actual.getId().getUserId());
         Assertions.assertEquals(expected.getShirtNumber(), actual.getShirtNumber());
         Assertions.assertEquals(expected.getTeamRole(), actual.getTeamRole());
+    }
+
+    // ========== GET TEAM MEMBER ==========
+
+    @Test
+    public void getTeamMember_shouldReturnEmpty_whenTeamMemberNotFound() {
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Optional<TeamMember> maybeTeamMember = tms.getTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID);
+
+        Assertions.assertTrue(maybeTeamMember.isEmpty());
+    }
+
+    @Test
+    public void getTeamMember_shouldReturnTeamMember() {
+        Institution institution = new Institution();
+        institution.setId(TEST_INSTITUTION_ID);
+        Team team = new Team();
+        team.setId(TEST_TEAM_ID);
+        team.setInstitution(institution);
+        TeamMember expected = new TeamMember();
+        expected.setTeam(team);
+
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(teamMemberRepository.findByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(Optional.of(expected));
+
+        Optional<TeamMember> maybeTeamMember = tms.getTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID);
+
+        Assertions.assertTrue(maybeTeamMember.isPresent());
+        Assertions.assertEquals(expected, maybeTeamMember.get());
     }
 }
