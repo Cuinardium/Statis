@@ -53,6 +53,7 @@ public class TeamMemberServiceImpl implements TeamMemberService {
         return teamMemberRepository.findAllByTeamId(team.getId(), pageable);
     }
 
+    // TODO: why is it creator id and not requester id?
     @Override
     @Transactional
     public TeamMember addTeamMember(
@@ -105,48 +106,38 @@ public class TeamMemberServiceImpl implements TeamMemberService {
                         teamMember -> teamMember.getTeam().getInstitution().getId() == institutionId);
     }
 
+    private TeamMember getTeamMemberForId (long requesterId, long institutionId, long teamId, long memberId) {
+        Team team = teamService
+                .getTeamById(teamId, institutionId, requesterId)
+                .orElseThrow(() -> new TeamNotFoundException(teamId, institutionId));
+
+        if (!accessControlService.isAdmin(requesterId, institutionId)) {
+            throw new NotInstitutionAdminException(institutionId, requesterId);
+        }
+
+        return teamMemberRepository
+                .findByTeamIdAndUserId(team.getId(), memberId)
+                .orElseThrow(() -> new NotTeamMemberException(memberId, teamId));
+    }
+
     @Override
     @Transactional
     public TeamMember updateTeamMember(
-            long currentUserId,
+            long requesterId,
             long institutionId,
             long teamId,
             long memberId,
             UpdateTeamMemberRequest request) {
 
-        Team team = teamService
-                .getTeamById(teamId, institutionId, currentUserId)
-                .orElseThrow(() -> new TeamNotFoundException(teamId, institutionId));
-
-        if (!accessControlService.isAdmin(currentUserId, institutionId)) {
-            throw new NotInstitutionAdminException(institutionId, currentUserId);
-        }
-
-        TeamMember teamMember = teamMemberRepository
-                .findByTeamIdAndUserId(team.getId(), memberId)
-                .orElseThrow(() -> new NotTeamMemberException(memberId, teamId));
-
+        TeamMember teamMember = getTeamMemberForId(requesterId, institutionId, teamId, memberId);
         teamMember.setShirtNumber(request.getShirtNumber());
-
         return teamMemberRepository.save(teamMember);
     }
 
     @Override
     @Transactional
     public void deleteTeamMember(
-            long currentUserId, long institutionId, long teamId, long memberId) {
-        Team team = teamService
-                .getTeamById(teamId, institutionId, currentUserId)
-                .orElseThrow(() -> new TeamNotFoundException(teamId, institutionId));
-
-        if (!accessControlService.isAdmin(currentUserId, institutionId)) {
-            throw new NotInstitutionAdminException(institutionId, currentUserId);
-        }
-
-        TeamMember teamMember = teamMemberRepository
-                .findByTeamIdAndUserId(team.getId(), memberId)
-                .orElseThrow(() -> new NotTeamMemberException(memberId, teamId));
-
-        teamMemberRepository.delete(teamMember);
+            long requesterId, long institutionId, long teamId, long memberId) {
+        teamMemberRepository.delete(getTeamMemberForId(requesterId, institutionId, teamId, memberId));
     }
 }
