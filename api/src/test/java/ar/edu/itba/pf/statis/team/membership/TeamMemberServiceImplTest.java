@@ -7,6 +7,8 @@ import ar.edu.itba.pf.statis.team.Team;
 import ar.edu.itba.pf.statis.team.TeamService;
 import ar.edu.itba.pf.statis.team.exception.TeamNotFoundException;
 import ar.edu.itba.pf.statis.team.membership.dto.CreateTeamMemberRequest;
+import ar.edu.itba.pf.statis.team.membership.dto.UpdateTeamMemberRequest;
+import ar.edu.itba.pf.statis.team.membership.exception.NotTeamMemberException;
 import ar.edu.itba.pf.statis.team.membership.exception.UserAlreadyInTeamException;
 import ar.edu.itba.pf.statis.team.membership.exception.UserIsAdminException;
 import ar.edu.itba.pf.statis.user.User;
@@ -220,5 +222,61 @@ public class TeamMemberServiceImplTest {
 
         Assertions.assertTrue(maybeTeamMember.isPresent());
         Assertions.assertEquals(expected, maybeTeamMember.get());
+    }
+
+    // ========== UPDATE TEAM MEMBER ==========
+
+    @Test
+    public void updateTeamMember_shouldThrowTeamNotFoundException_whenTeamForUserAndInstitutionDoesNotExist() {
+        UpdateTeamMemberRequest updateTeamMemberRequest = new UpdateTeamMemberRequest();
+        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.empty());
+
+        Assertions.assertThrows(TeamNotFoundException.class, () -> tms.updateTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, updateTeamMemberRequest));
+
+        Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
+    public void updateTeamMember_shouldThrowTeamNotFoundException_whenRequesterIsNotInstitutionAdmin() {
+        UpdateTeamMemberRequest updateTeamMemberRequest = new UpdateTeamMemberRequest();
+        Team team = new Team();
+        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Assertions.assertThrows(NotInstitutionAdminException.class, () -> tms.updateTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, updateTeamMemberRequest));
+
+        Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
+    public void updateTeamMember_shouldThrowNotTeamMemberException_whenUserIsNotPartOfTeam() {
+        UpdateTeamMemberRequest updateTeamMemberRequest = new UpdateTeamMemberRequest();
+        Team team = new Team();
+        team.setId(TEST_TEAM_ID);
+        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(teamMemberRepository.findByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(Optional.empty());
+
+        Assertions.assertThrows(NotTeamMemberException.class, () -> tms.updateTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, updateTeamMemberRequest));
+
+        Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
+    public void updateTeamMember_shouldUpdateTeamMember() {
+        UpdateTeamMemberRequest updateTeamMemberRequest = new UpdateTeamMemberRequest();
+        Team team = new Team();
+        team.setId(TEST_TEAM_ID);
+        TeamMember expected = new TeamMember();
+        expected.setTeam(team);
+
+        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(teamMemberRepository.findByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(Optional.of(expected));
+        Mockito.when(teamMemberRepository.save(expected)).thenAnswer(i -> i.getArgument(0));
+        TeamMember actual = tms.updateTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, updateTeamMemberRequest);
+
+        Assertions.assertNotNull(actual);
+        Assertions.assertEquals(expected.getTeam(), actual.getTeam());
     }
 }
