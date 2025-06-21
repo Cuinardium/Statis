@@ -1,10 +1,17 @@
 package ar.edu.itba.pf.statis.team.membership;
 
 import ar.edu.itba.pf.statis.access.AccessControlService;
+import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.team.Team;
 import ar.edu.itba.pf.statis.team.TeamService;
 import ar.edu.itba.pf.statis.team.exception.TeamNotFoundException;
+import ar.edu.itba.pf.statis.team.membership.dto.CreateTeamMemberRequest;
+import ar.edu.itba.pf.statis.team.membership.exception.UserAlreadyInTeamException;
+import ar.edu.itba.pf.statis.team.membership.exception.UserIsAdminException;
+import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
+import ar.edu.itba.pf.statis.user.exception.UserAlreadyExistsException;
+import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +29,10 @@ public class TeamMemberServiceImplTest {
     private static final Long TEST_TEAM_ID = 1L;
     private static final Long TEST_REQUESTER_ID = 2L;
     private static final Long TEST_INSTITUTION_ID = 3L;
+    private static final Long TEST_CREATOR_ID = 4L;
+    private static final Long TEST_USER_ID = 5L;
+    private static final Integer TEST_USER_SHIRT_NUMBER = 54;
+    private static final TeamRole TEST_TEAM_ROLE = TeamRole.PLAYER;
 
     @Mock
     private TeamMemberRepository teamMemberRepository;
@@ -60,5 +71,123 @@ public class TeamMemberServiceImplTest {
 
         Assertions.assertNotNull(teamMemberSlice);
         Assertions.assertEquals(teamMemberSlice, expectedPage);
+    }
+
+    // ========== ADD TEAM MEMBER ========
+
+    @Test
+    public void addTeamMembers_shouldThrowTeamNotFoundException_whenTeamIsNotPartOfTheInstitution() {
+        CreateTeamMemberRequest createTeamMemberRequest = new CreateTeamMemberRequest();
+        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.empty());
+
+        Assertions.assertThrows(TeamNotFoundException.class, () -> tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest));
+
+        Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
+    public void addTeamMembers_shouldThrowNotInstitutionAdminException_whenCreatorIsNotInstitutionAdmin() {
+        CreateTeamMemberRequest createTeamMemberRequest = new CreateTeamMemberRequest();
+        Team team = new Team();
+        team.setId(TEST_TEAM_ID);
+        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Assertions.assertThrows(NotInstitutionAdminException.class, () -> tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest));
+
+        Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
+    public void addTeamMembers_shouldThrowUserNotFoundException_whenUserDoesNotExist() {
+        CreateTeamMemberRequest createTeamMemberRequest = new CreateTeamMemberRequest();
+        createTeamMemberRequest.setUserId(TEST_USER_ID);
+        Team team = new Team();
+        team.setId(TEST_TEAM_ID);
+        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(userService.getUserById(TEST_USER_ID, TEST_CREATOR_ID)).thenReturn(Optional.empty());
+
+        Assertions.assertThrows(UserNotFoundException.class, () -> tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest));
+
+        Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
+    public void addTeamMembers_shouldThrowUserIsAdminException_whenTryingToAddANonMemberToATeam() {
+        CreateTeamMemberRequest createTeamMemberRequest = new CreateTeamMemberRequest();
+        createTeamMemberRequest.setUserId(TEST_USER_ID);
+        Team team = new Team();
+        team.setId(TEST_TEAM_ID);
+        User user = new User();
+        user.setId(TEST_USER_ID);
+
+        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(userService.getUserById(TEST_USER_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(user));
+        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+
+        Assertions.assertThrows(UserIsAdminException.class, () -> tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest));
+
+        Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
+    public void addTeamMembers_shouldThrowUserAlreadyInTeamException_whenTryingToAddAnExistingTeamMember() {
+        CreateTeamMemberRequest createTeamMemberRequest = new CreateTeamMemberRequest();
+        createTeamMemberRequest.setUserId(TEST_USER_ID);
+        Team team = new Team();
+        team.setId(TEST_TEAM_ID);
+        User user = new User();
+        user.setId(TEST_USER_ID);
+
+        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(userService.getUserById(TEST_USER_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(user));
+        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+        Mockito.when(teamMemberRepository.existsByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(true);
+
+        Assertions.assertThrows(UserAlreadyInTeamException.class, () -> tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest));
+
+        Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
+    public void addTeamMembers_shouldAddMemberToTeam() {
+        CreateTeamMemberRequest createTeamMemberRequest = new CreateTeamMemberRequest();
+        createTeamMemberRequest.setUserId(TEST_USER_ID);
+        createTeamMemberRequest.setShirtNumber(TEST_USER_SHIRT_NUMBER);
+        createTeamMemberRequest.setRole(TEST_TEAM_ROLE);
+        Team team = new Team();
+        team.setId(TEST_TEAM_ID);
+        User user = new User();
+        user.setId(TEST_USER_ID);
+
+        TeamMemberId teamMemberId = new TeamMemberId();
+        teamMemberId.setTeamId(TEST_TEAM_ID);
+        teamMemberId.setUserId(TEST_USER_ID);
+
+        TeamMember expected = new TeamMember();
+        expected.setTeam(team);
+        expected.setUser(user);
+        expected.setId(teamMemberId);
+        expected.setShirtNumber(TEST_USER_SHIRT_NUMBER);
+        expected.setTeamRole(TEST_TEAM_ROLE);
+
+        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(userService.getUserById(TEST_USER_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(user));
+        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+        Mockito.when(teamMemberRepository.existsByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(false);
+        Mockito.when(teamMemberRepository.save(Mockito.any())).thenAnswer(i -> i.getArgument(0));
+        TeamMember actual = tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest);
+
+        Assertions.assertNotNull(actual);
+        Assertions.assertEquals(expected.getTeam(), actual.getTeam());
+        Assertions.assertEquals(expected.getUser(), actual.getUser());
+        Assertions.assertEquals(expected.getId().getTeamId(), actual.getId().getTeamId());
+        Assertions.assertEquals(expected.getId().getUserId(), actual.getId().getUserId());
+        Assertions.assertEquals(expected.getShirtNumber(), actual.getShirtNumber());
+        Assertions.assertEquals(expected.getTeamRole(), actual.getTeamRole());
     }
 }
