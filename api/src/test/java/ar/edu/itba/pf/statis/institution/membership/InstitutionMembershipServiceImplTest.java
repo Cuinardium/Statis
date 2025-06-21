@@ -143,6 +143,42 @@ public class InstitutionMembershipServiceImplTest {
     }
 
     @Test
+    public void updateMember_shouldIgnoreTheCall_whenRequesterIsAdminAndNewRoleEqualsOldRole() {
+        UpdateInstitutionMemberRequest request = new UpdateInstitutionMemberRequest();
+        request.setRole(InstitutionRole.MEMBER);
+        InstitutionMember institutionMember = new InstitutionMember();
+        institutionMember.setRole(InstitutionRole.MEMBER);
+
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(institutionMemberRepository.findByInstitutionIdAndUserId(TEST_INSTITUTION_ID, TEST_USER_ID)).thenReturn(
+                Optional.of(institutionMember)
+        );
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+
+        InstitutionMember member = ims.updateMember(TEST_INSTITUTION_ID, TEST_USER_ID, request, TEST_REQUESTER_ID);
+
+        Assertions.assertEquals(member, institutionMember);
+
+        Mockito.verify(institutionMemberRepository, Mockito.never()).save(Mockito.any());
+        request.setRole(InstitutionRole.ADMIN);
+        institutionMember.setRole(InstitutionRole.ADMIN);
+
+        member = ims.updateMember(TEST_INSTITUTION_ID, TEST_USER_ID, request, TEST_REQUESTER_ID);
+
+        Assertions.assertEquals(member, institutionMember);
+
+        Mockito.verify(institutionMemberRepository, Mockito.never()).save(Mockito.any());
+
+        request.setRole(InstitutionRole.CREATOR);
+        institutionMember.setRole(InstitutionRole.CREATOR);
+        member = ims.updateMember(TEST_INSTITUTION_ID, TEST_USER_ID, request, TEST_REQUESTER_ID);
+
+        Assertions.assertEquals(member, institutionMember);
+
+        Mockito.verify(institutionMemberRepository, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
     public void updateMember_shouldThrowForbiddenRoleUpdateException_whenTryingToSetANewCreator () {
         UpdateInstitutionMemberRequest request = new UpdateInstitutionMemberRequest();
         request.setRole(InstitutionRole.CREATOR);
@@ -269,41 +305,6 @@ public class InstitutionMembershipServiceImplTest {
         ims.updateMember(TEST_INSTITUTION_ID, TEST_USER_ID, request, TEST_REQUESTER_ID);
 
         Mockito.verify(institutionMemberRepository).save(institutionMember);
-    }
-
-    @Test
-    public void updateMember_shouldIgnoreTheCall_whenNewAndOldRoleAreTheSame() {
-        UpdateInstitutionMemberRequest request = new UpdateInstitutionMemberRequest();
-        request.setRole(InstitutionRole.MEMBER);
-        InstitutionMember institutionMember = new InstitutionMember();
-        institutionMember.setRole(InstitutionRole.MEMBER);
-
-        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(institutionMemberRepository.findByInstitutionIdAndUserId(TEST_INSTITUTION_ID, TEST_USER_ID)).thenReturn(
-                Optional.of(institutionMember)
-        );
-
-        InstitutionMember member = ims.updateMember(TEST_INSTITUTION_ID, TEST_USER_ID, request, TEST_REQUESTER_ID);
-
-        Assertions.assertEquals(member, institutionMember);
-
-        Mockito.verify(institutionMemberRepository, Mockito.never()).save(Mockito.any());
-        request.setRole(InstitutionRole.ADMIN);
-        institutionMember.setRole(InstitutionRole.ADMIN);
-
-        member = ims.updateMember(TEST_INSTITUTION_ID, TEST_USER_ID, request, TEST_REQUESTER_ID);
-
-        Assertions.assertEquals(member, institutionMember);
-
-        Mockito.verify(institutionMemberRepository, Mockito.never()).save(Mockito.any());
-
-        request.setRole(InstitutionRole.CREATOR);
-        institutionMember.setRole(InstitutionRole.CREATOR);
-        member = ims.updateMember(TEST_INSTITUTION_ID, TEST_USER_ID, request, TEST_REQUESTER_ID);
-
-        Assertions.assertEquals(member, institutionMember);
-
-        Mockito.verify(institutionMemberRepository, Mockito.never()).save(Mockito.any());
     }
 
     // ========== DELETE MEMBER ==========

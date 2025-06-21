@@ -92,18 +92,18 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
                 getMember(institutionId, userId, requesterId)
                         .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
 
-        InstitutionRole currentRole = member.getRole();
-        InstitutionRole newRole = request.getRole();
-
-        if (currentRole.equals(newRole)) {
-            return member;
-        }
-
         // Admin and creator can upgrade to admin
         // Only creator can downgrade to member
         // No one can change role to creator or downgrade creator
         if (!accessControlService.isAdmin(requesterId, institutionId)) {
             throw new NotInstitutionAdminException(institutionId, userId);
+        }
+
+        InstitutionRole currentRole = member.getRole();
+        InstitutionRole newRole = request.getRole();
+
+        if (currentRole.equals(newRole)) {
+            return member;
         }
 
         // No new creators
