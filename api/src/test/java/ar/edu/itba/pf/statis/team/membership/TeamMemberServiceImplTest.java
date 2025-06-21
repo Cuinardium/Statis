@@ -10,10 +10,9 @@ import ar.edu.itba.pf.statis.team.membership.dto.CreateTeamMemberRequest;
 import ar.edu.itba.pf.statis.team.membership.dto.UpdateTeamMemberRequest;
 import ar.edu.itba.pf.statis.team.membership.exception.NotTeamMemberException;
 import ar.edu.itba.pf.statis.team.membership.exception.UserAlreadyInTeamException;
-import ar.edu.itba.pf.statis.team.membership.exception.UserIsAdminException;
+import ar.edu.itba.pf.statis.team.membership.exception.UserIsNotMemberException;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
-import ar.edu.itba.pf.statis.user.exception.UserAlreadyExistsException;
 import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -128,9 +127,9 @@ public class TeamMemberServiceImplTest {
         Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(userService.getUserById(TEST_USER_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(user));
-        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
-        Assertions.assertThrows(UserIsAdminException.class, () -> tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest));
+        Assertions.assertThrows(UserIsNotMemberException.class, () -> tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest));
 
         Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
     }
@@ -147,7 +146,7 @@ public class TeamMemberServiceImplTest {
         Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(userService.getUserById(TEST_USER_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(user));
-        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(teamMemberRepository.existsByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(true);
 
         Assertions.assertThrows(UserAlreadyInTeamException.class, () -> tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest));
@@ -180,7 +179,7 @@ public class TeamMemberServiceImplTest {
         Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(userService.getUserById(TEST_USER_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(user));
-        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(teamMemberRepository.existsByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(false);
         Mockito.when(teamMemberRepository.save(Mockito.any())).thenAnswer(i -> i.getArgument(0));
         TeamMember actual = tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest);
@@ -281,6 +280,7 @@ public class TeamMemberServiceImplTest {
     }
 
     // ========== DELETE TEAM MEMBER ==========
+
     @Test
     public void deleteTeamMember_shouldThrowTeamNotFoundException_whenTeamForUserAndInstitutionDoesNotExist() {
         Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.empty());

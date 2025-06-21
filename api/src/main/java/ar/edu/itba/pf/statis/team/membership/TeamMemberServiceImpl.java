@@ -9,7 +9,7 @@ import ar.edu.itba.pf.statis.team.membership.dto.CreateTeamMemberRequest;
 import ar.edu.itba.pf.statis.team.membership.dto.UpdateTeamMemberRequest;
 import ar.edu.itba.pf.statis.team.membership.exception.NotTeamMemberException;
 import ar.edu.itba.pf.statis.team.membership.exception.UserAlreadyInTeamException;
-import ar.edu.itba.pf.statis.team.membership.exception.UserIsAdminException;
+import ar.edu.itba.pf.statis.team.membership.exception.UserIsNotMemberException;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
 import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
@@ -71,8 +71,8 @@ public class TeamMemberServiceImpl implements TeamMemberService {
                 .getUserById(request.getUserId(), creatorId)
                 .orElseThrow(() -> UserNotFoundException.byId(request.getUserId()));
 
-        if (accessControlService.isAdmin(user.getId(), institutionId)) {
-            throw new UserIsAdminException(user.getId(), institutionId);
+        if (!accessControlService.isMember(user.getId(), institutionId)) {
+            throw new UserIsNotMemberException(user.getId(), institutionId);
         }
 
         if (teamMemberRepository.existsByTeamIdAndUserId(team.getId(), user.getId())) {

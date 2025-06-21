@@ -15,11 +15,11 @@ public class TeamMemberExceptionHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(TeamMemberExceptionHandler.class);
 
-    @ExceptionHandler(UserIsAdminException.class)
-    public ResponseEntity<ErrorDto> handleUserIsAdminException(UserIsAdminException e) {
-        logger.info("User is an admin: {}", e.getMessage());
+    @ExceptionHandler(UserIsNotMemberException.class)
+    public ResponseEntity<ErrorDto> handleUserIsNotMemberException(UserIsNotMemberException e) {
+        logger.info("User has no member role: {}", e.getMessage());
 
-        ErrorDto errorDto = new ErrorDto("USER_IS_ADMIN", e.getMessage());
+        ErrorDto errorDto = new ErrorDto("USER_IS_NOT_MEMBER", e.getMessage());
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(errorDto);
     }
