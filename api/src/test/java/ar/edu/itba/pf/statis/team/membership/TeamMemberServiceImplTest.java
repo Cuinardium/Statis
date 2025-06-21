@@ -279,4 +279,55 @@ public class TeamMemberServiceImplTest {
         Assertions.assertNotNull(actual);
         Assertions.assertEquals(expected.getTeam(), actual.getTeam());
     }
+
+    // ========== DELETE TEAM MEMBER ==========
+    @Test
+    public void deleteTeamMember_shouldThrowTeamNotFoundException_whenTeamForUserAndInstitutionDoesNotExist() {
+        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.empty());
+
+        Assertions.assertThrows(TeamNotFoundException.class, () -> tms.deleteTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID));
+
+        Mockito.verify(teamMemberRepository, Mockito.never()).delete(Mockito.any(TeamMember.class));
+    }
+
+    @Test
+    public void deleteTeamMember_shouldThrowTeamNotFoundException_whenRequesterIsNotInstitutionAdmin() {
+        Team team = new Team();
+        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Assertions.assertThrows(NotInstitutionAdminException.class, () -> tms.deleteTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID));
+
+        Mockito.verify(teamMemberRepository, Mockito.never()).delete(Mockito.any(TeamMember.class));
+    }
+
+    @Test
+    public void deleteTeamMember_shouldThrowNotTeamMemberException_whenUserIsNotPartOfTeam() {
+        Team team = new Team();
+        team.setId(TEST_TEAM_ID);
+        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(teamMemberRepository.findByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(Optional.empty());
+
+        Assertions.assertThrows(NotTeamMemberException.class, () -> tms.deleteTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID));
+
+        Mockito.verify(teamMemberRepository, Mockito.never()).delete(Mockito.any(TeamMember.class));
+    }
+
+    @Test
+    public void deleteTeamMember_shouldDeleteTeamMember() {
+        Team team = new Team();
+        team.setId(TEST_TEAM_ID);
+        TeamMember teamMember = new TeamMember();
+        teamMember.setTeam(team);
+        team.setId(TEST_TEAM_ID);
+
+        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(teamMemberRepository.findByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(Optional.of(teamMember));
+
+        tms.deleteTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID);
+
+        Mockito.verify(teamMemberRepository).delete(teamMember);
+    }
 }
