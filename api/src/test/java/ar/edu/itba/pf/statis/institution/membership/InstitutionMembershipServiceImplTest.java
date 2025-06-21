@@ -5,6 +5,7 @@ import ar.edu.itba.pf.statis.institution.Institution;
 import ar.edu.itba.pf.statis.institution.exception.*;
 import ar.edu.itba.pf.statis.institution.membership.dto.UpdateInstitutionMemberRequest;
 import ar.edu.itba.pf.statis.user.User;
+import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -303,5 +304,96 @@ public class InstitutionMembershipServiceImplTest {
         Assertions.assertEquals(member, institutionMember);
 
         Mockito.verify(institutionMemberRepository, Mockito.never()).save(Mockito.any());
+    }
+
+    // ========== DELETE MEMBER ==========
+    @Test
+    public void deleteMember_shouldThrowInstitutionNotFoundException_whenRequesterIsNotInstitutionMember () {
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Assertions.assertThrows(InstitutionNotFoundException.class, () -> ims.deleteMember(TEST_INSTITUTION_ID, TEST_USER_ID, TEST_REQUESTER_ID));
+        Mockito.verify(institutionMemberRepository, Mockito.never()).delete(Mockito.any());
+    }
+
+    @Test
+    public void deleteMember_shouldThrowNotInstitutionAdminException_whenRequesterIsNotInstitutionAdmin () {
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Assertions.assertThrows(NotInstitutionAdminException.class, () -> ims.deleteMember(TEST_INSTITUTION_ID, TEST_USER_ID, TEST_REQUESTER_ID));
+        Mockito.verify(institutionMemberRepository, Mockito.never()).delete(Mockito.any());
+    }
+
+    @Test
+    public void deleteMember_shouldThrowUserNotFoundException_whenUserToDeleteIsNotInInstitution () {
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(institutionMemberRepository.findByInstitutionIdAndUserId(TEST_INSTITUTION_ID, TEST_USER_ID)).thenReturn(Optional.empty());
+
+        Assertions.assertThrows(UserNotFoundException.class, () -> ims.deleteMember(TEST_INSTITUTION_ID, TEST_USER_ID, TEST_REQUESTER_ID));
+        Mockito.verify(institutionMemberRepository, Mockito.never()).delete(Mockito.any());
+    }
+
+    @Test
+    public void deleteMember_shouldThrowForbiddenMemberDeleteException_whenTryingToDeleteCreator () {
+        InstitutionMember institutionMember = new InstitutionMember();
+        institutionMember.setRole(InstitutionRole.CREATOR);
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(institutionMemberRepository.findByInstitutionIdAndUserId(TEST_INSTITUTION_ID, TEST_USER_ID)).thenReturn(Optional.of(institutionMember));
+
+        Assertions.assertThrows(ForbiddenMemberDeleteException.class, () -> ims.deleteMember(TEST_INSTITUTION_ID, TEST_USER_ID, TEST_REQUESTER_ID));
+        Mockito.verify(institutionMemberRepository, Mockito.never()).delete(Mockito.any());
+    }
+
+    @Test
+    public void deleteMember_shouldThrowForbiddenMemberDeleteException_whenNonCreatorTriesToDeleteAdmin () {
+        InstitutionMember institutionMember = new InstitutionMember();
+        institutionMember.setRole(InstitutionRole.ADMIN);
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(institutionMemberRepository.findByInstitutionIdAndUserId(TEST_INSTITUTION_ID, TEST_USER_ID)).thenReturn(Optional.of(institutionMember));
+        Mockito.when(accessControlService.isCreator(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+
+        Assertions.assertThrows(ForbiddenMemberDeleteException.class, () -> ims.deleteMember(TEST_INSTITUTION_ID, TEST_USER_ID, TEST_REQUESTER_ID));
+        Mockito.verify(institutionMemberRepository, Mockito.never()).delete(Mockito.any());
+    }
+
+    @Test
+    public void deleteMember_shouldThrowUserInTeamException_whenMemberIsStillInATeam () {
+        InstitutionMember institutionMember = new InstitutionMember();
+        institutionMember.setRole(InstitutionRole.MEMBER);
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(institutionMemberRepository.findByInstitutionIdAndUserId(TEST_INSTITUTION_ID, TEST_USER_ID)).thenReturn(Optional.of(institutionMember));
+        Mockito.when(accessControlService.isInATeam(TEST_USER_ID)).thenReturn(true);
+
+        Assertions.assertThrows(UserInTeamException.class, () -> ims.deleteMember(TEST_INSTITUTION_ID, TEST_USER_ID, TEST_REQUESTER_ID));
+        Mockito.verify(institutionMemberRepository, Mockito.never()).delete(Mockito.any());
+
+        institutionMember.setRole(InstitutionRole.ADMIN);
+        Mockito.when(accessControlService.isCreator(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+
+        Assertions.assertThrows(UserInTeamException.class, () -> ims.deleteMember(TEST_INSTITUTION_ID, TEST_USER_ID, TEST_REQUESTER_ID));
+        Mockito.verify(institutionMemberRepository, Mockito.never()).delete(Mockito.any());
+    }
+
+    @Test
+    public void deleteMember_shouldDeleteUser () {
+        InstitutionMember institutionMember = new InstitutionMember();
+        institutionMember.setRole(InstitutionRole.MEMBER);
+        Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(institutionMemberRepository.findByInstitutionIdAndUserId(TEST_INSTITUTION_ID, TEST_USER_ID)).thenReturn(Optional.of(institutionMember));
+        Mockito.when(accessControlService.isInATeam(TEST_USER_ID)).thenReturn(false);
+
+        ims.deleteMember(TEST_INSTITUTION_ID, TEST_USER_ID, TEST_REQUESTER_ID);
+
+        institutionMember.setRole(InstitutionRole.ADMIN);
+        Mockito.when(accessControlService.isCreator(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isInATeam(TEST_USER_ID)).thenReturn(false);
+
+        ims.deleteMember(TEST_INSTITUTION_ID, TEST_USER_ID, TEST_REQUESTER_ID);
+        Mockito.verify(institutionMemberRepository, Mockito.times(2)).delete(Mockito.any());
     }
 }
