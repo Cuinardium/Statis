@@ -38,55 +38,54 @@ public class UserServiceImplTest {
     // ========== CREATE USER ==========
 
     @Test()
-    public void shouldThrowUserAlreadyExistsException_whenSUBAlreadyExists() {
+    public void createUser_shouldThrowUserAlreadyExistsException_whenSUBAlreadyExists() {
         // 1. Preconditions
         Mockito.when(userRepository.findBySub(TEST_USER_SUB)).thenReturn(Optional.of(new User()));
         // 2. Exercise class under test
         // 3. Meaningful assertions
         Assertions.assertThrows(UserAlreadyExistsException.class, () -> us.createUser(null, new UserIdentity(TEST_USER_SUB, TEST_USER_EMAIL)));
+        Mockito.verify(userRepository, Mockito.never()).save(Mockito.any());
     }
 
     @Test
-    public void shouldThrowUserAlreadyExistsException_whenEmailIsAlreadyInUse() {
+    public void createUser_shouldThrowUserAlreadyExistsException_whenEmailIsAlreadyInUse() {
         // 1. Preconditions
         Mockito.when(userRepository.findBySub(TEST_USER_SUB)).thenReturn(Optional.empty());
         Mockito.when(userRepository.findByEmail(TEST_USER_EMAIL)).thenReturn(Optional.of(new User()));
         // 2. Exercise class under test
         // 3. Meaningful assertions
         Assertions.assertThrows(UserAlreadyExistsException.class, () -> us.createUser(null, new UserIdentity(TEST_USER_SUB, TEST_USER_EMAIL)));
+        Mockito.verify(userRepository, Mockito.never()).save(Mockito.any());
     }
 
     @Test
-    public void shouldReturnUser_whenSubAndEmailAreNew() {
+    public void createUser_shouldCreateUser() {
         // 1. Preconditions
         Mockito.when(userRepository.findBySub(TEST_USER_SUB)).thenReturn(Optional.empty());
         Mockito.when(userRepository.findByEmail(TEST_USER_EMAIL)).thenReturn(Optional.empty());
-        Mockito.when(userRepository.save(Mockito.any(User.class)))
-                .thenReturn(
-                    new User(TEST_USER_SUB, TEST_USER_NAME, TEST_USER_EMAIL, TEST_USER_BIRTHDATE)
-                );
+        Mockito.when(userRepository.save(Mockito.any(User.class))).thenAnswer(i -> i.getArguments()[0]);
 
         // 2. Exercise class under test
-        User user = us.createUser(new CreateUserRequest(TEST_USER_NAME, TEST_USER_BIRTHDATE), new UserIdentity(TEST_USER_SUB, TEST_USER_EMAIL));
+        User actual = us.createUser(new CreateUserRequest(TEST_USER_NAME, TEST_USER_BIRTHDATE), new UserIdentity(TEST_USER_SUB, TEST_USER_EMAIL));
 
         // 3. Meaningful assertions
-        // TODO: should we add a builder to propperly attach userID?
-        // Assertions.assertEquals(TEST_USER_ID, user.getId());
-        Assertions.assertEquals(TEST_USER_SUB, user.getSub());
-        Assertions.assertEquals(TEST_USER_NAME, user.getName());
-        Assertions.assertEquals(TEST_USER_EMAIL, user.getEmail());
-        Assertions.assertEquals(TEST_USER_BIRTHDATE, user.getBirthDate());
+        Assertions.assertEquals(TEST_USER_SUB, actual.getSub());
+        Assertions.assertEquals(TEST_USER_NAME, actual.getName());
+        Assertions.assertEquals(TEST_USER_EMAIL, actual.getEmail());
+        Assertions.assertEquals(TEST_USER_BIRTHDATE, actual.getBirthDate());
     }
 
     // ========== GET USER BY ID ==========
 
     @Test
-    public void shouldReturnUser_whenUserAndRequesterShareInstitution() {
+    public void getUserById_shouldReturnUser_whenUserAndRequesterShareInstitution() {
+        User expected =  new User(TEST_USER_SUB, TEST_USER_NAME, TEST_USER_EMAIL, TEST_USER_BIRTHDATE);
+        expected.setId(TEST_USER_ID);
         // 1. Preconditions
         Mockito.when(userRepository.findById(Mockito.eq(TEST_USER_ID)))
                 .thenReturn(
                         Optional.of(
-                                new User(TEST_USER_SUB, TEST_USER_NAME, TEST_USER_EMAIL, TEST_USER_BIRTHDATE)
+                               expected
                         )
                 );
         Mockito.when(accessControlService.sharesInstitution(TEST_USER_ID, TEST_REQUESTER_ID)).thenReturn(true);
@@ -96,8 +95,7 @@ public class UserServiceImplTest {
 
         // 3. Meaningful assertions
         Assertions.assertTrue(user.isPresent());
-        // TODO: should we add a builder to propperly attach userID?
-        // Assertions.assertEquals(TEST_USER_ID, user.get().getId());
+        Assertions.assertEquals(TEST_USER_ID, user.get().getId());
         Assertions.assertEquals(TEST_USER_SUB, user.get().getSub());
         Assertions.assertEquals(TEST_USER_NAME, user.get().getName());
         Assertions.assertEquals(TEST_USER_EMAIL, user.get().getEmail());
@@ -105,12 +103,14 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void shouldReturnUser_whenUserAndRequesterAreTheSame() {
+    public void getUserById_shouldReturnUser_whenUserAndRequesterAreTheSame() {
+        User expected =  new User(TEST_USER_SUB, TEST_USER_NAME, TEST_USER_EMAIL, TEST_USER_BIRTHDATE);
+        expected.setId(TEST_USER_ID);
         // 1. Preconditions
         Mockito.when(userRepository.findById(Mockito.eq(TEST_USER_ID)))
                 .thenReturn(
                         Optional.of(
-                                new User(TEST_USER_SUB, TEST_USER_NAME, TEST_USER_EMAIL, TEST_USER_BIRTHDATE)
+                                expected
                         )
                 );
 
@@ -119,8 +119,7 @@ public class UserServiceImplTest {
 
         // 3. Meaningful assertions
         Assertions.assertTrue(user.isPresent());
-        // TODO: should we add a builder to propperly attach userID?
-        // Assertions.assertEquals(TEST_USER_ID, user.get().getId());
+        Assertions.assertEquals(TEST_USER_ID, user.get().getId());
         Assertions.assertEquals(TEST_USER_SUB, user.get().getSub());
         Assertions.assertEquals(TEST_USER_NAME, user.get().getName());
         Assertions.assertEquals(TEST_USER_EMAIL, user.get().getEmail());
@@ -128,7 +127,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void shouldReturnEmpty_whenUserAndRequesterDONTShareInstitution() {
+    public void getUserById_shouldReturnEmpty_whenUserAndRequesterDoNotShareInstitution() {
         // 1. Preconditions
         Mockito.when(accessControlService.sharesInstitution(TEST_USER_ID, TEST_REQUESTER_ID)).thenReturn(false);
         // 2. Exercise class under test
@@ -138,12 +137,14 @@ public class UserServiceImplTest {
 
     // ========== GET USER BY SUB ==========
     @Test
-    public void shouldReturnUserForSUB() {
+    public void getUserBySub_shouldReturnUserForSUB() {
+        User expected = new User(TEST_USER_SUB, TEST_USER_NAME, TEST_USER_EMAIL, TEST_USER_BIRTHDATE);
+        expected.setId(TEST_USER_ID);
         // 1. Preconditions
         Mockito.when(userRepository.findBySub(TEST_USER_SUB))
                 .thenReturn(
                         Optional.of(
-                                new User(TEST_USER_SUB, TEST_USER_NAME, TEST_USER_EMAIL, TEST_USER_BIRTHDATE)
+                                expected
                         )
                 );
 
@@ -152,8 +153,7 @@ public class UserServiceImplTest {
 
         // 3. Meaningful assertions
         Assertions.assertTrue(user.isPresent());
-        // TODO: should we add a builder to propperly attach userID?
-        // Assertions.assertEquals(TEST_USER_ID, user.getId());
+        Assertions.assertEquals(TEST_USER_ID, user.get().getId());
         Assertions.assertEquals(TEST_USER_SUB, user.get().getSub());
         Assertions.assertEquals(TEST_USER_NAME, user.get().getName());
         Assertions.assertEquals(TEST_USER_EMAIL, user.get().getEmail());
@@ -162,12 +162,14 @@ public class UserServiceImplTest {
 
     // ========== GET USER BY EMAIL ==========
     @Test
-    public void shouldReturnUserForEmail() {
+    public void getUserByEmail_shouldReturnUserForEmail() {
+        User expected = new User(TEST_USER_SUB, TEST_USER_NAME, TEST_USER_EMAIL, TEST_USER_BIRTHDATE);
+        expected.setId(TEST_USER_ID);
         // 1. Preconditions
         Mockito.when(userRepository.findByEmail(TEST_USER_EMAIL))
                 .thenReturn(
                         Optional.of(
-                                new User(TEST_USER_SUB, TEST_USER_NAME, TEST_USER_EMAIL, TEST_USER_BIRTHDATE)
+                                expected
                         )
                 );
 
@@ -176,8 +178,7 @@ public class UserServiceImplTest {
 
         // 3. Meaningful assertions
         Assertions.assertTrue(user.isPresent());
-        // TODO: should we add a builder to propperly attach userID?
-        // Assertions.assertEquals(TEST_USER_ID, user.getId());
+        Assertions.assertEquals(TEST_USER_ID, user.get().getId());
         Assertions.assertEquals(TEST_USER_SUB, user.get().getSub());
         Assertions.assertEquals(TEST_USER_NAME, user.get().getName());
         Assertions.assertEquals(TEST_USER_EMAIL, user.get().getEmail());
