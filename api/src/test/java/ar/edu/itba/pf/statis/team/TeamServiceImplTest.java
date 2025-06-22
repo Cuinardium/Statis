@@ -286,26 +286,6 @@ public class TeamServiceImplTest {
         Assertions.assertEquals("New Team Name", updatedTeam.getName());
     }
 
-    @Test
-    public void updateTeam_shouldReturnSameTeam_whenNoNameProvided() {
-        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-
-        Institution institution = new Institution(TEST_INSTITUTION_NAME);
-        institution.setId(TEST_INSTITUTION_ID);
-        Team team = new Team(TEST_TEAM_NAME, institution);
-
-        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(team));
-        Mockito.when(teamRepository.save(Mockito.any())).thenAnswer(invocation -> invocation.getArgument(0));
-
-        UpdateTeamRequest request = new UpdateTeamRequest();
-        request.setName(null);
-
-        Team updatedTeam = ts.updateTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID, request);
-
-        Assertions.assertEquals(TEST_TEAM_NAME, updatedTeam.getName());
-    }
-
     // ========== DELETE TEAM ==========
 
     @Test

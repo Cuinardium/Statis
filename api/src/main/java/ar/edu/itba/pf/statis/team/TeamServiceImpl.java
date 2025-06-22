@@ -119,15 +119,12 @@ public class TeamServiceImpl implements TeamService {
             long id, long institutionId, long currentUserId, UpdateTeamRequest request) {
 
         Team team = getTeamForId(id, institutionId, currentUserId);
-        // Update team name if provided
-        if (request.getName() != null) {
-            String name = request.getName();
-            if (teamRepository.existsByNameAndInstitutionId(name, institutionId)) {
-                throw new TeamAlreadyExistsException(name, institutionId);
-            }
-            team.setName(name);
+        String name = request.getName();
+        if (teamRepository.existsByNameAndInstitutionId(name, institutionId)) {
+            throw new TeamAlreadyExistsException(name, institutionId);
         }
 
+        team.setName(name);
         return teamRepository.save(team);
     }
 
