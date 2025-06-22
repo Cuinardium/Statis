@@ -139,7 +139,7 @@ public class TeamServiceImplTest {
 
         Pageable pageable = PageRequest.of(0, 10);
         Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(teamRepository.findAll(Mockito.any(Specification.class), Mockito.eq(pageable)))
+        Mockito.when(teamRepository.findAll(Mockito.<Specification<Team>>any(), Mockito.eq(pageable)))
                 .thenReturn(expectedSlice);
         Slice<Team> teamSlice = ts.findTeamsByInstitution(TEST_INSTITUTION_ID, TEST_REQUESTER_ID, teamQuery, pageable);
 
@@ -158,7 +158,7 @@ public class TeamServiceImplTest {
 
         Pageable pageable = PageRequest.of(0, 10);
         Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(teamRepository.findAll(Mockito.any(Specification.class), Mockito.eq(pageable)))
+        Mockito.when(teamRepository.findAll(Mockito.<Specification<Team>>any(), Mockito.eq(pageable)))
                 .thenReturn(expectedSlice);
         Slice<Team> teamSlice = ts.findTeamsByInstitution(TEST_INSTITUTION_ID, TEST_REQUESTER_ID, teamQuery, pageable);
 
