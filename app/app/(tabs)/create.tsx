@@ -1,4 +1,5 @@
-import { useCreateInstitution } from '@/hooks/institutions.hooks';
+import { useCreateInstitution, useUserInstitution } from '@/hooks/institutions.hooks';
+import { useCreateTeam } from '@/hooks/teams.hooks';
 import { Picker } from '@react-native-picker/picker';
 import React, { useState } from 'react';
 import { Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -9,23 +10,29 @@ export default function CreateScreen() {
   const [type, setType] = useState<'institution' | 'team' | null>(null);
   const [orgName, setOrgName] = useState('');
   const [teamName, setTeamName] = useState('');
-  const [orgId, setOrgId] = useState('');
+
+  const {institution: userInsitution} = useUserInstitution();
+
+  console.log(userInsitution)
 
   const createInstitution = useCreateInstitution();
-  // const createTeam = useCreateTeam();
+  const createTeam = useCreateTeam();
 
   const handleSubmit = async () => {
     try {
       if (type === 'institution') {
         if (!orgName) return Alert.alert('Error', 'Por favor ingresa el nombre de la institución');
         await createInstitution.mutateAsync({ name: orgName });
+        Alert.alert("Listo!", "Institucion creada");
       }
 
       if (type === 'team') {
-        if (!teamName || !orgId) return Alert.alert('Error', 'Por favor completa todos los campos');
-        // await createTeam.mutateAsync({ name: teamName, orgId });
+        if (!teamName) return Alert.alert('Error', 'Por favor completa todos los campos');
+        await createTeam.mutateAsync({ name: teamName, institutionId: userInsitution.id });
+        Alert.alert("Listo!", "Equipo creado");
       }
     } catch (e: any) {
+      console.log(e)
       if (e.response?.data?.code === "ALREADY_IN_INSTITUTION") {
         Alert.alert("Error", "El usuario ya es parte de una institución");
       } else {
@@ -70,14 +77,6 @@ export default function CreateScreen() {
             onChangeText={setTeamName}
             placeholder="Ej: Equipo de Ciencias"
             style={tw`bg-white rounded-lg px-4 py-3 mb-4`}
-          />
-
-          <Text style={tw`text-white mb-2`}>ID de la institución</Text>
-          <TextInput
-            value={orgId}
-            onChangeText={setOrgId}
-            placeholder="org_abc123"
-            style={tw`bg-white rounded-lg px-4 py-3 mb-6`}
           />
         </>
       )}
