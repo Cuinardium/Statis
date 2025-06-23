@@ -1,5 +1,6 @@
 package ar.edu.itba.pf.statis.invitation;
 
+import ar.edu.itba.pf.statis.access.AccessControlService;
 import ar.edu.itba.pf.statis.institution.Institution;
 import ar.edu.itba.pf.statis.institution.InstitutionService;
 import ar.edu.itba.pf.statis.institution.exception.AlreadyInInstitutionException;
@@ -10,6 +11,7 @@ import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.invitation.dto.CreateInvitationRequest;
 import ar.edu.itba.pf.statis.invitation.dto.InvitationQuery;
 import ar.edu.itba.pf.statis.invitation.dto.UpdateInvitationRequest;
+import ar.edu.itba.pf.statis.invitation.exception.InvitationAlreadyExists;
 import ar.edu.itba.pf.statis.invitation.exception.InvitationNotFoundException;
 import ar.edu.itba.pf.statis.invitation.exception.NotInviteeException;
 import ar.edu.itba.pf.statis.invitation.exception.NotPendingException;
@@ -32,6 +34,7 @@ public class InvitationServiceImpl implements InvitationService {
 
     private final InstitutionService institutionService;
     private final InstitutionMemberService institutionMemberService;
+    private final AccessControlService accessControlService;
     private final UserService userService;
 
     private final InvitationRepository invitationRepository;
@@ -39,10 +42,12 @@ public class InvitationServiceImpl implements InvitationService {
     public InvitationServiceImpl(
             UserService userService,
             InvitationRepository invitationRepository,
-            InstitutionMemberService institutionMemberService,
-            InstitutionService institutionService) {
+            InstitutionService institutionService,
+            AccessControlService accessControlService,
+            InstitutionMemberService institutionMemberService) {
         this.institutionService = institutionService;
         this.institutionMemberService = institutionMemberService;
+        this.accessControlService = accessControlService;
         this.userService = userService;
         this.invitationRepository = invitationRepository;
     }
@@ -53,7 +58,7 @@ public class InvitationServiceImpl implements InvitationService {
 
         // Only admins can create invitations
         long institutionId = invitationRequest.getInstitutionId();
-        if (!institutionMemberService.isAdmin(creatorId, invitationRequest.getInstitutionId())) {
+        if (!accessControlService.isAdmin(creatorId, invitationRequest.getInstitutionId())) {
             throw new NotInstitutionAdminException(institutionId, creatorId);
         }
 
@@ -61,16 +66,20 @@ public class InvitationServiceImpl implements InvitationService {
         String inviteeEmail = invitationRequest.getInviteeEmail();
         User invitee = userService
                 .getUserByEmail(inviteeEmail)
-                .orElseThrow(() -> new UserNotFoundException(inviteeEmail));
+                .orElseThrow(() -> UserNotFoundException.byEmail(inviteeEmail));
 
         long inviteeId = invitee.getId();
-        if (institutionMemberService.isInAnInstitution(inviteeId)) {
+        if (accessControlService.isInAnInstitution(inviteeId)) {
             throw new AlreadyInInstitutionException(inviteeId);
         }
 
         Institution institution = institutionService
                 .getInstitutionById(institutionId, creatorId)
                 .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
+
+        if (invitationRepository.existsByInvitedUserIdAndInstitutionId(inviteeId, institutionId)) {
+            throw new InvitationAlreadyExists(inviteeId, institutionId);
+        }
 
         Invitation invitation = new Invitation(invitee, institution, InvitationStatus.PENDING);
         invitation = invitationRepository.save(invitation);
@@ -110,6 +119,17 @@ public class InvitationServiceImpl implements InvitationService {
         if (newStatus == InvitationStatus.ACCEPTED) {
             Institution institution = invitation.getInstitution();
             institutionMemberService.addMember(institution, invitee, InstitutionRole.MEMBER);
+
+            // Cancel all other pending invitations for the user
+            invitationRepository
+                    .findAllByInvitedUserIdAndStatus(invitee.getId(), InvitationStatus.PENDING)
+                    .forEach(
+                            pendingInvitation -> {
+                                if (pendingInvitation.getId() != invitationId) {
+                                    pendingInvitation.setStatus(InvitationStatus.DECLINED);
+                                    invitationRepository.save(pendingInvitation);
+                                }
+                            });
         }
 
         // TODO: MAIL?
@@ -127,7 +147,7 @@ public class InvitationServiceImpl implements InvitationService {
 
         // Only admin can delete an invitation
         long institutionId = invitation.getInstitution().getId();
-        if (!institutionMemberService.isAdmin(deleterId, institutionId)) {
+        if (!accessControlService.isAdmin(deleterId, institutionId)) {
             throw new NotInstitutionAdminException(institutionId, deleterId);
         }
 
@@ -146,7 +166,7 @@ public class InvitationServiceImpl implements InvitationService {
                             long inviteeId = invitation.getInvitedUser().getId();
                             long institutionId = invitation.getInstitution().getId();
                             return requesterId == inviteeId
-                                    || institutionMemberService.isAdmin(requesterId, institutionId);
+                                    || accessControlService.isAdmin(requesterId, institutionId);
                         });
     }
 
@@ -156,17 +176,27 @@ public class InvitationServiceImpl implements InvitationService {
         Specification<Invitation> spec = Specification.where(null);
 
         if (query.getUserId() != null) {
-            if (requesterId != query.getUserId()) {
-                throw new NotUserException(requesterId, query.getUserId());
+            long userId = query.getUserId();
+
+            if (requesterId != userId) {
+                throw new NotUserException(requesterId, userId);
             }
+
             spec = spec.and(InvitationSpecifications.hasUserId(query.getUserId()));
         }
 
         if (query.getInstitutionId() != null) {
-            if (!institutionMemberService.isAdmin(requesterId, query.getInstitutionId())) {
-                throw new NotInstitutionAdminException(query.getInstitutionId(), requesterId);
+            long institutionId = query.getInstitutionId();
+
+            if (!accessControlService.isMember(requesterId, institutionId)) {
+                throw new InstitutionNotFoundException(institutionId);
             }
-            spec = spec.and(InvitationSpecifications.hasInstitutionId(query.getInstitutionId()));
+
+            if (!accessControlService.isAdmin(requesterId, institutionId)) {
+                throw new NotInstitutionAdminException(institutionId, requesterId);
+            }
+
+            spec = spec.and(InvitationSpecifications.hasInstitutionId(institutionId));
         }
 
         return invitationRepository.findAll(spec, pageable);

@@ -10,6 +10,6 @@ public class AtLeastOnePresentValidator implements ConstraintValidator<AtLeastOn
     @Override
     public boolean isValid(InvitationQuery value, ConstraintValidatorContext context) {
         // Chequea que al menos uno sea distinto de 0
-        return value != null && (value.getUserId() != 0 || value.getInstitutionId() != 0);
+        return value != null && (value.getUserId() != null || value.getInstitutionId() != null);
     }
 }

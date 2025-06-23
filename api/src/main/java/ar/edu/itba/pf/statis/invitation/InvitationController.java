@@ -55,7 +55,9 @@ public class InvitationController {
                 responseCode = "403",
                 description =
                         "Tried to filter invitations by institution, but user is not an admin of"
-                            + " the institution or tried to filter by user but not the user itself")
+                            + " the institution or tried to filter by user but not the user itself"),
+        @ApiResponse(responseCode = "404", description = "Not Found - Tried to filter by institution and user is not member of the institution" 
+                            + " or institution does not exist"),
     })
     @GetMapping
     public ResponseEntity<Slice<InvitationDto>> getInvitations(
@@ -84,7 +86,7 @@ public class InvitationController {
         @ApiResponse(responseCode = "404", description = "User with given email not found"),
         @ApiResponse(
                 responseCode = "409",
-                description = "Conflict - User already in an institution")
+                description = "Conflict - User already in an institution or invitation already sent")
     })
     @PostMapping
     public ResponseEntity<InvitationDto> createInvitation(
@@ -163,7 +165,7 @@ public class InvitationController {
         @ApiResponse(
                 responseCode = "403",
                 description = "Forbidden - User is not an admin of the institution"),
-        @ApiResponse(responseCode = "404", description = "Invitation not found or not accessible")
+        @ApiResponse(responseCode = "404", description = "Invitation not found")
     })
     @DeleteMapping("/{id:\\d+}")
     public ResponseEntity<Void> deleteInvitation(

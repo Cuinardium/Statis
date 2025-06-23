@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -96,13 +97,14 @@ public class InstitutionMemberController {
             @ApiResponse(responseCode = "403", description = "Forbidden - User is not allowed to update this member"),
             @ApiResponse(responseCode = "404", description = "Not Found - Member or institution does not exist or"
                     + " user is not a member of the institution"),
+            @ApiResponse(responseCode = "409", description = "Conflict - Member is in a team and cannot be updated to admin"),
     })
     @PatchMapping("/{userId:\\d+}")
     public ResponseEntity<InstitutionMemberDto> updateMember(
             @CurrentUserId Long currentUserId,
             @PathVariable long institutionId,
             @PathVariable long userId,
-            @Valid UpdateInstitutionMemberRequest request) {
+            @Valid @RequestBody UpdateInstitutionMemberRequest request) {
 
         InstitutionMember updatedMember = institutionMemberService.updateMember(
                 institutionId, userId, request, currentUserId);
@@ -118,6 +120,7 @@ public class InstitutionMemberController {
             @ApiResponse(responseCode = "403", description = "Forbidden - User is not allowed to delete this member"),
             @ApiResponse(responseCode = "404", description = "Not Found - Member or institution does not exist or"
                     + " user is not a member of the institution"),
+            @ApiResponse(responseCode = "409", description = "Conflict - Member is in a team and cannot be deleted"),
     })
     @DeleteMapping("/{userId:\\d+}")
     public ResponseEntity<Void> deleteMember(

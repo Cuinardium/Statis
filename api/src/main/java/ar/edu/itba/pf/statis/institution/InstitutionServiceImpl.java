@@ -1,5 +1,6 @@
 package ar.edu.itba.pf.statis.institution;
 
+import ar.edu.itba.pf.statis.access.AccessControlService;
 import ar.edu.itba.pf.statis.institution.dto.CreateInstitutionRequest;
 import ar.edu.itba.pf.statis.institution.dto.UpdateInstitutionRequest;
 import ar.edu.itba.pf.statis.institution.exception.AlreadyInInstitutionException;
@@ -22,21 +23,24 @@ public class InstitutionServiceImpl implements InstitutionService {
 
     private final InstitutionRepository institutionRepository;
 
+    private final AccessControlService accessControlService;
     private final InstitutionMemberService institutionMemberService;
     private final UserService userService;
 
     public InstitutionServiceImpl(
             InstitutionRepository institutionRepository,
-            InstitutionMemberService institutionMemberService,
-            UserService userService) {
+            UserService userService,
+            AccessControlService accessControlService,
+            InstitutionMemberService institutionMemberService) {
         this.institutionRepository = institutionRepository;
+        this.accessControlService = accessControlService;
         this.institutionMemberService = institutionMemberService;
         this.userService = userService;
     }
 
     @Override
     public Optional<Institution> getInstitutionById(long id, long requesterId) {
-        if (!institutionMemberService.isMember(requesterId, id)) {
+        if (!accessControlService.isMember(requesterId, id)) {
             return Optional.empty();
         }
 
@@ -47,12 +51,13 @@ public class InstitutionServiceImpl implements InstitutionService {
     @Transactional
     public Institution createInstitution(CreateInstitutionRequest request, long creatorId) {
 
-        User creator = userService
-                .getUserById(creatorId, creatorId)
-                .orElseThrow(() -> new UserNotFoundException(creatorId));
+        User creator =
+                userService
+                        .getUserById(creatorId, creatorId)
+                        .orElseThrow(() -> UserNotFoundException.byId(creatorId));
 
         // Only one institution per user
-        if (institutionMemberService.isInAnInstitution(creatorId)) {
+        if (accessControlService.isInAnInstitution(creatorId)) {
             throw new AlreadyInInstitutionException(creatorId);
         }
 
@@ -71,12 +76,12 @@ public class InstitutionServiceImpl implements InstitutionService {
     public Institution updateInstitution(
             long institutionId, UpdateInstitutionRequest request, long requesterId) {
         // Fetch the institution
-        Institution institution = institutionRepository
-                .findById(institutionId)
-                .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
+        Institution institution =
+                getInstitutionById(institutionId, requesterId)
+                        .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
 
         // Check if the requester is an admin
-        if (!institutionMemberService.isAdmin(requesterId, institutionId)) {
+        if (!accessControlService.isAdmin(requesterId, institutionId)) {
             throw new NotInstitutionAdminException(institutionId, requesterId);
         }
 

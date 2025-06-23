@@ -29,9 +29,9 @@ public interface InstitutionMemberRepository
             """
             select case when (count(im) > 0) then true else false end
             from InstitutionMember im
-            where im.user.id = :userid
+            where im.user.id = :userId
               and im.institution.id in (
-                  select im2.institution.id from InstitutionMember im2 where im2.user.id = :otheruserid
+                  select im2.institution.id from InstitutionMember im2 where im2.user.id = :otherUserId
               )
             """)
     boolean existsSharedInstitution(
