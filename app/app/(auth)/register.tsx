@@ -1,24 +1,24 @@
-import { useState } from 'react';
-import { View, Text, TextInput, Button, Alert, TouchableOpacity } from 'react-native';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { auth } from '../../firebase.config'; 
-import { useRouter } from 'expo-router';
-import tw from 'twrnc';
 import { useRegister } from '@/hooks/users.hooks';
+import { useRouter } from 'expo-router';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { useState } from 'react';
+import { Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import tw from 'twrnc';
+import { auth } from '../../firebase.config';
 
 export default function Register() {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
-  const [birthdate, setBirthdate] = useState('');
+  const [birthDate, setBirthdate] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
   const router = useRouter();
-  const { mutate: register } = useRegister(); 
+  const { mutateAsync: register } = useRegister(); 
 
   const handleRegister = async () => {
-    if (!email || !name || !birthdate || !password) {
-      Alert.alert('Error', 'Please fill out all fields.');
+    if (!email || !name || !birthDate || !password) {
+      Alert.alert('Error', 'Por favor completa todos los campos.');
       return;
     }
 
@@ -30,12 +30,13 @@ export default function Register() {
         displayName: name,
       });
 
-      register({name, birthdate});
+      const user = await register({ name, birthDate });
+      console.log(user);
 
-      Alert.alert('Success', 'Account created!');
+      Alert.alert('Éxito', '¡Cuenta creada correctamente!');
       router.replace('/');
     } catch (error: any) {
-      console.error('Registration error:', error);
+      console.error('Error al registrar:', error);
       Alert.alert('Error', error.message);
     } finally {
       setLoading(false);
@@ -43,52 +44,58 @@ export default function Register() {
   };
 
   return (
-    <View style={tw`flex-1 justify-center px-6 bg-white`}>
-      <Text style={tw`text-2xl font-bold text-center mb-6`}>Create an Account</Text>
+    <View style={tw`flex-1 justify-center px-6 bg-black`}>
+      <Text style={tw`text-green-500 text-2xl font-bold text-center mb-6`}>Crear una cuenta</Text>
 
       <TextInput
-        placeholder="Full Name"
+        placeholder="Nombre completo"
+        placeholderTextColor="#9ca3af"
         value={name}
         onChangeText={setName}
-        style={tw`border border-gray-300 rounded-lg px-4 py-3 mb-4`}
+        style={tw`bg-white text-black rounded-lg px-4 py-3 mb-4`}
       />
 
       <TextInput
-        placeholder="Birthdate (YYYY-MM-DD)"
-        value={birthdate}
+        placeholder="Fecha de nacimiento (AAAA-MM-DD)"
+        placeholderTextColor="#9ca3af"
+        value={birthDate}
         onChangeText={setBirthdate}
-        style={tw`border border-gray-300 rounded-lg px-4 py-3 mb-4`}
+        style={tw`bg-white text-black rounded-lg px-4 py-3 mb-4`}
       />
 
       <TextInput
-        placeholder="Email"
+        placeholder="Correo electrónico"
+        placeholderTextColor="#9ca3af"
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
         autoCapitalize="none"
-        style={tw`border border-gray-300 rounded-lg px-4 py-3 mb-4`}
+        style={tw`bg-white text-black rounded-lg px-4 py-3 mb-4`}
       />
 
       <TextInput
-        placeholder="Password"
+        placeholder="Contraseña"
+        placeholderTextColor="#9ca3af"
         value={password}
         onChangeText={setPassword}
         secureTextEntry
-        style={tw`border border-gray-300 rounded-lg px-4 py-3 mb-6`}
+        style={tw`bg-white text-black rounded-lg px-4 py-3 mb-6`}
       />
 
       <TouchableOpacity
         onPress={handleRegister}
-        style={tw`bg-blue-600 py-3 rounded-lg`}
+        style={tw`bg-green-600 py-3 rounded-lg`}
         disabled={loading}
       >
-        <Text style={tw`text-white text-center font-semibold`}>
-          {loading ? 'Registering...' : 'Register'}
+        <Text style={tw`text-black text-center font-semibold`}>
+          {loading ? 'Registrando...' : 'Registrarse'}
         </Text>
       </TouchableOpacity>
 
       <TouchableOpacity onPress={() => router.replace('/(auth)')}>
-        <Text>Hello</Text>
+        <Text style={tw`text-green-500 text-center underline mt-4`}>
+          ¿Ya tienes una cuenta? Inicia sesión
+        </Text>
       </TouchableOpacity>
     </View>
   );

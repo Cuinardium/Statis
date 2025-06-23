@@ -1,54 +1,62 @@
-import { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Alert } from 'react-native';
+import { useCreateInstitution } from '@/hooks/institutions.hooks';
 import { Picker } from '@react-native-picker/picker';
+import React, { useState } from 'react';
+import { Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import tw from 'twrnc';
-// import { useCreateOrganization } from '@/hooks/organizations';
 // import { useCreateTeam } from '@/hooks/teams';
 
 export default function CreateScreen() {
-  const [type, setType] = useState<'organization' | 'team' | null>(null);
+  const [type, setType] = useState<'institution' | 'team' | null>(null);
   const [orgName, setOrgName] = useState('');
   const [teamName, setTeamName] = useState('');
   const [orgId, setOrgId] = useState('');
 
-  // const createOrganization = useCreateOrganization();
+  const createInstitution = useCreateInstitution();
   // const createTeam = useCreateTeam();
 
-  const handleSubmit = () => {
-    if (type === 'organization') {
-      if (!orgName) return Alert.alert('Error', 'Enter an organization name');
-      // createOrganization.mutate({ name: orgName });
-    }
+  const handleSubmit = async () => {
+    try {
+      if (type === 'institution') {
+        if (!orgName) return Alert.alert('Error', 'Por favor ingresa el nombre de la institución');
+        await createInstitution.mutateAsync({ name: orgName });
+      }
 
-    if (type === 'team') {
-      if (!teamName || !orgId) return Alert.alert('Error', 'Enter all fields');
-      // createTeam.mutate({ name: teamName, orgId });
+      if (type === 'team') {
+        if (!teamName || !orgId) return Alert.alert('Error', 'Por favor completa todos los campos');
+        // await createTeam.mutateAsync({ name: teamName, orgId });
+      }
+    } catch (e: any) {
+      if (e.response?.data?.code === "ALREADY_IN_INSTITUTION") {
+        Alert.alert("Error", "El usuario ya es parte de una institución");
+      } else {
+        Alert.alert("Error", e.response?.data?.message || "Ocurrió un error inesperado");
+      }
     }
   };
 
   return (
     <View style={tw`flex-1 bg-black px-6 py-10`}>
-      <Text style={tw`text-white text-2xl font-bold mb-6 text-center`}>Create</Text>
+      <Text style={tw`text-white text-2xl font-bold mb-6 text-center`}>Crear</Text>
 
-      <Text style={tw`text-white mb-2`}>What do you want to create?</Text>
+      <Text style={tw`text-white mb-2`}>¿Qué quieres crear?</Text>
       <View style={tw`bg-white rounded-lg mb-6`}>
         <Picker
           selectedValue={type}
-          onValueChange={(val : any) => setType(val)}
+          onValueChange={(val: any) => setType(val)}
         >
-          <Picker.Item label="Select..." value={null} />
-          <Picker.Item label="Organization" value="organization" />
-          <Picker.Item label="Team" value="team" />
+          <Picker.Item label="Seleccionar..." value={null} />
+          <Picker.Item label="Institución" value="institution" />
+          <Picker.Item label="Equipo" value="team" />
         </Picker>
       </View>
 
-      {type === 'organization' && (
+      {type === 'institution' && (
         <>
-          <Text style={tw`text-white mb-2`}>Organization Name</Text>
+          <Text style={tw`text-white mb-2`}>Nombre de la institución</Text>
           <TextInput
             value={orgName}
             onChangeText={setOrgName}
-            placeholder="Acme Inc."
+            placeholder="Ej: Colegio San Martín"
             style={tw`bg-white rounded-lg px-4 py-3 mb-4`}
           />
         </>
@@ -56,15 +64,15 @@ export default function CreateScreen() {
 
       {type === 'team' && (
         <>
-          <Text style={tw`text-white mb-2`}>Team Name</Text>
+          <Text style={tw`text-white mb-2`}>Nombre del equipo</Text>
           <TextInput
             value={teamName}
             onChangeText={setTeamName}
-            placeholder="Growth Team"
+            placeholder="Ej: Equipo de Ciencias"
             style={tw`bg-white rounded-lg px-4 py-3 mb-4`}
           />
 
-          <Text style={tw`text-white mb-2`}>Organization ID</Text>
+          <Text style={tw`text-white mb-2`}>ID de la institución</Text>
           <TextInput
             value={orgId}
             onChangeText={setOrgId}
@@ -80,7 +88,7 @@ export default function CreateScreen() {
         style={tw`bg-green-600 py-3 rounded-lg`}
       >
         <Text style={tw`text-black text-center font-semibold`}>
-          Create
+          Crear
         </Text>
       </TouchableOpacity>
     </View>

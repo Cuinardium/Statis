@@ -39,9 +39,9 @@ public class CurrentUserIdentityArgumentResolver implements HandlerMethodArgumen
             throw new InvalidIdTokenException();
         }
 
-        if (!emailVerified) {
-            throw new UserNotVerifiedException(email);
-        }
+        // if (!emailVerified) {
+        //     throw new UserNotVerifiedException(email);
+        // }
 
         return new UserIdentity(sub, email);
     }
