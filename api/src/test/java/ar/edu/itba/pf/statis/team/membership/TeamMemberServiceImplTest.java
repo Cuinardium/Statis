@@ -127,7 +127,7 @@ public class TeamMemberServiceImplTest {
         Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(userService.getUserById(TEST_USER_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(user));
-        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
 
         Assertions.assertThrows(UserIsNotMemberException.class, () -> tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest));
 
@@ -146,7 +146,7 @@ public class TeamMemberServiceImplTest {
         Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(userService.getUserById(TEST_USER_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(user));
-        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
         Mockito.when(teamMemberRepository.existsByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(true);
 
         Assertions.assertThrows(UserAlreadyInTeamException.class, () -> tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest));
@@ -179,7 +179,7 @@ public class TeamMemberServiceImplTest {
         Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(userService.getUserById(TEST_USER_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(user));
-        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
         Mockito.when(teamMemberRepository.existsByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(false);
         Mockito.when(teamMemberRepository.save(Mockito.any())).thenAnswer(i -> i.getArgument(0));
         TeamMember actual = tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest);
