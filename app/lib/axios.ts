@@ -3,7 +3,7 @@ import axios from 'axios';
 import { getAuth } from 'firebase/auth';
 
 const api = axios.create({
-  baseURL: 'http://172.20.7.120:8080',
+  baseURL: 'http://10.0.2.2:8080',
 });
 
 api.interceptors.request.use(
@@ -13,7 +13,6 @@ api.interceptors.request.use(
 
     if (user) {
       const token = await user.getIdToken();
-      console.log(token);
       config.headers.Authorization = `Bearer ${token}`;
     }
 
