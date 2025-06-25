@@ -13,8 +13,6 @@ export default function CreateScreen() {
 
   const {institution: userInsitution} = useUserInstitution();
 
-  console.log(userInsitution)
-
   const createInstitution = useCreateInstitution();
   const createTeam = useCreateTeam();
 
@@ -32,7 +30,6 @@ export default function CreateScreen() {
         Alert.alert("Listo!", "Equipo creado");
       }
     } catch (e: any) {
-      console.log(e)
       if (e.response?.data?.code === "ALREADY_IN_INSTITUTION") {
         Alert.alert("Error", "El usuario ya es parte de una institución");
       } else {

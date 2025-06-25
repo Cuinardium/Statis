@@ -1,5 +1,5 @@
 import { createInstitution, getInstitution } from "@/api/institutions.service";
-import getIdFromUrl from "@/app/utils/utils";
+import getIdFromUrl from "@/utils/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSelf } from "./users.hooks";
 
@@ -8,17 +8,16 @@ export function useCreateInstitution() {
   }
 
   export function useUserInstitution() {
-    const { data: self, isLoading: loadingSelf } = useSelf();
+    const { data: self, isPending: isPendingSelf } = useSelf();
   
     const institutionId = self?.institutionUrl
       ? getIdFromUrl(self.institutionUrl)
       : null;
 
-    console.log(self)
   
     const {
       data: institution,
-      isLoading: loadingInstitution,
+      isPending: isPendingInstitution,
       error,
     } = useQuery({
       queryKey: ['institution', institutionId],
@@ -28,7 +27,7 @@ export function useCreateInstitution() {
   
     return {
       institution,
-      isLoading: loadingSelf || loadingInstitution,
+      isPending: isPendingSelf || isPendingInstitution,
       error,
       institutionId,
     };

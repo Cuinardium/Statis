@@ -31,7 +31,6 @@ export default function Register() {
       });
 
       const user = await register({ name, birthDate });
-      console.log(user);
 
       Alert.alert('Éxito', '¡Cuenta creada correctamente!');
       router.replace('/');

@@ -8,6 +8,5 @@ export const createInstitution = async (payload: { name: string }) => {
 
 export const getInstitution = async (id: number) => {
     const {data} = await api.get(`/institutions/${id}`)
-    console.log(data);
     return data;
 }
