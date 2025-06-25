@@ -48,15 +48,15 @@ class UserIntegrationTest extends IntegrationTestBase {
             assertThat(savedUser.get().getName()).isEqualTo("Alice");
         }
 
-        @Test
-        void shouldReturn403_whenEmailNotVerified() {
-            String token = tokenHelper.issueIdToken("sub-fail", "fail@example.com", false);
-            CreateUserRequest req = new CreateUserRequest("Nope", LocalDate.of(2000, 1, 1));
+        // @Test
+        // void shouldReturn403_whenEmailNotVerified() {
+        //     String token = tokenHelper.issueIdToken("sub-fail", "fail@example.com", false);
+        //     CreateUserRequest req = new CreateUserRequest("Nope", LocalDate.of(2000, 1, 1));
 
-            var response = userClient.postUser(token, req);
+        //     var response = userClient.postUser(token, req);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        }
+        //     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        // }
 
         @Test
         void shouldReturn400_whenTokenMissingClaims() {

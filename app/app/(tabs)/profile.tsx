@@ -50,7 +50,7 @@ export default function ProfileScreen() {
                 <Text style={tw`text-white text-xl`}>No pertences a una institución</Text>
                 ) : (
                 <TouchableOpacity>
-                    <Text style={tw`text-green-300 underline`}>{institution.name}</Text>
+                    <Text style={tw`text-white text-xl`}>{institution.name}</Text>
                 </TouchableOpacity>
                 )}
             </View>
@@ -64,7 +64,7 @@ export default function ProfileScreen() {
                 <Text style={tw`text-white text-xl`}>Sin equipos</Text>
                 ) : (
                 userTeams.map((team, idx) => (
-                    <TouchableOpacity key={idx} onPress={() => Linking.openURL(user.teamUrls[idx])}>
+                    <TouchableOpacity key={idx}>
                     <Text style={tw`text-green-300 underline`}>{team.name ?? '—'}</Text>
                     </TouchableOpacity>
                 ))

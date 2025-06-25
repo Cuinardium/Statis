@@ -1,102 +1,63 @@
-import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
-import { signOut } from 'firebase/auth';
-import { Platform, StyleSheet, TouchableOpacity } from 'react-native';
-
-import { HelloWave } from '@/components/HelloWave';
-import ParallaxScrollView from '@/components/ParallaxScrollView';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+import React from 'react';
+import { View, Text, ActivityIndicator, ScrollView } from 'react-native';
 import tw from 'twrnc';
-import { auth } from '../../firebase.config';
+import { useUserInstitution } from '@/hooks/institutions.hooks';
+import { useUserTeams } from '@/hooks/teams.hooks';
+import { useSelf } from '@/hooks/users.hooks';
 
 export default function HomeScreen() {
-  const router = useRouter();
+  const { institution, isPending: isPendingInstitution } = useUserInstitution();
+  const { teams: userTeams, isPending: isPendingTeams } = useUserTeams();
+  const { data: user, isPending: isPendingUser } = useSelf();
 
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-      router.replace('/(auth)');
-    } catch (error) {
-      console.error('Error al cerrar sesión:', error);
-    }
-  };
+  const loading = isPendingInstitution || isPendingTeams || isPendingUser;
+
+  if (loading) {
+    return (
+      <View style={tw`flex-1 justify-center items-center bg-black`}>
+        <ActivityIndicator size="large" color="#22c55e" />
+        <Text style={tw`text-green-500 text-lg mt-4`}>Cargando información...</Text>
+      </View>
+    );
+  }
 
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">¡Bienvenido!</ThemedText>
-        <HelloWave />
-      </ThemedView>
+    <ScrollView
+      contentContainerStyle={tw`flex-1 justify-center items-center bg-black px-6 py-10`}
+    >
+      {/* Welcome Title */}
+      <Text style={tw`text-green-500 text-3xl font-bold mb-8 text-center`}>
+        Hola {user?.name ?? 'usuario'}!
+      </Text>
 
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Paso 1: Prueba</ThemedText>
-        <ThemedText>
-          Edita <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> para ver los cambios.
-          Presiona{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          para abrir las herramientas de desarrollo.
-        </ThemedText>
-      </ThemedView>
+      {/* Institution Card */}
+      <View style={tw`w-full max-w-md bg-gray-900 rounded-2xl p-6 shadow-lg mb-6`}>
+        <Text style={tw`text-green-500 text-xl font-bold mb-2 text-center`}>
+          Tu Institución
+        </Text>
+        <Text style={tw`text-white text-center text-lg`}>
+          {institution?.name ?? 'Sin institución'}
+        </Text>
+      </View>
 
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Paso 2: Explora</ThemedText>
-        <ThemedText>
-          {`Toca la pestaña "Explorar" para conocer más sobre lo que incluye esta app de inicio.`}
-        </ThemedText>
-      </ThemedView>
-
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Paso 3: Reinicia</ThemedText>
-        <ThemedText>
-          {`Cuando estés listo, ejecuta `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> para reiniciar tu{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText>. Esto moverá la carpeta actual{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> a{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-
-      <TouchableOpacity
-        onPress={handleLogout}
-        style={tw`mt-10 bg-green-600 py-3 px-4 rounded-xl self-center`}
-      >
-        <ThemedText type="default" style={tw`text-black text-center font-semibold`}>
-          Cerrar sesión
-        </ThemedText>
-      </TouchableOpacity>
-    </ParallaxScrollView>
+      {/* Teams Card */}
+      <View style={tw`w-full max-w-md bg-gray-900 rounded-2xl p-6 shadow-lg`}>
+        <Text style={tw`text-green-500 text-xl font-bold mb-4 text-center`}>
+          Tus Equipos
+        </Text>
+        {userTeams && userTeams.length > 0 ? (
+          userTeams.map((team, index) => (
+            <View
+              key={team.id ?? index}
+              style={tw`bg-black border border-gray-700 rounded-xl px-4 py-3 mb-3`}
+            >
+              <Text style={tw`text-white text-center text-base`}>{team.name}</Text>
+            </View>
+          ))
+        ) : (
+          <Text style={tw`text-white text-center`}>No perteneces a ningún equipo.</Text>
+        )}
+      </View>
+    </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
