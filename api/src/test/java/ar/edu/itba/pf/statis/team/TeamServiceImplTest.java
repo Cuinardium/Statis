@@ -56,36 +56,36 @@ public class TeamServiceImplTest {
     @Test
     public void createTeam_shouldThrowInstitutionNotFoundException_whenInstitutionDoesNotExist() {
         // 1. Preconditions
-        Mockito.when(institutionService.getInstitutionById(TEST_INSTITUTION_ID, TEST_CREATOR_ID))
+        Mockito.when(institutionService.getInstitutionById(TEST_INSTITUTION_ID, TEST_REQUESTER_ID))
                 .thenReturn(Optional.empty());
         // 2. Exercise class under test
         // 3. Meaningful assertions
-        Assertions.assertThrows(InstitutionNotFoundException.class, () -> ts.createTeam(TEST_INSTITUTION_ID, null, TEST_CREATOR_ID));
+        Assertions.assertThrows(InstitutionNotFoundException.class, () -> ts.createTeam(TEST_INSTITUTION_ID, null, TEST_REQUESTER_ID));
         Mockito.verify(teamRepository, Mockito.never()).save(Mockito.any());
     }
 
     @Test
     public void createTeam_shouldThrowNotInstitutionAdminException_whenNotAdmin() {
         // 1. Preconditions
-        Mockito.when(institutionService.getInstitutionById(TEST_INSTITUTION_ID, TEST_CREATOR_ID))
+        Mockito.when(institutionService.getInstitutionById(TEST_INSTITUTION_ID, TEST_REQUESTER_ID))
                 .thenReturn(Optional.of(new Institution()));
-        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
         // 2. Exercise class under test
         // 3. Meaningful assertions
-        Assertions.assertThrows(NotInstitutionAdminException.class, () -> ts.createTeam(TEST_INSTITUTION_ID, null, TEST_CREATOR_ID));
+        Assertions.assertThrows(NotInstitutionAdminException.class, () -> ts.createTeam(TEST_INSTITUTION_ID, null, TEST_REQUESTER_ID));
         Mockito.verify(teamRepository, Mockito.never()).save(Mockito.any());
     }
 
     @Test
     public void createTeam_shouldThrowTeamAlreadyExistException_whenTeamAlreadyExists() {
         // 1. Preconditions
-        Mockito.when(institutionService.getInstitutionById(TEST_INSTITUTION_ID, TEST_CREATOR_ID))
+        Mockito.when(institutionService.getInstitutionById(TEST_INSTITUTION_ID, TEST_REQUESTER_ID))
                 .thenReturn(Optional.of(new Institution()));
-        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(teamRepository.existsByNameAndInstitutionId(TEST_TEAM_NAME, TEST_INSTITUTION_ID)).thenReturn(true);
         // 2. Exercise class under test
         // 3. Meaningful assertions
-        Assertions.assertThrows(TeamAlreadyExistsException.class, () -> ts.createTeam(TEST_INSTITUTION_ID, new CreateTeamRequest(TEST_TEAM_NAME), TEST_CREATOR_ID));
+        Assertions.assertThrows(TeamAlreadyExistsException.class, () -> ts.createTeam(TEST_INSTITUTION_ID, new CreateTeamRequest(TEST_TEAM_NAME), TEST_REQUESTER_ID));
         Mockito.verify(teamRepository, Mockito.never()).save(Mockito.any());
     }
 
@@ -93,13 +93,13 @@ public class TeamServiceImplTest {
     public void createTeam_shouldCreateTeam() {
         // 1. Preconditions
         Institution institution = new Institution();
-        Mockito.when(institutionService.getInstitutionById(TEST_INSTITUTION_ID, TEST_CREATOR_ID))
+        Mockito.when(institutionService.getInstitutionById(TEST_INSTITUTION_ID, TEST_REQUESTER_ID))
                 .thenReturn(Optional.of(institution));
-        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(teamRepository.existsByNameAndInstitutionId(TEST_TEAM_NAME, TEST_INSTITUTION_ID)).thenReturn(false);
         Mockito.when(teamRepository.save(Mockito.any())).thenAnswer(invocation -> invocation.getArgument(0));
         // 2. Exercise class under test
-        Team team = ts.createTeam(TEST_INSTITUTION_ID, new CreateTeamRequest(TEST_TEAM_NAME), TEST_CREATOR_ID);
+        Team team = ts.createTeam(TEST_INSTITUTION_ID, new CreateTeamRequest(TEST_TEAM_NAME), TEST_REQUESTER_ID);
         // 3. Meaningful assertions
         Assertions.assertEquals(TEST_TEAM_NAME, team.getName());
         Assertions.assertEquals(team.getInstitution(), institution);

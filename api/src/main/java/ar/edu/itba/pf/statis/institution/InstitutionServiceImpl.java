@@ -39,30 +39,28 @@ public class InstitutionServiceImpl implements InstitutionService {
     }
 
     @Override
-    public Optional<Institution> getInstitutionById(long id, long requesterId) {
-        if (!accessControlService.isMember(requesterId, id)) {
+    public Optional<Institution> getInstitutionById(long institutionId, long requesterId) {
+        if (!accessControlService.isMember(requesterId, institutionId)) {
             return Optional.empty();
         }
-
-        return institutionRepository.findById(id);
+        return institutionRepository.findById(institutionId);
     }
 
     @Override
     @Transactional
-    public Institution createInstitution(CreateInstitutionRequest request, long creatorId) {
-
+    public Institution createInstitution(CreateInstitutionRequest createInstitutionRequest, long requesterId) {
         User creator =
                 userService
-                        .getUserById(creatorId, creatorId)
-                        .orElseThrow(() -> UserNotFoundException.byId(creatorId));
+                        .getUserById(requesterId, requesterId)
+                        .orElseThrow(() -> UserNotFoundException.byId(requesterId));
 
         // Only one institution per user
-        if (accessControlService.isInAnInstitution(creatorId)) {
-            throw new AlreadyInInstitutionException(creatorId);
+        if (accessControlService.isInAnInstitution(requesterId)) {
+            throw new AlreadyInInstitutionException(requesterId);
         }
 
         // Create the institution
-        Institution institution = new Institution(request.getName());
+        Institution institution = new Institution(createInstitutionRequest.getName());
         institution = institutionRepository.save(institution);
 
         // Add the creator as an admin member
@@ -73,8 +71,7 @@ public class InstitutionServiceImpl implements InstitutionService {
 
     @Override
     @Transactional
-    public Institution updateInstitution(
-            long institutionId, UpdateInstitutionRequest request, long requesterId) {
+    public Institution updateInstitution(long institutionId, UpdateInstitutionRequest updateInstitutionRequest, long requesterId) {
         // Fetch the institution
         Institution institution =
                 getInstitutionById(institutionId, requesterId)
@@ -86,7 +83,7 @@ public class InstitutionServiceImpl implements InstitutionService {
         }
 
         // Update the institution's name
-        institution.setName(request.getName());
+        institution.setName(updateInstitutionRequest.getName());
         institution = institutionRepository.save(institution);
 
         return institution;

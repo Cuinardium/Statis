@@ -64,7 +64,7 @@ public class InvitationServiceImplTest {
     private final String TEST_INVITEE_NAME = "testInviteeName";
     private final Long TEST_REQUESTER_ID = 5L;
     private final Long TEST_INVITATION_ID = 6L;
-    private final Long TEST_DELETER_ID = 7L;
+
 
 
     // ========== CREATE INVITATION ==========
@@ -74,9 +74,9 @@ public class InvitationServiceImplTest {
     public void createInvitation_shouldThrowNotInstitutionAdminException_whenCreatorIsNotAdmin() {
         CreateInvitationRequest request = new CreateInvitationRequest(TEST_INVITEE_EMAIL, TEST_INSTITUTION_ID);
 
-        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
-        Assertions.assertThrows(NotInstitutionAdminException.class, () -> is.createInvitation(request, TEST_CREATOR_ID));
+        Assertions.assertThrows(NotInstitutionAdminException.class, () -> is.createInvitation(request, TEST_REQUESTER_ID));
         Mockito.verify(invitationRepository, Mockito.never()).save(Mockito.any());
     }
 
@@ -84,10 +84,10 @@ public class InvitationServiceImplTest {
     public void createInvitation_shouldThrowUserNotFoundException_whenInviteeDoesNotExist() {
         CreateInvitationRequest request = new CreateInvitationRequest(TEST_INVITEE_EMAIL, TEST_INSTITUTION_ID);
 
-        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(userService.getUserByEmail(TEST_INVITEE_EMAIL)).thenReturn(Optional.empty());
 
-        Assertions.assertThrows(UserNotFoundException.class, () -> is.createInvitation(request, TEST_CREATOR_ID));
+        Assertions.assertThrows(UserNotFoundException.class, () -> is.createInvitation(request, TEST_REQUESTER_ID));
         Mockito.verify(invitationRepository, Mockito.never()).save(Mockito.any());
     }
 
@@ -95,7 +95,7 @@ public class InvitationServiceImplTest {
     public void createInvitation_shouldThrowAlreadyInInstitutionException_whenInviteeIsAlreadyInAnInstitution() {
         CreateInvitationRequest request = new CreateInvitationRequest(TEST_INVITEE_EMAIL, TEST_INSTITUTION_ID);
 
-        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
 
         User invitee = new User(TEST_INVITEE_SUB, TEST_INVITEE_NAME, TEST_INVITEE_EMAIL, TEST_INVITEE_BIRTHDATE);
         invitee.setId(TEST_INVITEE_ID);
@@ -103,7 +103,7 @@ public class InvitationServiceImplTest {
 
         Mockito.when(accessControlService.isInAnInstitution(TEST_INVITEE_ID)).thenReturn(true);
 
-        Assertions.assertThrows(AlreadyInInstitutionException.class, () -> is.createInvitation(request, TEST_CREATOR_ID));
+        Assertions.assertThrows(AlreadyInInstitutionException.class, () -> is.createInvitation(request, TEST_REQUESTER_ID));
         Mockito.verify(invitationRepository, Mockito.never()).save(Mockito.any());
     }
 
@@ -111,7 +111,7 @@ public class InvitationServiceImplTest {
     public void createInvitation_shouldThrowInstitutionNotFoundException_whenInstitutionDoesNotExist() {
         CreateInvitationRequest request = new CreateInvitationRequest(TEST_INVITEE_EMAIL, TEST_INSTITUTION_ID);
 
-        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
 
         User invitee = new User(TEST_INVITEE_SUB, TEST_INVITEE_NAME, TEST_INVITEE_EMAIL, TEST_INVITEE_BIRTHDATE);
         invitee.setId(TEST_INVITEE_ID);
@@ -119,9 +119,9 @@ public class InvitationServiceImplTest {
 
         Mockito.when(accessControlService.isInAnInstitution(TEST_INVITEE_ID)).thenReturn(false);
 
-        Mockito.when(institutionService.getInstitutionById(TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.empty());
+        Mockito.when(institutionService.getInstitutionById(TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.empty());
 
-        Assertions.assertThrows(InstitutionNotFoundException.class, () -> is.createInvitation(request, TEST_CREATOR_ID));
+        Assertions.assertThrows(InstitutionNotFoundException.class, () -> is.createInvitation(request, TEST_REQUESTER_ID));
         Mockito.verify(invitationRepository, Mockito.never()).save(Mockito.any());
     }
 
@@ -129,7 +129,7 @@ public class InvitationServiceImplTest {
     public void createInvitation_shouldThrowInvitationAlreadyExists_whenInvitationAlreadyExists() {
         CreateInvitationRequest request = new CreateInvitationRequest(TEST_INVITEE_EMAIL, TEST_INSTITUTION_ID);
 
-        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
 
         User invitee = new User(TEST_INVITEE_SUB, TEST_INVITEE_NAME, TEST_INVITEE_EMAIL, TEST_INVITEE_BIRTHDATE);
         invitee.setId(TEST_INVITEE_ID);
@@ -139,11 +139,11 @@ public class InvitationServiceImplTest {
 
         Institution institution = new Institution(TEST_INSTITUTION_NAME);
         institution.setId(TEST_INSTITUTION_ID);
-        Mockito.when(institutionService.getInstitutionById(TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(institution));
+        Mockito.when(institutionService.getInstitutionById(TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(institution));
 
         Mockito.when(invitationRepository.existsByInvitedUserIdAndInstitutionId(TEST_INVITEE_ID, TEST_INSTITUTION_ID)).thenReturn(true);
 
-        Assertions.assertThrows(InvitationAlreadyExists.class, () -> is.createInvitation(request, TEST_CREATOR_ID));
+        Assertions.assertThrows(InvitationAlreadyExists.class, () -> is.createInvitation(request, TEST_REQUESTER_ID));
         Mockito.verify(invitationRepository, Mockito.never()).save(Mockito.any());
     }
 
@@ -151,7 +151,7 @@ public class InvitationServiceImplTest {
     public void createInvitation_shouldCreateInvitation() {
         CreateInvitationRequest request = new CreateInvitationRequest(TEST_INVITEE_EMAIL, TEST_INSTITUTION_ID);
 
-        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
 
         User invitee = new User(TEST_INVITEE_SUB, TEST_INVITEE_NAME, TEST_INVITEE_EMAIL, TEST_INVITEE_BIRTHDATE);
         invitee.setId(TEST_INVITEE_ID);
@@ -161,14 +161,14 @@ public class InvitationServiceImplTest {
 
         Institution institution = new Institution(TEST_INSTITUTION_NAME);
         institution.setId(TEST_INSTITUTION_ID);
-        Mockito.when(institutionService.getInstitutionById(TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(institution));
+        Mockito.when(institutionService.getInstitutionById(TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(institution));
 
         Mockito.when(invitationRepository.existsByInvitedUserIdAndInstitutionId(TEST_INVITEE_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
         Invitation expectedInvitation = new Invitation(invitee, institution, InvitationStatus.PENDING);
         Mockito.when(invitationRepository.save(Mockito.any(Invitation.class))).thenReturn(expectedInvitation);
 
-        Invitation createdInvitation = is.createInvitation(request, TEST_CREATOR_ID);
+        Invitation createdInvitation = is.createInvitation(request, TEST_REQUESTER_ID);
 
         Assertions.assertEquals(invitee, createdInvitation.getInvitedUser());
         Assertions.assertEquals(institution, createdInvitation.getInstitution());
@@ -282,7 +282,7 @@ public class InvitationServiceImplTest {
     public void deleteInvitation_shouldThrowInvitationNotFoundException() {
         Mockito.when(invitationRepository.findById(TEST_INVITATION_ID)).thenReturn(Optional.empty());
 
-        Assertions.assertThrows(InvitationNotFoundException.class, () -> is.deleteInvitation(TEST_INVITATION_ID, TEST_DELETER_ID));
+        Assertions.assertThrows(InvitationNotFoundException.class, () -> is.deleteInvitation(TEST_INVITATION_ID, TEST_REQUESTER_ID));
         Mockito.verify(invitationRepository, Mockito.never()).delete(Mockito.<Invitation>any());
     }
 
@@ -297,9 +297,9 @@ public class InvitationServiceImplTest {
         invitation.setInstitution(institution);
 
         Mockito.when(invitationRepository.findById(TEST_INVITATION_ID)).thenReturn(Optional.of(invitation));
-        Mockito.when(accessControlService.isAdmin(TEST_DELETER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
-        Assertions.assertThrows(NotInstitutionAdminException.class, () -> is.deleteInvitation(TEST_INVITATION_ID, TEST_DELETER_ID));
+        Assertions.assertThrows(NotInstitutionAdminException.class, () -> is.deleteInvitation(TEST_INVITATION_ID, TEST_REQUESTER_ID));
         Mockito.verify(invitationRepository, Mockito.never()).delete(Mockito.<Invitation>any());
     }
 
@@ -314,9 +314,9 @@ public class InvitationServiceImplTest {
         invitation.setInstitution(institution);
 
         Mockito.when(invitationRepository.findById(TEST_INVITATION_ID)).thenReturn(Optional.of(invitation));
-        Mockito.when(accessControlService.isAdmin(TEST_DELETER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
 
-        is.deleteInvitation(TEST_INVITATION_ID, TEST_DELETER_ID);
+        is.deleteInvitation(TEST_INVITATION_ID, TEST_REQUESTER_ID);
 
         Mockito.verify(invitationRepository).delete(invitation);
     }
@@ -375,7 +375,7 @@ public class InvitationServiceImplTest {
         InvitationQuery query = new InvitationQuery();
         query.setUserId(TEST_REQUESTER_ID + 1);
 
-        Assertions.assertThrows(NotUserException.class, () -> is.findInvitations(query, TEST_REQUESTER_ID, null));
+        Assertions.assertThrows(NotUserException.class, () -> is.findInvitations(query, null, TEST_REQUESTER_ID));
     }
 
     @Test
@@ -386,7 +386,7 @@ public class InvitationServiceImplTest {
 
         Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
-        Assertions.assertThrows(InstitutionNotFoundException.class, () -> is.findInvitations(query, TEST_REQUESTER_ID, null));
+        Assertions.assertThrows(InstitutionNotFoundException.class, () -> is.findInvitations(query, null, TEST_REQUESTER_ID));
     }
 
     @Test
@@ -398,7 +398,7 @@ public class InvitationServiceImplTest {
         Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
-        Assertions.assertThrows(NotInstitutionAdminException.class, () -> is.findInvitations(query, TEST_REQUESTER_ID, null));
+        Assertions.assertThrows(NotInstitutionAdminException.class, () -> is.findInvitations(query, null, TEST_REQUESTER_ID));
     }
 
     @Test
@@ -418,7 +418,7 @@ public class InvitationServiceImplTest {
         Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(invitationRepository.findAll(Mockito.<Specification<Invitation>>any(), Mockito.eq(pageable))).thenReturn(expected);
 
-        Slice<Invitation> actual = is.findInvitations(query, TEST_REQUESTER_ID, pageable);
+        Slice<Invitation> actual = is.findInvitations(query, pageable, TEST_REQUESTER_ID);
 
         Assertions.assertEquals(expected, actual);
     }

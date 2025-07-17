@@ -54,16 +54,16 @@ public class InvitationServiceImpl implements InvitationService {
 
     @Override
     @Transactional
-    public Invitation createInvitation(CreateInvitationRequest invitationRequest, long creatorId) {
+    public Invitation createInvitation(CreateInvitationRequest createInvitationRequest, long creatorId) {
 
         // Only admins can create invitations
-        long institutionId = invitationRequest.getInstitutionId();
-        if (!accessControlService.isAdmin(creatorId, invitationRequest.getInstitutionId())) {
+        long institutionId = createInvitationRequest.getInstitutionId();
+        if (!accessControlService.isAdmin(creatorId, createInvitationRequest.getInstitutionId())) {
             throw new NotInstitutionAdminException(institutionId, creatorId);
         }
 
         // User already in an institution
-        String inviteeEmail = invitationRequest.getInviteeEmail();
+        String inviteeEmail = createInvitationRequest.getInviteeEmail();
         User invitee = userService
                 .getUserByEmail(inviteeEmail)
                 .orElseThrow(() -> UserNotFoundException.byEmail(inviteeEmail));
@@ -92,7 +92,7 @@ public class InvitationServiceImpl implements InvitationService {
     @Override
     @Transactional
     public Invitation updateInvitation(
-            long invitationId, UpdateInvitationRequest invitationRequest, long requesterId) {
+            long invitationId, UpdateInvitationRequest updateInvitationRequest, long requesterId) {
 
         Invitation invitation = invitationRepository
                 .findById(invitationId)
@@ -105,7 +105,7 @@ public class InvitationServiceImpl implements InvitationService {
         }
 
         InvitationStatus status = invitation.getStatus();
-        InvitationStatus newStatus = invitationRequest.getStatus();
+        InvitationStatus newStatus = updateInvitationRequest.getStatus();
 
         if (status != InvitationStatus.PENDING) {
             // If the invitation is not pending, it cannot be updated
@@ -139,7 +139,7 @@ public class InvitationServiceImpl implements InvitationService {
 
     @Override
     @Transactional
-    public void deleteInvitation(long invitationId, long deleterId) {
+    public void deleteInvitation(long invitationId, long requesterId) {
 
         Invitation invitation = invitationRepository
                 .findById(invitationId)
@@ -147,8 +147,8 @@ public class InvitationServiceImpl implements InvitationService {
 
         // Only admin can delete an invitation
         long institutionId = invitation.getInstitution().getId();
-        if (!accessControlService.isAdmin(deleterId, institutionId)) {
-            throw new NotInstitutionAdminException(institutionId, deleterId);
+        if (!accessControlService.isAdmin(requesterId, institutionId)) {
+            throw new NotInstitutionAdminException(institutionId, requesterId);
         }
 
         invitationRepository.delete(invitation);
@@ -172,7 +172,7 @@ public class InvitationServiceImpl implements InvitationService {
 
     @Override
     public Slice<Invitation> findInvitations(
-            InvitationQuery query, long requesterId, Pageable pageable) {
+            InvitationQuery query, Pageable pageable, long requesterId) {
         Specification<Invitation> spec = Specification.where(null);
 
         if (query.getUserId() != null) {

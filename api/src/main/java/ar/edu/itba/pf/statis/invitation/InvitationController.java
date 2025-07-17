@@ -66,7 +66,7 @@ public class InvitationController {
             @ParameterObject Pageable pageable) {
 
         Slice<Invitation> invitations =
-                invitationService.findInvitations(query, currentUserId, pageable);
+                invitationService.findInvitations(query, pageable, currentUserId);
         Slice<InvitationDto> invitationDtos = invitations.map(InvitationDto::fromModel);
 
         return ResponseEntity.ok(invitationDtos);

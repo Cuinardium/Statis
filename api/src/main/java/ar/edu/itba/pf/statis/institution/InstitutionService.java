@@ -8,10 +8,32 @@ import java.util.Optional;
 /** InstitutionService */
 public interface InstitutionService {
 
-    Optional<Institution> getInstitutionById(long id, long requesterId);
+    /**
+     * Retrieves an institution by its ID.
+     * @param institutionId The ID of the institution to retrieve.
+     * @param requesterId The ID of the user making the request.
+     * @return An Optional containing the Institution if found, or empty if not found.
+     * @throws InstitutionNotFoundException if the institution does not exist.
+     */
+    Optional<Institution> getInstitutionById(long institutionId, long requesterId);
 
-    Institution createInstitution(CreateInstitutionRequest request, long creatorId);
+    /**
+     * Creates a new institution.
+     * @param createInstitutionRequest The request object containing institution creation data.
+     * @param requesterId The ID of the user creating the institution.
+     * @return The created Institution entity.
+     * @throws AlreadyInInstitutionException if the user is already in an institution.
+     */
+    Institution createInstitution(CreateInstitutionRequest createInstitutionRequest, long requesterId);
 
-    Institution updateInstitution(
-            long institutionId, UpdateInstitutionRequest request, long requesterId);
+    /**
+     * Updates an existing institution.
+     * @param institutionId The ID of the institution to update.
+     * @param updateInstitutionRequest The request object containing updated institution data.
+     * @param requesterId The ID of the user making the update request.
+     * @return The updated Institution entity.
+     * @throws InstitutionNotFoundException if the institution does not exist.
+     * @throws NotInstitutionAdminException if the requester is not an admin of the institution.
+     */
+    Institution updateInstitution(long institutionId, UpdateInstitutionRequest updateInstitutionRequest, long requesterId);
 }
