@@ -18,6 +18,7 @@ help:
 	@echo "  make dev             - Run the app with 'dev' profile"
 	@echo "  make install         - Install to local Maven repo"
 	@echo "  make verify          - Run all checks"
+	@echo "  make coverage        - Run all tests and open JaCoCo coverage report (excludes config, dto, exception packages)"
 	@echo "  make clean-install   - Clean and install in one go"
 	@echo "  make token           - Request an access token from the mock OAuth2 server"
 	@echo "  make idtoken         - Request an ID token with custom claims from the mock OAuth2 server"
@@ -45,6 +46,10 @@ install:
 
 verify:
 	$(MVN) verify
+
+coverage:
+	$(MVN) clean verify
+	xdg-open target/site/jacoco/index.html || echo "Open target/site/jacoco/index.html manually"
 
 format:
 	$(MVN) fmt:format
