@@ -60,7 +60,7 @@ public class TeamServiceImplTest {
                 .thenReturn(Optional.empty());
         // 2. Exercise class under test
         // 3. Meaningful assertions
-        Assertions.assertThrows(InstitutionNotFoundException.class, () -> ts.createTeam(null, TEST_INSTITUTION_ID, TEST_CREATOR_ID));
+        Assertions.assertThrows(InstitutionNotFoundException.class, () -> ts.createTeam(TEST_INSTITUTION_ID, null, TEST_CREATOR_ID));
         Mockito.verify(teamRepository, Mockito.never()).save(Mockito.any());
     }
 
@@ -72,7 +72,7 @@ public class TeamServiceImplTest {
         Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(false);
         // 2. Exercise class under test
         // 3. Meaningful assertions
-        Assertions.assertThrows(NotInstitutionAdminException.class, () -> ts.createTeam(null, TEST_INSTITUTION_ID, TEST_CREATOR_ID));
+        Assertions.assertThrows(NotInstitutionAdminException.class, () -> ts.createTeam(TEST_INSTITUTION_ID, null, TEST_CREATOR_ID));
         Mockito.verify(teamRepository, Mockito.never()).save(Mockito.any());
     }
 
@@ -85,7 +85,7 @@ public class TeamServiceImplTest {
         Mockito.when(teamRepository.existsByNameAndInstitutionId(TEST_TEAM_NAME, TEST_INSTITUTION_ID)).thenReturn(true);
         // 2. Exercise class under test
         // 3. Meaningful assertions
-        Assertions.assertThrows(TeamAlreadyExistsException.class, () -> ts.createTeam(new CreateTeamRequest(TEST_TEAM_NAME), TEST_INSTITUTION_ID, TEST_CREATOR_ID));
+        Assertions.assertThrows(TeamAlreadyExistsException.class, () -> ts.createTeam(TEST_INSTITUTION_ID, new CreateTeamRequest(TEST_TEAM_NAME), TEST_CREATOR_ID));
         Mockito.verify(teamRepository, Mockito.never()).save(Mockito.any());
     }
 
@@ -99,7 +99,7 @@ public class TeamServiceImplTest {
         Mockito.when(teamRepository.existsByNameAndInstitutionId(TEST_TEAM_NAME, TEST_INSTITUTION_ID)).thenReturn(false);
         Mockito.when(teamRepository.save(Mockito.any())).thenAnswer(invocation -> invocation.getArgument(0));
         // 2. Exercise class under test
-        Team team = ts.createTeam(new CreateTeamRequest(TEST_TEAM_NAME), TEST_INSTITUTION_ID, TEST_CREATOR_ID);
+        Team team = ts.createTeam(TEST_INSTITUTION_ID, new CreateTeamRequest(TEST_TEAM_NAME), TEST_CREATOR_ID);
         // 3. Meaningful assertions
         Assertions.assertEquals(TEST_TEAM_NAME, team.getName());
         Assertions.assertEquals(team.getInstitution(), institution);
@@ -113,7 +113,7 @@ public class TeamServiceImplTest {
         Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
         // 2. Exercise class under test
         // 3. Meaningful assertions
-        Assertions.assertThrows(InstitutionNotFoundException.class, () -> ts.findTeamsByInstitution(TEST_INSTITUTION_ID, TEST_REQUESTER_ID, null, null));
+        Assertions.assertThrows(InstitutionNotFoundException.class, () -> ts.findTeams(TEST_INSTITUTION_ID, null, null, TEST_REQUESTER_ID));
     }
 
     @Test
@@ -124,7 +124,7 @@ public class TeamServiceImplTest {
         Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         // 2. Exercise class under test
         // 3. Meaningful assertions
-        Assertions.assertThrows(NotUserException.class, () -> ts.findTeamsByInstitution(TEST_INSTITUTION_ID, TEST_REQUESTER_ID, teamQuery, null));
+        Assertions.assertThrows(NotUserException.class, () -> ts.findTeams(TEST_INSTITUTION_ID, teamQuery, null, TEST_REQUESTER_ID));
     }
 
     @Test
@@ -141,7 +141,7 @@ public class TeamServiceImplTest {
         Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(teamRepository.findAll(Mockito.<Specification<Team>>any(), Mockito.eq(pageable)))
                 .thenReturn(expectedSlice);
-        Slice<Team> teamSlice = ts.findTeamsByInstitution(TEST_INSTITUTION_ID, TEST_REQUESTER_ID, teamQuery, pageable);
+        Slice<Team> teamSlice = ts.findTeams(TEST_INSTITUTION_ID, teamQuery, pageable, TEST_REQUESTER_ID);
 
         Assertions.assertEquals(expectedSlice, teamSlice);
     }
@@ -160,7 +160,7 @@ public class TeamServiceImplTest {
         Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(teamRepository.findAll(Mockito.<Specification<Team>>any(), Mockito.eq(pageable)))
                 .thenReturn(expectedSlice);
-        Slice<Team> teamSlice = ts.findTeamsByInstitution(TEST_INSTITUTION_ID, TEST_REQUESTER_ID, teamQuery, pageable);
+        Slice<Team> teamSlice = ts.findTeams(TEST_INSTITUTION_ID, teamQuery, pageable, TEST_REQUESTER_ID);
 
         Assertions.assertEquals(expectedSlice, teamSlice);
     }
@@ -173,7 +173,7 @@ public class TeamServiceImplTest {
         Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
         // 2. Exercise class under test
         // 3. Meaningful assertions
-        Assertions.assertThrows(InstitutionNotFoundException.class, () -> ts.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID));
+        Assertions.assertThrows(InstitutionNotFoundException.class, () -> ts.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID));
     }
 
     @Test
@@ -185,7 +185,7 @@ public class TeamServiceImplTest {
         Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(new Team(TEST_TEAM_NAME, institution)));
 
         // 2. Exercise class under test
-        Optional<Team> team = ts.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID);
+        Optional<Team> team = ts.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID);
 
         // 3. Meaningful assertions
         Assertions.assertTrue(team.isPresent());
@@ -204,7 +204,7 @@ public class TeamServiceImplTest {
                 .thenReturn(Optional.of(new Team(TEST_TEAM_NAME, otherInstitution)));
 
         // 2. Exercise class under test
-        Optional<Team> team = ts.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID);
+        Optional<Team> team = ts.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID);
 
         // 3. Meaningful assertions
         Assertions.assertFalse(team.isPresent()); // Should be empty because institution does not match
@@ -217,7 +217,7 @@ public class TeamServiceImplTest {
         Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
         Assertions.assertThrows(InstitutionNotFoundException.class,
-                () -> ts.updateTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID, new UpdateTeamRequest()));
+                () -> ts.updateTeam(TEST_INSTITUTION_ID, TEST_TEAM_ID, new UpdateTeamRequest(), TEST_USER_ID));
 
         Mockito.verify(teamRepository, Mockito.never()).save(Mockito.any());
     }
@@ -228,7 +228,7 @@ public class TeamServiceImplTest {
         Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
         Assertions.assertThrows(NotInstitutionAdminException.class,
-                () -> ts.updateTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID, new UpdateTeamRequest()));
+                () -> ts.updateTeam(TEST_INSTITUTION_ID, TEST_TEAM_ID, new UpdateTeamRequest(), TEST_USER_ID));
         Mockito.verify(teamRepository, Mockito.never()).save(Mockito.any());
     }
 
@@ -239,7 +239,7 @@ public class TeamServiceImplTest {
         Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.empty());
 
         Assertions.assertThrows(TeamNotFoundException.class,
-                () -> ts.updateTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID, new UpdateTeamRequest()));
+                () -> ts.updateTeam(TEST_INSTITUTION_ID, TEST_TEAM_ID, new UpdateTeamRequest(), TEST_USER_ID));
         Mockito.verify(teamRepository, Mockito.never()).save(Mockito.any());
     }
 
@@ -260,7 +260,7 @@ public class TeamServiceImplTest {
         Mockito.when(teamRepository.existsByNameAndInstitutionId(TEST_TEAM_NAME, TEST_INSTITUTION_ID)).thenReturn(true);
 
         Assertions.assertThrows(TeamAlreadyExistsException.class,
-                () -> ts.updateTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID, request));
+                () -> ts.updateTeam(TEST_INSTITUTION_ID, TEST_TEAM_ID, request, TEST_USER_ID));
         Mockito.verify(teamRepository, Mockito.never()).save(Mockito.any());
     }
 
@@ -281,7 +281,7 @@ public class TeamServiceImplTest {
         Mockito.when(teamRepository.existsByNameAndInstitutionId("New Team Name", TEST_INSTITUTION_ID)).thenReturn(false);
         Mockito.when(teamRepository.save(Mockito.any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Team updatedTeam = ts.updateTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID, request);
+        Team updatedTeam = ts.updateTeam(TEST_INSTITUTION_ID, TEST_TEAM_ID, request, TEST_USER_ID);
 
         Assertions.assertEquals("New Team Name", updatedTeam.getName());
     }
@@ -293,7 +293,7 @@ public class TeamServiceImplTest {
         Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
         Assertions.assertThrows(InstitutionNotFoundException.class,
-                () -> ts.deleteTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID));
+                () -> ts.deleteTeam(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID));
         Mockito.verify(teamRepository, Mockito.never()).delete(Mockito.any(Team.class));
     }
 
@@ -303,7 +303,7 @@ public class TeamServiceImplTest {
         Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
         Assertions.assertThrows(NotInstitutionAdminException.class,
-                () -> ts.deleteTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID));
+                () -> ts.deleteTeam(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID));
         Mockito.verify(teamRepository, Mockito.never()).delete(Mockito.any(Team.class));
 
     }
@@ -315,7 +315,7 @@ public class TeamServiceImplTest {
         Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.empty());
 
         Assertions.assertThrows(TeamNotFoundException.class,
-                () -> ts.deleteTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID));
+                () -> ts.deleteTeam(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID));
         Mockito.verify(teamRepository, Mockito.never()).delete(Mockito.any(Team.class));
 
     }
@@ -331,7 +331,7 @@ public class TeamServiceImplTest {
 
         Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(team));
 
-        ts.deleteTeam(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_USER_ID);
+        ts.deleteTeam(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID);
 
         // check its executed
         Mockito.verify(teamRepository).delete(team);

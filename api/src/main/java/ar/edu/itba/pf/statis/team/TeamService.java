@@ -12,14 +12,49 @@ import java.util.Optional;
 /** TeamService */
 public interface TeamService {
 
-    Team createTeam(CreateTeamRequest request, long institutionId, long creatorId);
+    /**
+     * Creates a new team within an institution.
+     * @param institutionId The ID of the institution.
+     * @param createTeamRequest The team creation data.
+     * @param requesterId The ID of the user making the request.
+     * @return The created Team entity.
+     */
+    Team createTeam(long institutionId, CreateTeamRequest createTeamRequest, long requesterId);
 
-    Slice<Team> findTeamsByInstitution(
-            long institutionId, long requesterId, TeamQuery query, Pageable pageable);
+    /**
+     * Finds teams within an institution, filtered by query and paginated.
+     * @param institutionId The ID of the institution.
+     * @param query The filter and search criteria.
+     * @param pageable The pagination information.
+     * @param requesterId The ID of the user making the request.
+     * @return A slice of Team entities.
+     */
+    Slice<Team> findTeams(long institutionId, TeamQuery query, Pageable pageable, long requesterId);
 
-    Optional<Team> getTeamById(long id, long institutionId, long requesterId);
+    /**
+     * Retrieves a team by its ID within an institution.
+     * @param institutionId The ID of the institution.
+     * @param teamId The ID of the team.
+     * @param requesterId The ID of the user making the request.
+     * @return An Optional containing the Team if found.
+     */
+    Optional<Team> getTeamById(long institutionId, long teamId, long requesterId);
 
-    Team updateTeam(long id, long institutionId, long currentUserId, UpdateTeamRequest request);
+    /**
+     * Updates a team within an institution.
+     * @param institutionId The ID of the institution.
+     * @param teamId The ID of the team.
+     * @param updateTeamRequest The update data.
+     * @param requesterId The ID of the user making the request.
+     * @return The updated Team entity.
+     */
+    Team updateTeam(long institutionId, long teamId, UpdateTeamRequest updateTeamRequest, long requesterId);
 
-    void deleteTeam(long id, long institutionId, long currentUserId);
+    /**
+     * Deletes a team within an institution.
+     * @param institutionId The ID of the institution.
+     * @param teamId The ID of the team.
+     * @param requesterId The ID of the user making the request.
+     */
+    void deleteTeam(long institutionId, long teamId, long requesterId);
 }

@@ -40,19 +40,18 @@ public class TeamServiceImpl implements TeamService {
 
     @Override
     @Transactional
-    public Team createTeam(CreateTeamRequest request, long institutionId, long creatorId) {
-
+    public Team createTeam(long institutionId, CreateTeamRequest createTeamRequest, long requesterId) {
         Institution institution = institutionService
-                .getInstitutionById(institutionId, creatorId)
+                .getInstitutionById(institutionId, requesterId)
                 .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
 
-        // Check if the creator is an admin of the institution
-        if (!accessControlService.isAdmin(creatorId, institutionId)) {
-            throw new NotInstitutionAdminException(institutionId, creatorId);
+        // Check if the requester is an admin of the institution
+        if (!accessControlService.isAdmin(requesterId, institutionId)) {
+            throw new NotInstitutionAdminException(institutionId, requesterId);
         }
 
         // No duplicate names in the same institution
-        String name = request.getName();
+        String name = createTeamRequest.getName();
         if (teamRepository.existsByNameAndInstitutionId(name, institutionId)) {
             throw new TeamAlreadyExistsException(name, institutionId);
         }
@@ -64,9 +63,7 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
-    public Slice<Team> findTeamsByInstitution(
-            long institutionId, long requesterId, TeamQuery query, Pageable pageable) {
-
+    public Slice<Team> findTeams(long institutionId, TeamQuery query, Pageable pageable, long requesterId) {
         if (!accessControlService.isMember(requesterId, institutionId)) {
             throw new InstitutionNotFoundException(institutionId);
         }
@@ -86,40 +83,40 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
-    public Optional<Team> getTeamById(long id, long institutionId, long requesterId) {
+    public Optional<Team> getTeamById(long institutionId, long teamId, long requesterId) {
         if (!accessControlService.isMember(requesterId, institutionId)) {
             throw new InstitutionNotFoundException(institutionId);
         }
 
         return teamRepository
-                .findById(id)
+                .findById(teamId)
                 .filter((team) -> team.getInstitution().getId() == institutionId);
     }
 
-    private Team getTeamForId(long id, long institutionId, long currentUserId) {
-        // Check if the current user is a member of the institution
-        if (!accessControlService.isMember(currentUserId, institutionId)) {
+    private Team getTeamForId(long institutionId, long teamId, long requesterId) {
+        // Check if the requester is a member of the institution
+        if (!accessControlService.isMember(requesterId, institutionId)) {
             throw new InstitutionNotFoundException(institutionId);
         }
 
-        // Check if the current user is an admin of the institution
-        if (!accessControlService.isAdmin(currentUserId, institutionId)) {
-            throw new NotInstitutionAdminException(institutionId, currentUserId);
+        // Check if the requester is an admin of the institution
+        if (!accessControlService.isAdmin(requesterId, institutionId)) {
+            throw new NotInstitutionAdminException(institutionId, requesterId);
         }
 
         return teamRepository
-                .findById(id)
+                .findById(teamId)
                 .filter(t -> t.getInstitution().getId() == institutionId)
-                .orElseThrow(() -> new TeamNotFoundException(id, institutionId));
+                .orElseThrow(() -> new TeamNotFoundException(teamId, institutionId));
     }
 
     @Override
     @Transactional
     public Team updateTeam(
-            long id, long institutionId, long currentUserId, UpdateTeamRequest request) {
+            long institutionId, long teamId, UpdateTeamRequest updateTeamRequest, long requesterId) {
 
-        Team team = getTeamForId(id, institutionId, currentUserId);
-        String name = request.getName();
+        Team team = getTeamForId(institutionId, teamId, requesterId);
+        String name = updateTeamRequest.getName();
         if (teamRepository.existsByNameAndInstitutionId(name, institutionId)) {
             throw new TeamAlreadyExistsException(name, institutionId);
         }
@@ -129,7 +126,7 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
-    public void deleteTeam(long id, long institutionId, long currentUserId) {
-        teamRepository.delete(getTeamForId(id, institutionId, currentUserId));
+    public void deleteTeam(long institutionId, long teamId, long requesterId) {
+        teamRepository.delete(getTeamForId(institutionId, teamId, requesterId));
     }
 }

@@ -61,7 +61,7 @@ public class TeamMemberController {
             @ParameterObject Pageable pageable) {
 
         Slice<TeamMember> members =
-                teamMemberService.getTeamMembers(currentUserId, institutionId, teamId, pageable);
+                teamMemberService.getTeamMembers(institutionId, teamId, pageable, currentUserId);
         Slice<TeamMemberDto> memberDtos = members.map(TeamMemberDto::fromModel);
 
         return ResponseEntity.ok(memberDtos);
@@ -99,7 +99,7 @@ public class TeamMemberController {
             @Valid @RequestBody CreateTeamMemberRequest request) {
 
         TeamMember teamMember =
-                teamMemberService.addTeamMember(currentUserId, institutionId, teamId, request);
+                teamMemberService.addTeamMember(institutionId, teamId, request, currentUserId);
         TeamMemberDto teamMemberDto = TeamMemberDto.fromModel(teamMember);
         return ResponseEntity.created(teamMemberDto.getUrl()).body(teamMemberDto);
     }
@@ -128,7 +128,7 @@ public class TeamMemberController {
             @PathVariable Long teamId,
             @PathVariable Long memberId) {
         return teamMemberService
-                .getTeamMember(currentUserId, institutionId, teamId, memberId)
+                .getTeamMember(institutionId, teamId, memberId, currentUserId)
                 .map(TeamMemberDto::fromModel)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -160,7 +160,7 @@ public class TeamMemberController {
 
         TeamMember updatedMember =
                 teamMemberService.updateTeamMember(
-                        currentUserId, institutionId, teamId, memberId, request);
+                        institutionId, teamId, memberId, request, currentUserId);
         TeamMemberDto updatedMemberDto = TeamMemberDto.fromModel(updatedMember);
         return ResponseEntity.ok(updatedMemberDto);
     }
@@ -187,7 +187,7 @@ public class TeamMemberController {
             @PathVariable Long teamId,
             @PathVariable Long memberId) {
 
-        teamMemberService.deleteTeamMember(currentUserId, institutionId, teamId, memberId);
+        teamMemberService.deleteTeamMember(institutionId, teamId, memberId, currentUserId);
         return ResponseEntity.noContent().build();
     }
 }

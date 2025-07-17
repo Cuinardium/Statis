@@ -61,7 +61,7 @@ public class TeamController {
             @ParameterObject Pageable pageable) {
 
         Slice<Team> teams =
-                teamService.findTeamsByInstitution(institutionId, currentUserId, query, pageable);
+                teamService.findTeams(institutionId, query, pageable, currentUserId);
         Slice<TeamDto> teamDtos = teams.map(TeamDto::fromEntity);
         return ResponseEntity.ok(teamDtos);
     }
@@ -91,7 +91,7 @@ public class TeamController {
             @CurrentUserId Long currentUserId,
             @Valid @RequestBody CreateTeamRequest request) {
 
-        Team team = teamService.createTeam(request, institutionId, currentUserId);
+        Team team = teamService.createTeam(institutionId, request, currentUserId);
         TeamDto teamDto = TeamDto.fromEntity(team);
 
         return ResponseEntity.created(teamDto.getUrl()).body(teamDto);
@@ -121,7 +121,7 @@ public class TeamController {
             @CurrentUserId Long currentUserId) {
 
         return teamService
-                .getTeamById(id, institutionId, currentUserId)
+                .getTeamById(institutionId, id, currentUserId)
                 .map(TeamDto::fromEntity)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -154,7 +154,7 @@ public class TeamController {
             @CurrentUserId Long currentUserId,
             @Valid @RequestBody UpdateTeamRequest request) {
 
-        Team team = teamService.updateTeam(id, institutionId, currentUserId, request);
+        Team team = teamService.updateTeam(institutionId, id, request, currentUserId);
         TeamDto teamDto = TeamDto.fromEntity(team);
 
         return ResponseEntity.ok(teamDto);
@@ -182,7 +182,7 @@ public class TeamController {
             @PathVariable Long id,
             @CurrentUserId Long currentUserId) {
 
-        teamService.deleteTeam(id, institutionId, currentUserId);
+        teamService.deleteTeam(institutionId, id, currentUserId);
         return ResponseEntity.noContent().build();
     }
 }

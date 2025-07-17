@@ -31,7 +31,6 @@ public class TeamMemberServiceImplTest {
     private static final Long TEST_TEAM_ID = 1L;
     private static final Long TEST_REQUESTER_ID = 2L;
     private static final Long TEST_INSTITUTION_ID = 3L;
-    private static final Long TEST_CREATOR_ID = 4L;
     private static final Long TEST_USER_ID = 5L;
     private static final Integer TEST_USER_SHIRT_NUMBER = 54;
     private static final TeamRole TEST_TEAM_ROLE = TeamRole.PLAYER;
@@ -52,9 +51,9 @@ public class TeamMemberServiceImplTest {
     @Test
     public void getTeamMembers_shouldThrowTeamNotFoundException_whenTeamIsNotPartOfTheInstitution() {
         Pageable pageable = PageRequest.of(0, 10);
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.empty());
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.empty());
 
-        Assertions.assertThrows(TeamNotFoundException.class, () -> tms.getTeamMembers(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, pageable));
+        Assertions.assertThrows(TeamNotFoundException.class, () -> tms.getTeamMembers(TEST_INSTITUTION_ID, TEST_TEAM_ID, pageable, TEST_REQUESTER_ID));
     }
 
     @Test
@@ -66,10 +65,10 @@ public class TeamMemberServiceImplTest {
         TeamMember teamMember2 = new TeamMember();
         Page<TeamMember> expectedPage = new PageImpl<>(List.of(teamMember, teamMember2));
 
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
         Mockito.when(teamMemberRepository.findAllByTeamId(TEST_TEAM_ID, pageable)).thenReturn(expectedPage);
 
-        Slice<TeamMember> teamMemberSlice =  tms.getTeamMembers(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, pageable);
+        Slice<TeamMember> teamMemberSlice =  tms.getTeamMembers(TEST_INSTITUTION_ID, TEST_TEAM_ID, pageable, TEST_REQUESTER_ID);
 
         Assertions.assertNotNull(teamMemberSlice);
         Assertions.assertEquals(teamMemberSlice, expectedPage);
@@ -80,9 +79,9 @@ public class TeamMemberServiceImplTest {
     @Test
     public void addTeamMembers_shouldThrowTeamNotFoundException_whenTeamIsNotPartOfTheInstitution() {
         CreateTeamMemberRequest createTeamMemberRequest = new CreateTeamMemberRequest();
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.empty());
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.empty());
 
-        Assertions.assertThrows(TeamNotFoundException.class, () -> tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest));
+        Assertions.assertThrows(TeamNotFoundException.class, () -> tms.addTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest, TEST_REQUESTER_ID));
 
         Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
     }
@@ -92,10 +91,10 @@ public class TeamMemberServiceImplTest {
         CreateTeamMemberRequest createTeamMemberRequest = new CreateTeamMemberRequest();
         Team team = new Team();
         team.setId(TEST_TEAM_ID);
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
-        Assertions.assertThrows(NotInstitutionAdminException.class, () -> tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest));
+        Assertions.assertThrows(NotInstitutionAdminException.class, () -> tms.addTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest, TEST_REQUESTER_ID));
 
         Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
     }
@@ -106,11 +105,11 @@ public class TeamMemberServiceImplTest {
         createTeamMemberRequest.setUserId(TEST_USER_ID);
         Team team = new Team();
         team.setId(TEST_TEAM_ID);
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(userService.getUserById(TEST_USER_ID, TEST_CREATOR_ID)).thenReturn(Optional.empty());
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(userService.getUserById(TEST_USER_ID, TEST_REQUESTER_ID)).thenReturn(Optional.empty());
 
-        Assertions.assertThrows(UserNotFoundException.class, () -> tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest));
+        Assertions.assertThrows(UserNotFoundException.class, () -> tms.addTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest, TEST_REQUESTER_ID));
 
         Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
     }
@@ -124,12 +123,12 @@ public class TeamMemberServiceImplTest {
         User user = new User();
         user.setId(TEST_USER_ID);
 
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(userService.getUserById(TEST_USER_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(user));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(userService.getUserById(TEST_USER_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(user));
         Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
 
-        Assertions.assertThrows(UserIsNotMemberException.class, () -> tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest));
+        Assertions.assertThrows(UserIsNotMemberException.class, () -> tms.addTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest, TEST_REQUESTER_ID));
 
         Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
     }
@@ -143,13 +142,13 @@ public class TeamMemberServiceImplTest {
         User user = new User();
         user.setId(TEST_USER_ID);
 
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(userService.getUserById(TEST_USER_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(user));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(userService.getUserById(TEST_USER_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(user));
         Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
         Mockito.when(teamMemberRepository.existsByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(true);
 
-        Assertions.assertThrows(UserAlreadyInTeamException.class, () -> tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest));
+        Assertions.assertThrows(UserAlreadyInTeamException.class, () -> tms.addTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest, TEST_REQUESTER_ID));
 
         Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
     }
@@ -176,13 +175,13 @@ public class TeamMemberServiceImplTest {
         expected.setShirtNumber(TEST_USER_SHIRT_NUMBER);
         expected.setTeamRole(TEST_TEAM_ROLE);
 
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_CREATOR_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(userService.getUserById(TEST_USER_ID, TEST_CREATOR_ID)).thenReturn(Optional.of(user));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(userService.getUserById(TEST_USER_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(user));
         Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
         Mockito.when(teamMemberRepository.existsByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(false);
         Mockito.when(teamMemberRepository.save(Mockito.any())).thenAnswer(i -> i.getArgument(0));
-        TeamMember actual = tms.addTeamMember(TEST_CREATOR_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest);
+        TeamMember actual = tms.addTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, createTeamMemberRequest, TEST_REQUESTER_ID);
 
         Assertions.assertNotNull(actual);
         Assertions.assertEquals(expected.getTeam(), actual.getTeam());
@@ -199,7 +198,7 @@ public class TeamMemberServiceImplTest {
     public void getTeamMember_shouldReturnEmpty_whenTeamMemberNotFound() {
         Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
-        Optional<TeamMember> maybeTeamMember = tms.getTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID);
+        Optional<TeamMember> maybeTeamMember = tms.getTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, TEST_REQUESTER_ID);
 
         Assertions.assertTrue(maybeTeamMember.isEmpty());
     }
@@ -217,7 +216,7 @@ public class TeamMemberServiceImplTest {
         Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(teamMemberRepository.findByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(Optional.of(expected));
 
-        Optional<TeamMember> maybeTeamMember = tms.getTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID);
+        Optional<TeamMember> maybeTeamMember = tms.getTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, TEST_REQUESTER_ID);
 
         Assertions.assertTrue(maybeTeamMember.isPresent());
         Assertions.assertEquals(expected, maybeTeamMember.get());
@@ -228,9 +227,9 @@ public class TeamMemberServiceImplTest {
     @Test
     public void updateTeamMember_shouldThrowTeamNotFoundException_whenTeamForUserAndInstitutionDoesNotExist() {
         UpdateTeamMemberRequest updateTeamMemberRequest = new UpdateTeamMemberRequest();
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.empty());
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.empty());
 
-        Assertions.assertThrows(TeamNotFoundException.class, () -> tms.updateTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, updateTeamMemberRequest));
+        Assertions.assertThrows(TeamNotFoundException.class, () -> tms.updateTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, updateTeamMemberRequest, TEST_REQUESTER_ID));
 
         Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
     }
@@ -239,10 +238,10 @@ public class TeamMemberServiceImplTest {
     public void updateTeamMember_shouldThrowTeamNotFoundException_whenRequesterIsNotInstitutionAdmin() {
         UpdateTeamMemberRequest updateTeamMemberRequest = new UpdateTeamMemberRequest();
         Team team = new Team();
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
-        Assertions.assertThrows(NotInstitutionAdminException.class, () -> tms.updateTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, updateTeamMemberRequest));
+        Assertions.assertThrows(NotInstitutionAdminException.class, () -> tms.updateTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, updateTeamMemberRequest, TEST_REQUESTER_ID));
 
         Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
     }
@@ -252,11 +251,11 @@ public class TeamMemberServiceImplTest {
         UpdateTeamMemberRequest updateTeamMemberRequest = new UpdateTeamMemberRequest();
         Team team = new Team();
         team.setId(TEST_TEAM_ID);
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(teamMemberRepository.findByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(Optional.empty());
 
-        Assertions.assertThrows(NotTeamMemberException.class, () -> tms.updateTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, updateTeamMemberRequest));
+        Assertions.assertThrows(NotTeamMemberException.class, () -> tms.updateTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, updateTeamMemberRequest, TEST_REQUESTER_ID));
 
         Mockito.verify(teamMemberRepository, Mockito.never()).save(Mockito.any());
     }
@@ -269,11 +268,11 @@ public class TeamMemberServiceImplTest {
         TeamMember expected = new TeamMember();
         expected.setTeam(team);
 
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(teamMemberRepository.findByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(Optional.of(expected));
         Mockito.when(teamMemberRepository.save(expected)).thenAnswer(i -> i.getArgument(0));
-        TeamMember actual = tms.updateTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, updateTeamMemberRequest);
+        TeamMember actual = tms.updateTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, updateTeamMemberRequest, TEST_REQUESTER_ID);
 
         Assertions.assertNotNull(actual);
         Assertions.assertEquals(expected.getTeam(), actual.getTeam());
@@ -283,9 +282,9 @@ public class TeamMemberServiceImplTest {
 
     @Test
     public void deleteTeamMember_shouldThrowTeamNotFoundException_whenTeamForUserAndInstitutionDoesNotExist() {
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.empty());
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.empty());
 
-        Assertions.assertThrows(TeamNotFoundException.class, () -> tms.deleteTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID));
+        Assertions.assertThrows(TeamNotFoundException.class, () -> tms.deleteTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, TEST_REQUESTER_ID));
 
         Mockito.verify(teamMemberRepository, Mockito.never()).delete(Mockito.any(TeamMember.class));
     }
@@ -293,10 +292,10 @@ public class TeamMemberServiceImplTest {
     @Test
     public void deleteTeamMember_shouldThrowTeamNotFoundException_whenRequesterIsNotInstitutionAdmin() {
         Team team = new Team();
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
-        Assertions.assertThrows(NotInstitutionAdminException.class, () -> tms.deleteTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID));
+        Assertions.assertThrows(NotInstitutionAdminException.class, () -> tms.deleteTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, TEST_REQUESTER_ID));
 
         Mockito.verify(teamMemberRepository, Mockito.never()).delete(Mockito.any(TeamMember.class));
     }
@@ -305,11 +304,11 @@ public class TeamMemberServiceImplTest {
     public void deleteTeamMember_shouldThrowNotTeamMemberException_whenUserIsNotPartOfTeam() {
         Team team = new Team();
         team.setId(TEST_TEAM_ID);
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(teamMemberRepository.findByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(Optional.empty());
 
-        Assertions.assertThrows(NotTeamMemberException.class, () -> tms.deleteTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID));
+        Assertions.assertThrows(NotTeamMemberException.class, () -> tms.deleteTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, TEST_REQUESTER_ID));
 
         Mockito.verify(teamMemberRepository, Mockito.never()).delete(Mockito.any(TeamMember.class));
     }
@@ -322,11 +321,11 @@ public class TeamMemberServiceImplTest {
         teamMember.setTeam(team);
         team.setId(TEST_TEAM_ID);
 
-        Mockito.when(teamService.getTeamById(TEST_TEAM_ID, TEST_INSTITUTION_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(teamMemberRepository.findByTeamIdAndUserId(TEST_TEAM_ID, TEST_USER_ID)).thenReturn(Optional.of(teamMember));
 
-        tms.deleteTeamMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID);
+        tms.deleteTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, TEST_REQUESTER_ID);
 
         Mockito.verify(teamMemberRepository).delete(teamMember);
     }
