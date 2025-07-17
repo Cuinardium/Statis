@@ -56,7 +56,7 @@ public class InstitutionMemberController {
             @PathVariable long institutionId,
             @ParameterObject Pageable pageable) {
 
-        Slice<InstitutionMember> members = institutionMemberService.getMembers(institutionId, currentUserId, pageable);
+        Slice<InstitutionMember> members = institutionMemberService.getMembers(institutionId, pageable, currentUserId);
         Slice<InstitutionMemberDto> memberDtos = members.map(InstitutionMemberDto::fromModel);
 
         return ResponseEntity.ok(memberDtos);

@@ -62,7 +62,7 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
 
     @Override
     public Slice<InstitutionMember> getMembers(
-            long institutionId, long requesterId, Pageable pageable) {
+            long institutionId, Pageable pageable, long requesterId) {
         if (!accessControlService.isMember(requesterId, institutionId)) {
             throw new InstitutionNotFoundException(institutionId);
         }

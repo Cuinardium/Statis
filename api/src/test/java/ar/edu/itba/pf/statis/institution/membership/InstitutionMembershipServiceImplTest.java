@@ -87,7 +87,7 @@ public class InstitutionMembershipServiceImplTest {
     public void getMembers_shouldThrowInstitutionNotFoundException_whenUserDoesNotExist () {
         Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
-        Assertions.assertThrows(InstitutionNotFoundException.class, () -> ims.getMembers(TEST_INSTITUTION_ID, TEST_REQUESTER_ID, null));
+        Assertions.assertThrows(InstitutionNotFoundException.class, () -> ims.getMembers(TEST_INSTITUTION_ID, null, TEST_REQUESTER_ID));
 
         Mockito.verify(institutionMemberRepository, Mockito.never()).findAllByInstitutionId(Mockito.any(), Mockito.any());
     }
@@ -97,7 +97,7 @@ public class InstitutionMembershipServiceImplTest {
         Mockito.when(accessControlService.isMember(TEST_REQUESTER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Pageable pageable = PageRequest.of(0, 10);
 
-        ims.getMembers(TEST_INSTITUTION_ID, TEST_REQUESTER_ID, pageable);
+        ims.getMembers(TEST_INSTITUTION_ID, pageable, TEST_REQUESTER_ID);
 
         Mockito.verify(institutionMemberRepository).findAllByInstitutionId(Mockito.eq(TEST_INSTITUTION_ID), Mockito.eq(pageable));
     }
