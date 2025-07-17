@@ -27,7 +27,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public User createUser(CreateUserRequest userRequest, UserIdentity identity) {
+    public User createUser(CreateUserRequest createUserRequest, UserIdentity identity) {
         String sub = identity.getSub();
         String email = identity.getEmail();
 
@@ -36,19 +36,19 @@ public class UserServiceImpl implements UserService {
             throw new UserAlreadyExistsException(sub);
         }
 
-        User user = new User(sub, userRequest.getName(), email, userRequest.getBirthDate());
+        User user = new User(sub, createUserRequest.getName(), email, createUserRequest.getBirthDate());
         user = userRepository.save(user);
 
         return user;
     }
 
     @Override
-    public Optional<User> getUserById(long id, long requesterId) {
-        if (id != requesterId && !accessControlService.sharesInstitution(id, requesterId)) {
+    public Optional<User> getUserById(long userId, long requesterId) {
+        if (userId != requesterId && !accessControlService.sharesInstitution(userId, requesterId)) {
             return Optional.empty();
         }
 
-        return userRepository.findById(id);
+        return userRepository.findById(userId);
     }
 
     @Override
