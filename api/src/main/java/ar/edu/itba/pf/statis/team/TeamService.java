@@ -18,6 +18,9 @@ public interface TeamService {
      * @param createTeamRequest The team creation data.
      * @param requesterId The ID of the user making the request.
      * @return The created Team entity.
+     * @throws ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException if the institution does not exist.
+     * @throws ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException if the requester is not an admin of the institution.
+     * @throws ar.edu.itba.pf.statis.team.exception.TeamAlreadyExistsException if a team with the same name exists in the institution.
      */
     Team createTeam(long institutionId, CreateTeamRequest createTeamRequest, long requesterId);
 
@@ -28,6 +31,8 @@ public interface TeamService {
      * @param pageable The pagination information.
      * @param requesterId The ID of the user making the request.
      * @return A slice of Team entities.
+     * @throws ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException if the requester is not a member of the institution.
+     * @throws ar.edu.itba.pf.statis.user.exception.NotUserException if filtering by user and requester is not that user.
      */
     Slice<Team> findTeams(long institutionId, TeamQuery query, Pageable pageable, long requesterId);
 
@@ -36,7 +41,8 @@ public interface TeamService {
      * @param institutionId The ID of the institution.
      * @param teamId The ID of the team.
      * @param requesterId The ID of the user making the request.
-     * @return An Optional containing the Team if found.
+     * @return An Optional containing the Team if found, or empty if not found or not accessible.
+     * @throws ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException if the requester is not a member of the institution.
      */
     Optional<Team> getTeamById(long institutionId, long teamId, long requesterId);
 
@@ -47,6 +53,10 @@ public interface TeamService {
      * @param updateTeamRequest The update data.
      * @param requesterId The ID of the user making the request.
      * @return The updated Team entity.
+     * @throws ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException if the requester is not a member of the institution.
+     * @throws ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException if the requester is not an admin of the institution.
+     * @throws ar.edu.itba.pf.statis.team.exception.TeamNotFoundException if the team does not exist.
+     * @throws ar.edu.itba.pf.statis.team.exception.TeamAlreadyExistsException if a team with the same name exists in the institution.
      */
     Team updateTeam(long institutionId, long teamId, UpdateTeamRequest updateTeamRequest, long requesterId);
 
@@ -55,6 +65,9 @@ public interface TeamService {
      * @param institutionId The ID of the institution.
      * @param teamId The ID of the team.
      * @param requesterId The ID of the user making the request.
+     * @throws ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException if the requester is not a member of the institution.
+     * @throws ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException if the requester is not an admin of the institution.
+     * @throws ar.edu.itba.pf.statis.team.exception.TeamNotFoundException if the team does not exist.
      */
     void deleteTeam(long institutionId, long teamId, long requesterId);
 }

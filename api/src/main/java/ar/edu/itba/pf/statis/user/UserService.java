@@ -12,6 +12,7 @@ public interface UserService {
      * @param createUserRequest The user creation data (domain data).
      * @param identity The OAuth2 identity information (from JWT token), containing all user info provided by the authentication provider. This is used to link the domain user to the OAuth user.
      * @return The created User entity.
+     * @throws ar.edu.itba.pf.statis.user.exception.UserAlreadyExistsException if a user with the same sub or email already exists.
      */
     User createUser(CreateUserRequest createUserRequest, UserIdentity identity);
 
