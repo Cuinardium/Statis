@@ -9,7 +9,7 @@ import ar.edu.itba.pf.statis.match.dto.MatchQuery;
 import ar.edu.itba.pf.statis.match.exception.MatchNotFoundException;
 import ar.edu.itba.pf.statis.match.exception.PastMatchModificationException;
 import ar.edu.itba.pf.statis.team.Team;
-import ar.edu.itba.pf.statis.team.TeamRepository;
+import ar.edu.itba.pf.statis.team.TeamService;
 import ar.edu.itba.pf.statis.team.exception.TeamNotFoundException;
 
 import org.springframework.data.domain.Pageable;
@@ -24,26 +24,29 @@ import java.time.LocalDateTime;
 public class MatchServiceImpl implements MatchService {
 
     private final MatchRepository matchRepository;
-    private final TeamRepository teamRepository;
+    private final TeamService teamService;
     private final AccessControlService accessControlService;
 
     public MatchServiceImpl(
             MatchRepository matchRepository,
-            TeamRepository teamRepository,
+            TeamService teamService,
             AccessControlService accessControlService) {
         this.matchRepository = matchRepository;
-        this.teamRepository = teamRepository;
+        this.teamService = teamService;
         this.accessControlService = accessControlService;
     }
 
     @Override
     @Transactional
     public Match createMatch(long institutionId, long teamId, CreateMatchRequest createMatchRequest, long requesterId) {
+
+        Team team = teamService
+                .getTeamById(institutionId, teamId, requesterId)
+                .orElseThrow(() -> new TeamNotFoundException(teamId, institutionId));
+
         if (!accessControlService.isAdmin(requesterId, institutionId)) {
             throw new NotInstitutionAdminException(institutionId, requesterId);
         }
-
-        Team team = getTeamForInstitution(institutionId, teamId);
 
         Match match = new Match(
                 createMatchRequest.getOpponent(),
@@ -77,6 +80,8 @@ public class MatchServiceImpl implements MatchService {
     @Override
     @Transactional
     public Match updateMatch(long institutionId, long teamId, long matchId, UpdateMatchRequest updateMatchRequest, long requesterId) {
+        validateMatchAccess(institutionId, teamId, requesterId);
+
         if (!accessControlService.isAdmin(requesterId, institutionId)) {
             throw new NotInstitutionAdminException(institutionId, requesterId);
         }
@@ -96,6 +101,8 @@ public class MatchServiceImpl implements MatchService {
     @Override
     @Transactional
     public void deleteMatch(long institutionId, long teamId, long matchId, long requesterId) {
+        validateMatchAccess(institutionId, teamId, requesterId);
+
         if (!accessControlService.isAdmin(requesterId, institutionId)) {
             throw new NotInstitutionAdminException(institutionId, requesterId);
         }
@@ -109,20 +116,9 @@ public class MatchServiceImpl implements MatchService {
     }
 
     private void validateMatchAccess(long institutionId, long teamId, long requesterId) {
-        Team team = getTeamForInstitution(institutionId, teamId);
-
-        boolean isInstitutionAdmin = accessControlService.isAdmin(requesterId, institutionId);
-        boolean isTeamMember = accessControlService.isTeamMember(requesterId, teamId);
-
-        if (!isInstitutionAdmin && !isTeamMember) {
-            throw new InstitutionNotFoundException(institutionId);
-        }
-    }
-
-    private Team getTeamForInstitution(long institutionId, long teamId) {
-        return teamRepository.findById(teamId)
-                .filter(team -> team.getInstitution().getId() == institutionId)
-                .orElseThrow(() -> new TeamNotFoundException(teamId, institutionId));
+        teamService
+            .getTeamById(institutionId, teamId, requesterId)
+            .orElseThrow(() -> new TeamNotFoundException(teamId, institutionId));
     }
 
     private void validateNotPastMatch(Match match) {

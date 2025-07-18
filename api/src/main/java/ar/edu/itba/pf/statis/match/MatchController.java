@@ -51,11 +51,8 @@ public class MatchController {
         @ApiResponse(responseCode = "200", description = "Matches retrieved successfully"),
         @ApiResponse(responseCode = "400", description = "Bad Request - Invalid Query Parameters"),
         @ApiResponse(
-                responseCode = "403",
-                description = "Forbidden - User is not a team member or institution admin"),
-        @ApiResponse(
                 responseCode = "404",
-                description = "Not Found - Team does not exist in the institution")
+                description = "Not Found - Team/Institution does not exist or user is not institution member")
     })
     @GetMapping
     public ResponseEntity<Slice<MatchDto>> getMatchesByTeam(
@@ -83,7 +80,7 @@ public class MatchController {
                 description = "Forbidden - User is not an admin of the institution"),
         @ApiResponse(
                 responseCode = "404",
-                description = "Not Found - Team does not exist in the institution")
+                description = "Not Found - Team/Institution does not exist or user is not institution member")
     })
     @PostMapping
     public ResponseEntity<MatchDto> createMatch(
@@ -107,11 +104,8 @@ public class MatchController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Match retrieved successfully"),
         @ApiResponse(
-                responseCode = "403",
-                description = "Forbidden - User is not a team member or institution admin"),
-        @ApiResponse(
                 responseCode = "404",
-                description = "Not Found - Match does not exist or team does not exist in the institution")
+                description = "Not Found - Institution/Team/Match does not exist or user is not institution member")
     })
     @GetMapping("/{matchId:\\d+}")
     public ResponseEntity<MatchDto> getMatch(
@@ -136,7 +130,7 @@ public class MatchController {
                 description = "Forbidden - User is not an admin of the institution"),
         @ApiResponse(
                 responseCode = "404",
-                description = "Not Found - Match does not exist or team does not exist in the institution")
+                description = "Not Found - Institution/Team/Match does not exist or user is not institution member")
     })
     @PutMapping("/{matchId:\\d+}")
     public ResponseEntity<MatchDto> updateMatch(
@@ -162,7 +156,7 @@ public class MatchController {
                 description = "Forbidden - User is not an admin of the institution"),
         @ApiResponse(
                 responseCode = "404",
-                description = "Not Found - Match does not exist or team does not exist in the institution")
+                description = "Not Found - Institution/Team/Match does not exist or user is not institution member")
     })
     @DeleteMapping("/{matchId:\\d+}")
     public ResponseEntity<Void> deleteMatch(

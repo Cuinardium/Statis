@@ -2,7 +2,6 @@ package ar.edu.itba.pf.statis.match;
 
 import ar.edu.itba.pf.statis.access.AccessControlService;
 import ar.edu.itba.pf.statis.institution.Institution;
-import ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.match.dto.CreateMatchRequest;
 import ar.edu.itba.pf.statis.match.dto.MatchQuery;
@@ -10,7 +9,7 @@ import ar.edu.itba.pf.statis.match.dto.UpdateMatchRequest;
 import ar.edu.itba.pf.statis.match.exception.MatchNotFoundException;
 import ar.edu.itba.pf.statis.match.exception.PastMatchModificationException;
 import ar.edu.itba.pf.statis.team.Team;
-import ar.edu.itba.pf.statis.team.TeamRepository;
+import ar.edu.itba.pf.statis.team.TeamService;
 import ar.edu.itba.pf.statis.team.exception.TeamNotFoundException;
 
 import org.junit.jupiter.api.Test;
@@ -52,7 +51,7 @@ public class MatchServiceImplTest {
     private MatchRepository matchRepository;
 
     @Mock
-    private TeamRepository teamRepository;
+    private TeamService teamService;
 
     @Mock
     private AccessControlService accessControlService;
@@ -74,12 +73,27 @@ public class MatchServiceImplTest {
     // ========== CREATE MATCH ==========
 
     @Test
-    public void createMatch_shouldThrowNotInstitutionAdminException_whenUserNotAdmin() {
-        Mockito.when(accessControlService.isAdmin(TEST_NON_MEMBER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+    public void createMatch_shouldThrowNotInstitutionAdminException_whenUserNotAdminButMember() {
+        Team team = createTestTeam();
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MEMBER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_MEMBER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
         CreateMatchRequest request = new CreateMatchRequest(TEST_OPPONENT, FUTURE_DATETIME, TEST_LOCATION);
 
         assertThrows(NotInstitutionAdminException.class, 
+            () -> matchService.createMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, request, TEST_MEMBER_ID));
+
+        Mockito.verify(matchRepository, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
+    public void createMatch_shouldThrowTeamNotFoundException_whenUserNotMember() {
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_NON_MEMBER_ID)).thenReturn(Optional.empty());
+
+        CreateMatchRequest request = new CreateMatchRequest(TEST_OPPONENT, FUTURE_DATETIME, TEST_LOCATION);
+
+        assertThrows(TeamNotFoundException.class, 
             () -> matchService.createMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, request, TEST_NON_MEMBER_ID));
 
         Mockito.verify(matchRepository, Mockito.never()).save(Mockito.any());
@@ -87,8 +101,7 @@ public class MatchServiceImplTest {
 
     @Test
     public void createMatch_shouldThrowTeamNotFoundException_whenTeamNotInInstitution() {
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.empty());
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.empty());
 
         CreateMatchRequest request = new CreateMatchRequest(TEST_OPPONENT, FUTURE_DATETIME, TEST_LOCATION);
 
@@ -102,7 +115,7 @@ public class MatchServiceImplTest {
     public void createMatch_shouldCreateMatch_whenValidRequest() {
         Team team = createTestTeam();
         Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(team));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
         Mockito.when(matchRepository.save(Mockito.any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         CreateMatchRequest request = new CreateMatchRequest(TEST_OPPONENT, FUTURE_DATETIME, TEST_LOCATION);
@@ -119,21 +132,17 @@ public class MatchServiceImplTest {
     // ========== GET MATCH BY ID ==========
 
     @Test
-    public void getMatchById_shouldThrowInstitutionNotFoundException_whenUserNotAuthorized() {
-        Team team = createTestTeam();
-        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_NON_MEMBER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
-        Mockito.when(accessControlService.isTeamMember(TEST_NON_MEMBER_ID, TEST_TEAM_ID)).thenReturn(false);
+    public void getMatchById_shouldThrowTeamNotFoundException_whenUserNotAuthorized() {
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_NON_MEMBER_ID)).thenReturn(Optional.empty());
 
-        assertThrows(InstitutionNotFoundException.class, 
+        assertThrows(TeamNotFoundException.class, 
             () -> matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_NON_MEMBER_ID));
     }
 
     @Test
     public void getMatchById_shouldThrowMatchNotFoundException_whenMatchNotFound() {
         Team team = createTestTeam();
-        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
         Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.empty());
 
         assertThrows(MatchNotFoundException.class, 
@@ -144,8 +153,7 @@ public class MatchServiceImplTest {
     public void getMatchById_shouldReturnMatch_whenUserIsAdmin() {
         Team team = createTestTeam();
         Match match = createTestMatch(FUTURE_DATETIME);
-        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
         Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(match));
 
         Match result = matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID);
@@ -157,9 +165,7 @@ public class MatchServiceImplTest {
     public void getMatchById_shouldReturnMatch_whenUserIsTeamMember() {
         Team team = createTestTeam();
         Match match = createTestMatch(FUTURE_DATETIME);
-        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_MEMBER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
-        Mockito.when(accessControlService.isTeamMember(TEST_MEMBER_ID, TEST_TEAM_ID)).thenReturn(true);
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MEMBER_ID)).thenReturn(Optional.of(team));
         Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(match));
 
         Match result = matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_MEMBER_ID);
@@ -176,11 +182,9 @@ public class MatchServiceImplTest {
         Page<Match> matchPage = new PageImpl<>(matches);
         Pageable pageable = PageRequest.of(0, 10);
 
-        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
 
-        Specification<Match> specification = MatchSpecifications.hasTeamId(TEST_TEAM_ID);
-        Mockito.when(matchRepository.findAll(Mockito.eq(specification), Mockito.eq(pageable))).thenReturn(matchPage);
+        Mockito.when(matchRepository.findAll(Mockito.<Specification<Match>>any(), Mockito.any(Pageable.class))).thenReturn(matchPage);
 
         MatchQuery query = new MatchQuery(null);
         Slice<Match> result = matchService.findMatches(TEST_INSTITUTION_ID, TEST_TEAM_ID, query, pageable, TEST_ADMIN_ID);
@@ -196,11 +200,9 @@ public class MatchServiceImplTest {
         Page<Match> matchPage = new PageImpl<>(matches);
         Pageable pageable = PageRequest.of(0, 10);
 
-        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
 
-        Specification<Match> specification = MatchSpecifications.hasDate(filterDate);
-        Mockito.when(matchRepository.findAll(Mockito.eq(specification), Mockito.eq(pageable))).thenReturn(matchPage);
+        Mockito.when(matchRepository.findAll(Mockito.<Specification<Match>>any(), Mockito.any(Pageable.class))).thenReturn(matchPage);
 
         MatchQuery query = new MatchQuery(filterDate);
         Slice<Match> result = matchService.findMatches(TEST_INSTITUTION_ID, TEST_TEAM_ID, query, pageable, TEST_ADMIN_ID);
@@ -211,12 +213,27 @@ public class MatchServiceImplTest {
     // ========== UPDATE MATCH ==========
 
     @Test
-    public void updateMatch_shouldThrowNotInstitutionAdminException_whenUserNotAdmin() {
-        Mockito.when(accessControlService.isAdmin(TEST_NON_MEMBER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+    public void updateMatch_shouldThrowNotInstitutionAdminException_whenUserNotAdminButMember() {
+        Team team = createTestTeam();
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MEMBER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_MEMBER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
         UpdateMatchRequest request = new UpdateMatchRequest(TEST_OPPONENT, FUTURE_DATETIME, TEST_LOCATION);
 
         assertThrows(NotInstitutionAdminException.class, 
+            () -> matchService.updateMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, request, TEST_MEMBER_ID));
+
+        Mockito.verify(matchRepository, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
+    public void updateMatch_shouldThrowTeamNotFoundException_whenUserNotMember() {
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_NON_MEMBER_ID)).thenReturn(Optional.empty());
+
+        UpdateMatchRequest request = new UpdateMatchRequest(TEST_OPPONENT, FUTURE_DATETIME, TEST_LOCATION);
+
+        assertThrows(TeamNotFoundException.class, 
             () -> matchService.updateMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, request, TEST_NON_MEMBER_ID));
 
         Mockito.verify(matchRepository, Mockito.never()).save(Mockito.any());
@@ -224,6 +241,9 @@ public class MatchServiceImplTest {
 
     @Test
     public void updateMatch_shouldThrowMatchNotFoundException_whenMatchNotFound() {
+        Team team = createTestTeam();
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.empty());
 
@@ -240,7 +260,11 @@ public class MatchServiceImplTest {
         Match pastMatch = createTestMatch(PAST_DATETIME);
         pastMatch.setId(TEST_MATCH_ID);
         
+        Team team = createTestTeam();
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+
         Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(pastMatch));
 
         UpdateMatchRequest request = new UpdateMatchRequest(TEST_OPPONENT, FUTURE_DATETIME, TEST_LOCATION);
@@ -254,7 +278,12 @@ public class MatchServiceImplTest {
     @Test
     public void updateMatch_shouldUpdateMatch_whenValidRequest() {
         Match match = createTestMatch(FUTURE_DATETIME);
+
+        Team team = createTestTeam();
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+
         Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(match));
         Mockito.when(matchRepository.save(Mockito.any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -270,11 +299,24 @@ public class MatchServiceImplTest {
     // ========== DELETE MATCH ==========
 
     @Test
-    public void deleteMatch_shouldThrowNotInstitutionAdminException_whenUserNotAdmin() {
-        Mockito.when(accessControlService.isAdmin(TEST_NON_MEMBER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+    public void deleteMatch_shouldThrowNotInstitutionAdminException_whenUserNotAdminButMember() {
+        Team team = createTestTeam();
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MEMBER_ID)).thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_MEMBER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
         assertThrows(NotInstitutionAdminException.class, 
-            () -> matchService.deleteMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_NON_MEMBER_ID));
+            () -> matchService.deleteMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_MEMBER_ID));
+
+        Mockito.verify(matchRepository, Mockito.never()).delete(Mockito.any(Match.class));
+    }
+
+    @Test
+    public void deleteMatch_shouldThrowTeamNotFoundException_whenUserNotMember() {
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MEMBER_ID)).thenReturn(Optional.empty());
+
+        assertThrows(TeamNotFoundException.class, 
+            () -> matchService.deleteMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_MEMBER_ID));
 
         Mockito.verify(matchRepository, Mockito.never()).delete(Mockito.any(Match.class));
     }
@@ -283,6 +325,10 @@ public class MatchServiceImplTest {
     public void deleteMatch_shouldThrowPastMatchModificationException_whenMatchInPast() {
         Match pastMatch = createTestMatch(PAST_DATETIME);
         pastMatch.setId(TEST_MATCH_ID);
+
+        Team team = createTestTeam();
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
         
         Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(pastMatch));
@@ -296,6 +342,10 @@ public class MatchServiceImplTest {
     @Test
     public void deleteMatch_shouldDeleteMatch_whenValidRequest() {
         Match match = createTestMatch(FUTURE_DATETIME);
+
+        Team team = createTestTeam();
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(match));
 

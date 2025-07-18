@@ -31,6 +31,58 @@ class MatchIntegrationTest extends IntegrationTestBase {
     class GetMatchesByTeamTests {
 
         @Test
+        void shouldReturn200_whenUserIsInstitutionMemberNotTeamMember() {
+            var scenario = factory.newScenario()
+                .createUser("member")
+                .createUser("other")
+                .createInstitution("Test Institution")
+                .addMember("member", InstitutionRole.MEMBER)
+                .createTeam("Test Team")
+                .addTeamMember("Test Team", "other", 10, TeamRole.PLAYER)
+                .build();
+            String token = tokenHelper.issueAccessToken("member");
+            long institutionId = scenario.institution().getId();
+            long teamId = scenario.teams().getFirst().getId();
+            var response = matchClient.getMatches(token, institutionId, teamId, "");
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        }
+
+        @Test
+        void shouldReturn404_whenUserIsNotInstitutionMember() {
+            var scenario = factory.newScenario()
+                .createUser("outsider")
+                .createUser("admin")
+                .createInstitution("Test Institution")
+                .addMember("admin", InstitutionRole.ADMIN)
+                .createTeam("Test Team")
+                .build();
+            String token = tokenHelper.issueAccessToken("outsider");
+            long institutionId = scenario.institution().getId();
+            long teamId = scenario.teams().getFirst().getId();
+            var response = matchClient.getMatches(token, institutionId, teamId, "");
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        }
+
+        @Nested
+        class Validation {
+            @Test
+            void shouldReturn400_whenDateQueryParamIsInvalid() {
+                var scenario = factory.newScenario()
+                    .createUser("admin")
+                    .createInstitution("Test Institution")
+                    .addMember("admin", InstitutionRole.ADMIN)
+                    .createTeam("Test Team")
+                    .build();
+                String token = tokenHelper.issueAccessToken("admin");
+                long institutionId = scenario.institution().getId();
+                long teamId = scenario.teams().getFirst().getId();
+                var response = matchClient.getMatches(token, institutionId, teamId, "?date=not-a-date");
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            }
+        }
+
+
+        @Test
         void shouldReturn200_andListMatches_whenUserIsAdmin() {
             var scenario = factory.newScenario()
                     .createUser("admin")
@@ -116,6 +168,146 @@ class MatchIntegrationTest extends IntegrationTestBase {
 
     @Nested
     class PostMatchTests {
+
+        @Test
+        void shouldReturn403_whenInstitutionMemberNotAdminTriesToCreateMatch() {
+            var scenario = factory.newScenario()
+                .createUser("member")
+                .createInstitution("Test Institution")
+                .addMember("member", InstitutionRole.MEMBER)
+                .createTeam("Test Team")
+                .build();
+            String token = tokenHelper.issueAccessToken("member");
+            long institutionId = scenario.institution().getId();
+            long teamId = scenario.teams().getFirst().getId();
+            var request = new CreateMatchRequest("Test Opponent", FUTURE_DATETIME, "Test Location");
+            var response = matchClient.postMatch(token, institutionId, teamId, request);
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        }
+
+        @Test
+        void shouldReturn404_whenUserIsNotInstitutionMember() {
+            var scenario = factory.newScenario()
+                .createUser("outsider")
+                .createUser("admin")
+                .createInstitution("Test Institution")
+                .addMember("admin", InstitutionRole.ADMIN)
+                .createTeam("Test Team")
+                .build();
+            String token = tokenHelper.issueAccessToken("outsider");
+            long institutionId = scenario.institution().getId();
+            long teamId = scenario.teams().getFirst().getId();
+            var request = new CreateMatchRequest("Test Opponent", FUTURE_DATETIME, "Test Location");
+            var response = matchClient.postMatch(token, institutionId, teamId, request);
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        }
+
+        @Nested
+        class Validation {
+            @Test
+            void shouldReturn400_whenOpponentIsBlank() {
+                var scenario = factory.newScenario()
+                    .createUser("admin")
+                    .createInstitution("Test Institution")
+                    .addMember("admin", InstitutionRole.ADMIN)
+                    .createTeam("Test Team")
+                    .build();
+                String token = tokenHelper.issueAccessToken("admin");
+                long institutionId = scenario.institution().getId();
+                long teamId = scenario.teams().getFirst().getId();
+                String jsonRequest = """
+                    {
+                        \"opponent\": \" \",
+                        \"datetime\": \"%s\",
+                        \"location\": \"Test Location\"
+                    }
+                    """.formatted(FUTURE_DATETIME.toString());
+                var response = matchClient.postMatchRaw(token, institutionId, teamId, jsonRequest);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            }
+            @Test
+            void shouldReturn400_whenOpponentIsNull() {
+                var scenario = factory.newScenario()
+                    .createUser("admin")
+                    .createInstitution("Test Institution")
+                    .addMember("admin", InstitutionRole.ADMIN)
+                    .createTeam("Test Team")
+                    .build();
+                String token = tokenHelper.issueAccessToken("admin");
+                long institutionId = scenario.institution().getId();
+                long teamId = scenario.teams().getFirst().getId();
+                String jsonRequest = "{\"opponent\":null,\"datetime\":\"%s\",\"location\":\"Test Location\"}".formatted(FUTURE_DATETIME.toString());
+                var response = matchClient.postMatchRaw(token, institutionId, teamId, jsonRequest);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            }
+            @Test
+            void shouldReturn400_whenDatetimeIsNull() {
+                var scenario = factory.newScenario()
+                    .createUser("admin")
+                    .createInstitution("Test Institution")
+                    .addMember("admin", InstitutionRole.ADMIN)
+                    .createTeam("Test Team")
+                    .build();
+                String token = tokenHelper.issueAccessToken("admin");
+                long institutionId = scenario.institution().getId();
+                long teamId = scenario.teams().getFirst().getId();
+                String jsonRequest = "{\"opponent\":\"Test Opponent\",\"datetime\":null,\"location\":\"Test Location\"}";
+                var response = matchClient.postMatchRaw(token, institutionId, teamId, jsonRequest);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            }
+            @Test
+            void shouldReturn400_whenLocationIsBlank() {
+                var scenario = factory.newScenario()
+                    .createUser("admin")
+                    .createInstitution("Test Institution")
+                    .addMember("admin", InstitutionRole.ADMIN)
+                    .createTeam("Test Team")
+                    .build();
+                String token = tokenHelper.issueAccessToken("admin");
+                long institutionId = scenario.institution().getId();
+                long teamId = scenario.teams().getFirst().getId();
+                String jsonRequest = """
+                    {
+                        \"opponent\": \"Test Opponent\",
+                        \"datetime\": \"%s\",
+                        \"location\": \" \"
+                    }
+                    """.formatted(FUTURE_DATETIME.toString());
+                var response = matchClient.postMatchRaw(token, institutionId, teamId, jsonRequest);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            }
+            @Test
+            void shouldReturn400_whenLocationIsNull() {
+                var scenario = factory.newScenario()
+                    .createUser("admin")
+                    .createInstitution("Test Institution")
+                    .addMember("admin", InstitutionRole.ADMIN)
+                    .createTeam("Test Team")
+                    .build();
+                String token = tokenHelper.issueAccessToken("admin");
+                long institutionId = scenario.institution().getId();
+                long teamId = scenario.teams().getFirst().getId();
+                String jsonRequest = "{\"opponent\":\"Test Opponent\",\"datetime\":\"%s\",\"location\":null}".formatted(FUTURE_DATETIME.toString());
+                var response = matchClient.postMatchRaw(token, institutionId, teamId, jsonRequest);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            }
+            @Test
+            void shouldReturn400_whenDatetimeIsInvalidFormat() {
+                var scenario = factory.newScenario()
+                    .createUser("admin")
+                    .createInstitution("Test Institution")
+                    .addMember("admin", InstitutionRole.ADMIN)
+                    .createTeam("Test Team")
+                    .build();
+                String token = tokenHelper.issueAccessToken("admin");
+                long institutionId = scenario.institution().getId();
+                long teamId = scenario.teams().getFirst().getId();
+                String jsonRequest = "{\"opponent\":\"Test Opponent\",\"datetime\":\"not-a-date\",\"location\":\"Test Location\"}";
+                var response = matchClient.postMatchRaw(token, institutionId, teamId, jsonRequest);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            }
+        }
+
 
         @Test
         void shouldReturn201_andPersistMatch_whenAdminCreatesValidMatch() {
@@ -218,6 +410,27 @@ class MatchIntegrationTest extends IntegrationTestBase {
     class GetMatchByIdTests {
 
         @Test
+        void shouldReturn404_whenUserIsNotInstitutionMember() {
+            var scenario = factory.newScenario()
+                .createUser("outsider")
+                .createUser("admin")
+                .createInstitution("Test Institution")
+                .addMember("admin", InstitutionRole.ADMIN)
+                .createTeam("Test Team")
+                .build();
+            String adminToken = tokenHelper.issueAccessToken("admin");
+            String outsiderToken = tokenHelper.issueAccessToken("outsider");
+            long institutionId = scenario.institution().getId();
+            long teamId = scenario.teams().getFirst().getId();
+            var createRequest = new CreateMatchRequest("Test Opponent", FUTURE_DATETIME, "Test Location");
+            var createResponse = matchClient.postMatch(adminToken, institutionId, teamId, createRequest);
+            long matchId = createResponse.getBody().getId();
+            var response = matchClient.getMatch(outsiderToken, institutionId, teamId, matchId);
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        }
+
+
+        @Test
         void shouldReturn200_andReturnMatch_whenUserIsAdmin() {
             var scenario = factory.newScenario()
                     .createUser("admin")
@@ -268,6 +481,174 @@ class MatchIntegrationTest extends IntegrationTestBase {
 
     @Nested
     class PutMatchTests {
+
+        @Test
+        void shouldReturn403_whenInstitutionMemberNotAdminTriesToUpdateMatch() {
+            var scenario = factory.newScenario()
+                .createUser("admin")
+                .createUser("member")
+                .createInstitution("Test Institution")
+                .addMember("admin", InstitutionRole.ADMIN)
+                .addMember("member", InstitutionRole.MEMBER)
+                .createTeam("Test Team")
+                .build();
+            String adminToken = tokenHelper.issueAccessToken("admin");
+            String memberToken = tokenHelper.issueAccessToken("member");
+            long institutionId = scenario.institution().getId();
+            long teamId = scenario.teams().getFirst().getId();
+            var createRequest = new CreateMatchRequest("Test Opponent", FUTURE_DATETIME, "Test Location");
+            var createResponse = matchClient.postMatch(adminToken, institutionId, teamId, createRequest);
+            long matchId = createResponse.getBody().getId();
+            var updateRequest = new UpdateMatchRequest("Updated Opponent", FUTURE_DATETIME, "Updated Location");
+            var response = matchClient.putMatch(memberToken, institutionId, teamId, matchId, updateRequest);
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        }
+
+        @Test
+        void shouldReturn404_whenUserIsNotInstitutionMember() {
+            var scenario = factory.newScenario()
+                .createUser("outsider")
+                .createUser("admin")
+                .createInstitution("Test Institution")
+                .addMember("admin", InstitutionRole.ADMIN)
+                .createTeam("Test Team")
+                .build();
+            String adminToken = tokenHelper.issueAccessToken("admin");
+            String outsiderToken = tokenHelper.issueAccessToken("outsider");
+            long institutionId = scenario.institution().getId();
+            long teamId = scenario.teams().getFirst().getId();
+            var createRequest = new CreateMatchRequest("Test Opponent", FUTURE_DATETIME, "Test Location");
+            var createResponse = matchClient.postMatch(adminToken, institutionId, teamId, createRequest);
+            long matchId = createResponse.getBody().getId();
+            var updateRequest = new UpdateMatchRequest("Updated Opponent", FUTURE_DATETIME, "Updated Location");
+            var response = matchClient.putMatch(outsiderToken, institutionId, teamId, matchId, updateRequest);
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        }
+
+        @Nested
+        class Validation {
+            @Test
+            void shouldReturn400_whenOpponentIsBlank() {
+                var scenario = factory.newScenario()
+                    .createUser("admin")
+                    .createInstitution("Test Institution")
+                    .addMember("admin", InstitutionRole.ADMIN)
+                    .createTeam("Test Team")
+                    .build();
+                String token = tokenHelper.issueAccessToken("admin");
+                long institutionId = scenario.institution().getId();
+                long teamId = scenario.teams().getFirst().getId();
+                var createRequest = new CreateMatchRequest("Test Opponent", FUTURE_DATETIME, "Test Location");
+                var createResponse = matchClient.postMatch(token, institutionId, teamId, createRequest);
+                long matchId = createResponse.getBody().getId();
+                String jsonRequest = """
+                    {
+                        \"opponent\": \" \",
+                        \"datetime\": \"%s\",
+                        \"location\": \"Test Location\"
+                    }
+                    """.formatted(FUTURE_DATETIME.toString());
+                var response = matchClient.putMatchRaw(token, institutionId, teamId, matchId, jsonRequest);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            }
+            @Test
+            void shouldReturn400_whenOpponentIsNull() {
+                var scenario = factory.newScenario()
+                    .createUser("admin")
+                    .createInstitution("Test Institution")
+                    .addMember("admin", InstitutionRole.ADMIN)
+                    .createTeam("Test Team")
+                    .build();
+                String token = tokenHelper.issueAccessToken("admin");
+                long institutionId = scenario.institution().getId();
+                long teamId = scenario.teams().getFirst().getId();
+                var createRequest = new CreateMatchRequest("Test Opponent", FUTURE_DATETIME, "Test Location");
+                var createResponse = matchClient.postMatch(token, institutionId, teamId, createRequest);
+                long matchId = createResponse.getBody().getId();
+                String jsonRequest = "{\"opponent\":null,\"datetime\":\"%s\",\"location\":\"Test Location\"}".formatted(FUTURE_DATETIME.toString());
+                var response = matchClient.putMatchRaw(token, institutionId, teamId, matchId, jsonRequest);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            }
+            @Test
+            void shouldReturn400_whenDatetimeIsNull() {
+                var scenario = factory.newScenario()
+                    .createUser("admin")
+                    .createInstitution("Test Institution")
+                    .addMember("admin", InstitutionRole.ADMIN)
+                    .createTeam("Test Team")
+                    .build();
+                String token = tokenHelper.issueAccessToken("admin");
+                long institutionId = scenario.institution().getId();
+                long teamId = scenario.teams().getFirst().getId();
+                var createRequest = new CreateMatchRequest("Test Opponent", FUTURE_DATETIME, "Test Location");
+                var createResponse = matchClient.postMatch(token, institutionId, teamId, createRequest);
+                long matchId = createResponse.getBody().getId();
+                String jsonRequest = "{\"opponent\":\"Test Opponent\",\"datetime\":null,\"location\":\"Test Location\"}";
+                var response = matchClient.putMatchRaw(token, institutionId, teamId, matchId, jsonRequest);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            }
+            @Test
+            void shouldReturn400_whenLocationIsBlank() {
+                var scenario = factory.newScenario()
+                    .createUser("admin")
+                    .createInstitution("Test Institution")
+                    .addMember("admin", InstitutionRole.ADMIN)
+                    .createTeam("Test Team")
+                    .build();
+                String token = tokenHelper.issueAccessToken("admin");
+                long institutionId = scenario.institution().getId();
+                long teamId = scenario.teams().getFirst().getId();
+                var createRequest = new CreateMatchRequest("Test Opponent", FUTURE_DATETIME, "Test Location");
+                var createResponse = matchClient.postMatch(token, institutionId, teamId, createRequest);
+                long matchId = createResponse.getBody().getId();
+                String jsonRequest = """
+                    {
+                        \"opponent\": \"Test Opponent\",
+                        \"datetime\": \"%s\",
+                        \"location\": \" \"
+                    }
+                    """.formatted(FUTURE_DATETIME.toString());
+                var response = matchClient.putMatchRaw(token, institutionId, teamId, matchId, jsonRequest);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            }
+            @Test
+            void shouldReturn400_whenLocationIsNull() {
+                var scenario = factory.newScenario()
+                    .createUser("admin")
+                    .createInstitution("Test Institution")
+                    .addMember("admin", InstitutionRole.ADMIN)
+                    .createTeam("Test Team")
+                    .build();
+                String token = tokenHelper.issueAccessToken("admin");
+                long institutionId = scenario.institution().getId();
+                long teamId = scenario.teams().getFirst().getId();
+                var createRequest = new CreateMatchRequest("Test Opponent", FUTURE_DATETIME, "Test Location");
+                var createResponse = matchClient.postMatch(token, institutionId, teamId, createRequest);
+                long matchId = createResponse.getBody().getId();
+                String jsonRequest = "{\"opponent\":\"Test Opponent\",\"datetime\":\"%s\",\"location\":null}".formatted(FUTURE_DATETIME.toString());
+                var response = matchClient.putMatchRaw(token, institutionId, teamId, matchId, jsonRequest);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            }
+            @Test
+            void shouldReturn400_whenDatetimeIsInvalidFormat() {
+                var scenario = factory.newScenario()
+                    .createUser("admin")
+                    .createInstitution("Test Institution")
+                    .addMember("admin", InstitutionRole.ADMIN)
+                    .createTeam("Test Team")
+                    .build();
+                String token = tokenHelper.issueAccessToken("admin");
+                long institutionId = scenario.institution().getId();
+                long teamId = scenario.teams().getFirst().getId();
+                var createRequest = new CreateMatchRequest("Test Opponent", FUTURE_DATETIME, "Test Location");
+                var createResponse = matchClient.postMatch(token, institutionId, teamId, createRequest);
+                long matchId = createResponse.getBody().getId();
+                String jsonRequest = "{\"opponent\":\"Test Opponent\",\"datetime\":\"not-a-date\",\"location\":\"Test Location\"}";
+                var response = matchClient.putMatchRaw(token, institutionId, teamId, matchId, jsonRequest);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            }
+        }
+
 
         @Test
         void shouldReturn200_andUpdateMatch_whenAdminUpdatesValidMatch() {
@@ -329,6 +710,48 @@ class MatchIntegrationTest extends IntegrationTestBase {
 
     @Nested
     class DeleteMatchTests {
+
+        @Test
+        void shouldReturn403_whenInstitutionMemberNotAdminTriesToDeleteMatch() {
+            var scenario = factory.newScenario()
+                .createUser("admin")
+                .createUser("member")
+                .createInstitution("Test Institution")
+                .addMember("admin", InstitutionRole.ADMIN)
+                .addMember("member", InstitutionRole.MEMBER)
+                .createTeam("Test Team")
+                .build();
+            String adminToken = tokenHelper.issueAccessToken("admin");
+            String memberToken = tokenHelper.issueAccessToken("member");
+            long institutionId = scenario.institution().getId();
+            long teamId = scenario.teams().getFirst().getId();
+            var createRequest = new CreateMatchRequest("Test Opponent", FUTURE_DATETIME, "Test Location");
+            var createResponse = matchClient.postMatch(adminToken, institutionId, teamId, createRequest);
+            long matchId = createResponse.getBody().getId();
+            var response = matchClient.deleteMatch(memberToken, institutionId, teamId, matchId);
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        }
+
+        @Test
+        void shouldReturn404_whenUserIsNotInstitutionMember() {
+            var scenario = factory.newScenario()
+                .createUser("outsider")
+                .createUser("admin")
+                .createInstitution("Test Institution")
+                .addMember("admin", InstitutionRole.ADMIN)
+                .createTeam("Test Team")
+                .build();
+            String adminToken = tokenHelper.issueAccessToken("admin");
+            String outsiderToken = tokenHelper.issueAccessToken("outsider");
+            long institutionId = scenario.institution().getId();
+            long teamId = scenario.teams().getFirst().getId();
+            var createRequest = new CreateMatchRequest("Test Opponent", FUTURE_DATETIME, "Test Location");
+            var createResponse = matchClient.postMatch(adminToken, institutionId, teamId, createRequest);
+            long matchId = createResponse.getBody().getId();
+            var response = matchClient.deleteMatch(outsiderToken, institutionId, teamId, matchId);
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        }
+
 
         @Test
         void shouldReturn204_andDeleteMatch_whenAdminDeletesValidMatch() {
