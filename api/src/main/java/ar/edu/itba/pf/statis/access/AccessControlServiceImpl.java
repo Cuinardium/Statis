@@ -53,4 +53,9 @@ public class AccessControlServiceImpl implements AccessControlService {
     public boolean isInATeam(long userId) {
         return teamMemberRepository.existsByUserId(userId);
     }
+
+    @Override
+    public boolean isTeamMember(long userId, long teamId) {
+        return teamMemberRepository.existsByTeamIdAndUserId(teamId, userId);
+    }
 }

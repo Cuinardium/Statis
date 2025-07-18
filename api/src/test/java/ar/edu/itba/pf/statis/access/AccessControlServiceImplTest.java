@@ -92,4 +92,44 @@ public class AccessControlServiceImplTest {
 
         Assertions.assertTrue(result);
     }
+
+    @Test
+    public void isTeamMemberShouldReturnTrue() {
+        long testTeamId = 10L;
+        Mockito.when(teamMemberRepository.existsByTeamIdAndUserId(
+                testTeamId,
+                TEST_USER_ID
+        )).thenReturn(true);
+
+        boolean result = accessControlServiceImpl.isTeamMember(TEST_USER_ID, testTeamId);
+
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void isTeamMemberShouldReturnFalse() {
+        long testTeamId = 10L;
+        Mockito.when(teamMemberRepository.existsByTeamIdAndUserId(
+                testTeamId,
+                TEST_USER_ID
+        )).thenReturn(false);
+
+        boolean result = accessControlServiceImpl.isTeamMember(TEST_USER_ID, testTeamId);
+
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void isTeamMemberShouldReturnFalseForInvalidIds() {
+        long invalidTeamId = -1L;
+        long invalidUserId = -1L;
+        Mockito.when(teamMemberRepository.existsByTeamIdAndUserId(
+                invalidTeamId,
+                invalidUserId
+        )).thenReturn(false);
+
+        boolean result = accessControlServiceImpl.isTeamMember(invalidUserId, invalidTeamId);
+
+        Assertions.assertFalse(result);
+    }
 }

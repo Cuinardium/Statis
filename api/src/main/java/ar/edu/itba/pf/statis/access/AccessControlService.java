@@ -51,5 +51,13 @@ public interface AccessControlService {
      * @return true if both users are members of the same institution, false otherwise.
      */
     boolean sharesInstitution(long userId, long otherUserId);
+
+    /**
+     * Checks if the user is a member of the specified team.
+     * @param userId The ID of the user to check.
+     * @param teamId The ID of the team.
+     * @return true if the user is a member of the team, false otherwise.
+     */
+    boolean isTeamMember(long userId, long teamId);
 }
 
