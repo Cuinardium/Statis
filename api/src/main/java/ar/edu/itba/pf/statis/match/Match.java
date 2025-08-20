@@ -1,7 +1,9 @@
 package ar.edu.itba.pf.statis.match;
 
+import ar.edu.itba.pf.statis.match.assignment.Assignment;
 import ar.edu.itba.pf.statis.team.Team;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -9,6 +11,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 import lombok.Getter;
@@ -37,8 +40,13 @@ public class Match {
     @Column(nullable = false)
     private String location;
 
+    // TODO: Local / visitante
+
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     private Team team;
+
+    @OneToMany(mappedBy = "match", cascade = CascadeType.ALL, orphanRemoval = true)
+    private java.util.Set<Assignment> assignments = new java.util.HashSet<>();
 
     public Match(String opponent, LocalDateTime datetime, String location, Team team) {
         this.opponent = opponent;
