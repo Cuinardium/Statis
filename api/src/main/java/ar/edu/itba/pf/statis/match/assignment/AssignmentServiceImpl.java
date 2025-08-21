@@ -5,6 +5,7 @@ import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.match.Match;
 import ar.edu.itba.pf.statis.match.MatchRepository;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerAlreadyAssignedException;
+import ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotAssignedException;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotTeamMemberException;
 import ar.edu.itba.pf.statis.match.exception.MatchNotFoundException;
 import ar.edu.itba.pf.statis.match.exception.PastMatchModificationException;
@@ -45,15 +46,16 @@ public class AssignmentServiceImpl implements AssignmentService {
     @Override
     @Transactional
     public Assignment assignPlayerToMatch(long institutionId, long teamId, long matchId, long playerId, long requesterId) {
-        // Validate admin permissions
-        if (!accessControlService.isAdmin(requesterId, institutionId)) {
-            throw new NotInstitutionAdminException(institutionId, requesterId);
-        }
 
         // Validate team access
         Team team = teamService
                 .getTeamById(institutionId, teamId, requesterId)
                 .orElseThrow(() -> new TeamNotFoundException(teamId, institutionId));
+
+        // Validate admin permissions
+        if (!accessControlService.isAdmin(requesterId, institutionId)) {
+            throw new NotInstitutionAdminException(institutionId, requesterId);
+        }
 
         // Get and validate match
         Match match = matchRepository.findByIdAndTeamId(matchId, teamId)
@@ -86,15 +88,16 @@ public class AssignmentServiceImpl implements AssignmentService {
     @Override
     @Transactional
     public void removePlayerFromMatch(long institutionId, long teamId, long matchId, long playerId, long requesterId) {
-        // Validate admin permissions
-        if (!accessControlService.isAdmin(requesterId, institutionId)) {
-            throw new NotInstitutionAdminException(institutionId, requesterId);
-        }
 
         // Validate team access
         teamService
                 .getTeamById(institutionId, teamId, requesterId)
                 .orElseThrow(() -> new TeamNotFoundException(teamId, institutionId));
+
+        // Validate admin permissions
+        if (!accessControlService.isAdmin(requesterId, institutionId)) {
+            throw new NotInstitutionAdminException(institutionId, requesterId);
+        }
 
         // Get and validate match
         Match match = matchRepository.findByIdAndTeamId(matchId, teamId)
@@ -105,7 +108,7 @@ public class AssignmentServiceImpl implements AssignmentService {
 
         // Check if assignment exists
         if (!assignmentRepository.existsByMatchIdAndUserId(matchId, playerId)) {
-            throw new IllegalArgumentException("Player is not assigned to this match");
+            throw new PlayerNotAssignedException(playerId, matchId);
         }
 
         // Remove assignment
