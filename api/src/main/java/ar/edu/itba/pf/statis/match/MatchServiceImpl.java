@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Service
 public class MatchServiceImpl implements MatchService {
@@ -58,11 +59,10 @@ public class MatchServiceImpl implements MatchService {
     }
 
     @Override
-    public Match getMatchById(long institutionId, long teamId, long matchId, long requesterId) {
+    public Optional<Match> getMatchById(long institutionId, long teamId, long matchId, long requesterId) {
         validateMatchAccess(institutionId, teamId, requesterId);
 
-        return matchRepository.findByIdAndTeamId(matchId, teamId)
-                .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
+        return matchRepository.findByIdAndTeamId(matchId, teamId);
     }
 
     @Override

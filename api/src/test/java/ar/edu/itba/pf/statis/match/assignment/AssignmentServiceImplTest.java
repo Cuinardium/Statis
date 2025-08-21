@@ -1,20 +1,22 @@
 package ar.edu.itba.pf.statis.match.assignment;
 
 import ar.edu.itba.pf.statis.access.AccessControlService;
+import ar.edu.itba.pf.statis.institution.Institution;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.match.Match;
-import ar.edu.itba.pf.statis.match.MatchRepository;
+import ar.edu.itba.pf.statis.match.MatchService;
+import ar.edu.itba.pf.statis.match.assignment.dto.AssignPlayerRequest;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerAlreadyAssignedException;
+import ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotAssignedException;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotTeamMemberException;
 import ar.edu.itba.pf.statis.match.exception.MatchNotFoundException;
 import ar.edu.itba.pf.statis.match.exception.PastMatchModificationException;
 import ar.edu.itba.pf.statis.team.Team;
-import ar.edu.itba.pf.statis.team.membership.TeamMember;
-import ar.edu.itba.pf.statis.team.membership.TeamMemberId;
 import ar.edu.itba.pf.statis.team.TeamService;
 import ar.edu.itba.pf.statis.team.exception.TeamNotFoundException;
 import ar.edu.itba.pf.statis.user.User;
-import ar.edu.itba.pf.statis.user.UserRepository;
+import ar.edu.itba.pf.statis.user.UserService;
+import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,7 +25,6 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -39,11 +40,11 @@ public class AssignmentServiceImplTest {
     private static final Long TEST_ADMIN_ID = 4L;
     private static final Long TEST_MEMBER_ID = 5L;
     private static final Long TEST_NON_MEMBER_ID = 6L;
+    private static final Long TEST_PLAYER_ID = 7L;
+    private static final String TEST_OPPONENT = "Test Opponent";
+    private static final String TEST_LOCATION = "Test Location";
     private static final LocalDateTime FUTURE_DATETIME = LocalDateTime.now().plusDays(1);
     private static final LocalDateTime PAST_DATETIME = LocalDateTime.now().minusDays(1);
-
-    @Mock
-    private MatchRepository matchRepository;
 
     @Mock
     private AssignmentRepository assignmentRepository;
@@ -55,198 +56,308 @@ public class AssignmentServiceImplTest {
     private AccessControlService accessControlService;
 
     @Mock
-    private UserRepository userRepository;
+    private UserService userService;
+
+    @Mock
+    private MatchService matchService;
 
     @InjectMocks
     private AssignmentServiceImpl assignmentService;
 
     private Team createTestTeam() {
-        ar.edu.itba.pf.statis.institution.Institution institution = new ar.edu.itba.pf.statis.institution.Institution();
+        Institution institution = new Institution();
         institution.setId(TEST_INSTITUTION_ID);
         return new Team("Test Team", institution);
     }
 
     private Match createTestMatch(LocalDateTime datetime) {
         Team team = createTestTeam();
-        return new Match("Test Opponent", datetime, "Test Location", team);
+        Match match = new Match(TEST_OPPONENT, datetime, TEST_LOCATION, team);
+        match.setId(TEST_MATCH_ID);
+        return match;
+    }
+
+    private User createTestUser() {
+        User user = new User();
+        user.setId(TEST_PLAYER_ID);
+        return user;
     }
 
     // ========== ASSIGN PLAYER TO MATCH ==========
 
     @Test
-    public void assignPlayerToMatch_shouldThrowNotInstitutionAdminException_whenUserNotAdmin() {
-        Team team = createTestTeam();
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MEMBER_ID)).thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_MEMBER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+    public void assignPlayerToMatch_shouldThrowTeamNotFoundException_whenUserNotMember() {
+        AssignPlayerRequest request = new AssignPlayerRequest(TEST_PLAYER_ID);
 
-        assertThrows(NotInstitutionAdminException.class,
-            () -> assignmentService.assignPlayerToMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, 100L, TEST_MEMBER_ID));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_NON_MEMBER_ID))
+                .thenReturn(Optional.empty());
+
+        assertThrows(TeamNotFoundException.class,
+            () -> assignmentService.assignPlayerToMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, request, TEST_NON_MEMBER_ID));
+
+        Mockito.verify(assignmentRepository, Mockito.never()).save(Mockito.any());
     }
 
     @Test
-    public void assignPlayerToMatch_shouldThrowTeamNotFoundException_whenUserNotMember() {
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.empty());
+    public void assignPlayerToMatch_shouldThrowNotInstitutionAdminException_whenUserNotAdmin() {
+        Team team = createTestTeam();
+        AssignPlayerRequest request = new AssignPlayerRequest(TEST_PLAYER_ID);
 
-        assertThrows(TeamNotFoundException.class,
-            () -> assignmentService.assignPlayerToMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, 100L, TEST_ADMIN_ID));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MEMBER_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_MEMBER_ID, TEST_INSTITUTION_ID))
+                .thenReturn(false);
+
+        assertThrows(NotInstitutionAdminException.class,
+            () -> assignmentService.assignPlayerToMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, request, TEST_MEMBER_ID));
+
+        Mockito.verify(assignmentRepository, Mockito.never()).save(Mockito.any());
     }
 
     @Test
     public void assignPlayerToMatch_shouldThrowMatchNotFoundException_whenMatchNotFound() {
         Team team = createTestTeam();
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
-        Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.empty());
+        AssignPlayerRequest request = new AssignPlayerRequest(TEST_PLAYER_ID);
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID))
+                .thenReturn(true);
+        Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.empty());
 
         assertThrows(MatchNotFoundException.class,
-            () -> assignmentService.assignPlayerToMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, 100L, TEST_ADMIN_ID));
+            () -> assignmentService.assignPlayerToMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, request, TEST_ADMIN_ID));
+
+        Mockito.verify(assignmentRepository, Mockito.never()).save(Mockito.any());
     }
 
     @Test
     public void assignPlayerToMatch_shouldThrowPastMatchModificationException_whenMatchInPast() {
-        Match pastMatch = createTestMatch(PAST_DATETIME);
-        pastMatch.setId(TEST_MATCH_ID);
         Team team = createTestTeam();
+        Match pastMatch = createTestMatch(PAST_DATETIME);
+        AssignPlayerRequest request = new AssignPlayerRequest(TEST_PLAYER_ID);
 
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
-        Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(pastMatch));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID))
+                .thenReturn(true);
+        Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(pastMatch));
 
         assertThrows(PastMatchModificationException.class,
-            () -> assignmentService.assignPlayerToMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, 100L, TEST_ADMIN_ID));
+            () -> assignmentService.assignPlayerToMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, request, TEST_ADMIN_ID));
+
+        Mockito.verify(assignmentRepository, Mockito.never()).save(Mockito.any());
     }
 
     @Test
     public void assignPlayerToMatch_shouldThrowPlayerNotTeamMemberException_whenPlayerNotTeamMember() {
-        Match match = createTestMatch(FUTURE_DATETIME);
-        match.setId(TEST_MATCH_ID);
         Team team = createTestTeam();
-        User user = new User("sub", "Test User", "test@example.com", LocalDate.now());
-        user.setId(100L);
+        Match match = createTestMatch(FUTURE_DATETIME);
+        AssignPlayerRequest request = new AssignPlayerRequest(TEST_PLAYER_ID);
 
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
-        Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(match));
-        Mockito.when(userRepository.findById(100L)).thenReturn(Optional.of(user));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID))
+                .thenReturn(true);
+        Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(match));
+        Mockito.when(accessControlService.isTeamMember(TEST_PLAYER_ID, TEST_TEAM_ID))
+                .thenReturn(false);
 
         assertThrows(PlayerNotTeamMemberException.class,
-            () -> assignmentService.assignPlayerToMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, 100L, TEST_ADMIN_ID));
+            () -> assignmentService.assignPlayerToMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, request, TEST_ADMIN_ID));
+
+        Mockito.verify(assignmentRepository, Mockito.never()).save(Mockito.any());
     }
 
     @Test
     public void assignPlayerToMatch_shouldThrowPlayerAlreadyAssignedException_whenPlayerAlreadyAssigned() {
-        Match match = createTestMatch(FUTURE_DATETIME);
-        match.setId(TEST_MATCH_ID);
         Team team = createTestTeam();
-        User user = new User("sub", "Test User", "test@example.com", LocalDate.now());
-        user.setId(100L);
+        Match match = createTestMatch(FUTURE_DATETIME);
+        AssignPlayerRequest request = new AssignPlayerRequest(TEST_PLAYER_ID);
 
-        // Add user as team member
-        team.getMembers().add(createTeamMember(team, user));
-
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
-        Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(match));
-        Mockito.when(userRepository.findById(100L)).thenReturn(Optional.of(user));
-        Mockito.when(assignmentRepository.existsByMatchIdAndUserId(TEST_MATCH_ID, 100L)).thenReturn(true);
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID))
+                .thenReturn(true);
+        Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(match));
+        Mockito.when(accessControlService.isTeamMember(TEST_PLAYER_ID, TEST_TEAM_ID))
+                .thenReturn(true);
+        Mockito.when(assignmentRepository.existsByMatchIdAndUserId(TEST_MATCH_ID, TEST_PLAYER_ID))
+                .thenReturn(true);
 
         assertThrows(PlayerAlreadyAssignedException.class,
-            () -> assignmentService.assignPlayerToMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, 100L, TEST_ADMIN_ID));
+            () -> assignmentService.assignPlayerToMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, request, TEST_ADMIN_ID));
+
+        Mockito.verify(assignmentRepository, Mockito.never()).save(Mockito.any());
     }
 
     @Test
-    public void assignPlayerToMatch_shouldAssignPlayer_whenValidRequest() {
-        Match match = createTestMatch(FUTURE_DATETIME);
-        match.setId(TEST_MATCH_ID);
+    public void assignPlayerToMatch_shouldThrowUserNotFoundException_whenPlayerNotFound() {
         Team team = createTestTeam();
-        User user = new User("sub", "Test User", "test@example.com", LocalDate.now());
-        user.setId(100L);
+        Match match = createTestMatch(FUTURE_DATETIME);
+        AssignPlayerRequest request = new AssignPlayerRequest(TEST_PLAYER_ID);
 
-        // Add user as team member
-        team.getMembers().add(createTeamMember(team, user));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID))
+                .thenReturn(true);
+        Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(match));
+        Mockito.when(accessControlService.isTeamMember(TEST_PLAYER_ID, TEST_TEAM_ID))
+                .thenReturn(true);
+        Mockito.when(assignmentRepository.existsByMatchIdAndUserId(TEST_MATCH_ID, TEST_PLAYER_ID))
+                .thenReturn(false);
+        Mockito.when(userService.getUserById(TEST_PLAYER_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.empty());
 
-        Assignment expectedAssignment = new Assignment(match, user);
+        assertThrows(UserNotFoundException.class,
+            () -> assignmentService.assignPlayerToMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, request, TEST_ADMIN_ID));
 
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
-        Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(match));
-        Mockito.when(userRepository.findById(100L)).thenReturn(Optional.of(user));
-        Mockito.when(assignmentRepository.existsByMatchIdAndUserId(TEST_MATCH_ID, 100L)).thenReturn(false);
-        Mockito.when(assignmentRepository.save(Mockito.any(Assignment.class))).thenReturn(expectedAssignment);
+        Mockito.verify(assignmentRepository, Mockito.never()).save(Mockito.any());
+    }
 
-        Assignment result = assignmentService.assignPlayerToMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, 100L, TEST_ADMIN_ID);
+    @Test
+    public void assignPlayerToMatch_shouldCreateAssignment_whenValidRequest() {
+        Team team = createTestTeam();
+        Match match = createTestMatch(FUTURE_DATETIME);
+        User player = createTestUser();
+        AssignPlayerRequest request = new AssignPlayerRequest(TEST_PLAYER_ID);
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID))
+                .thenReturn(true);
+        Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(match));
+        Mockito.when(accessControlService.isTeamMember(TEST_PLAYER_ID, TEST_TEAM_ID))
+                .thenReturn(true);
+        Mockito.when(assignmentRepository.existsByMatchIdAndUserId(TEST_MATCH_ID, TEST_PLAYER_ID))
+                .thenReturn(false);
+        Mockito.when(userService.getUserById(TEST_PLAYER_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(player));
+        Mockito.when(assignmentRepository.save(Mockito.any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Assignment result = assignmentService.assignPlayerToMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, request, TEST_ADMIN_ID);
 
         assertNotNull(result);
         assertEquals(match, result.getMatch());
-        assertEquals(user, result.getUser());
+        assertEquals(player, result.getUser());
+        assertEquals(TEST_MATCH_ID, result.getId().getMatchId());
+        assertEquals(TEST_PLAYER_ID, result.getId().getUserId());
     }
 
     // ========== REMOVE PLAYER FROM MATCH ==========
 
     @Test
-    public void removePlayerFromMatch_shouldThrowNotInstitutionAdminException_whenUserNotAdmin() {
-        Team team = createTestTeam();
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MEMBER_ID)).thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_MEMBER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
+    public void removePlayerFromMatch_shouldThrowTeamNotFoundException_whenUserNotMember() {
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_NON_MEMBER_ID))
+                .thenReturn(Optional.empty());
 
-        assertThrows(NotInstitutionAdminException.class,
-            () -> assignmentService.removePlayerFromMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, 100L, TEST_MEMBER_ID));
+        assertThrows(TeamNotFoundException.class,
+            () -> assignmentService.removePlayerFromMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_PLAYER_ID, TEST_NON_MEMBER_ID));
+
+        Mockito.verify(assignmentRepository, Mockito.never()).deleteByMatchIdAndUserId(Mockito.anyLong(), Mockito.anyLong());
     }
 
     @Test
-    public void removePlayerFromMatch_shouldThrowTeamNotFoundException_whenUserNotMember() {
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.empty());
+    public void removePlayerFromMatch_shouldThrowNotInstitutionAdminException_whenUserNotAdmin() {
+        Team team = createTestTeam();
 
-        assertThrows(TeamNotFoundException.class,
-            () -> assignmentService.removePlayerFromMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, 100L, TEST_ADMIN_ID));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MEMBER_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_MEMBER_ID, TEST_INSTITUTION_ID))
+                .thenReturn(false);
+
+        assertThrows(NotInstitutionAdminException.class,
+            () -> assignmentService.removePlayerFromMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_PLAYER_ID, TEST_MEMBER_ID));
+
+        Mockito.verify(assignmentRepository, Mockito.never()).deleteByMatchIdAndUserId(Mockito.anyLong(), Mockito.anyLong());
     }
 
     @Test
     public void removePlayerFromMatch_shouldThrowMatchNotFoundException_whenMatchNotFound() {
         Team team = createTestTeam();
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
-        Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.empty());
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID))
+                .thenReturn(true);
+        Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.empty());
 
         assertThrows(MatchNotFoundException.class,
-            () -> assignmentService.removePlayerFromMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, 100L, TEST_ADMIN_ID));
+            () -> assignmentService.removePlayerFromMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_PLAYER_ID, TEST_ADMIN_ID));
+
+        Mockito.verify(assignmentRepository, Mockito.never()).deleteByMatchIdAndUserId(Mockito.anyLong(), Mockito.anyLong());
     }
 
     @Test
     public void removePlayerFromMatch_shouldThrowPastMatchModificationException_whenMatchInPast() {
-        Match pastMatch = createTestMatch(PAST_DATETIME);
-        pastMatch.setId(TEST_MATCH_ID);
         Team team = createTestTeam();
+        Match pastMatch = createTestMatch(PAST_DATETIME);
 
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
-        Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(pastMatch));
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID))
+                .thenReturn(true);
+        Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(pastMatch));
 
         assertThrows(PastMatchModificationException.class,
-            () -> assignmentService.removePlayerFromMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, 100L, TEST_ADMIN_ID));
+            () -> assignmentService.removePlayerFromMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_PLAYER_ID, TEST_ADMIN_ID));
+
+        Mockito.verify(assignmentRepository, Mockito.never()).deleteByMatchIdAndUserId(Mockito.anyLong(), Mockito.anyLong());
     }
 
     @Test
-    public void removePlayerFromMatch_shouldRemovePlayer_whenValidRequest() {
-        Match match = createTestMatch(FUTURE_DATETIME);
-        match.setId(TEST_MATCH_ID);
+    public void removePlayerFromMatch_shouldThrowPlayerNotAssignedException_whenPlayerNotAssigned() {
         Team team = createTestTeam();
+        Match match = createTestMatch(FUTURE_DATETIME);
 
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
-        Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(match));
-        Mockito.when(assignmentRepository.existsByMatchIdAndUserId(TEST_MATCH_ID, 100L)).thenReturn(true);
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID))
+                .thenReturn(true);
+        Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(match));
+        Mockito.when(assignmentRepository.existsByMatchIdAndUserId(TEST_MATCH_ID, TEST_PLAYER_ID))
+                .thenReturn(false);
 
-        assignmentService.removePlayerFromMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, 100L, TEST_ADMIN_ID);
+        assertThrows(PlayerNotAssignedException.class,
+            () -> assignmentService.removePlayerFromMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_PLAYER_ID, TEST_ADMIN_ID));
 
-        Mockito.verify(assignmentRepository).deleteByMatchIdAndUserId(TEST_MATCH_ID, 100L);
+        Mockito.verify(assignmentRepository, Mockito.never()).deleteByMatchIdAndUserId(Mockito.anyLong(), Mockito.anyLong());
+    }
+
+    @Test
+    public void removePlayerFromMatch_shouldRemoveAssignment_whenValidRequest() {
+        Team team = createTestTeam();
+        Match match = createTestMatch(FUTURE_DATETIME);
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID))
+                .thenReturn(true);
+        Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(match));
+        Mockito.when(assignmentRepository.existsByMatchIdAndUserId(TEST_MATCH_ID, TEST_PLAYER_ID))
+                .thenReturn(true);
+
+        assignmentService.removePlayerFromMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_PLAYER_ID, TEST_ADMIN_ID);
+
+        Mockito.verify(assignmentRepository).deleteByMatchIdAndUserId(TEST_MATCH_ID, TEST_PLAYER_ID);
     }
 
     // ========== GET MATCH PLAYERS ==========
 
     @Test
     public void getMatchPlayers_shouldThrowTeamNotFoundException_whenUserNotMember() {
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_NON_MEMBER_ID)).thenReturn(Optional.empty());
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_NON_MEMBER_ID))
+                .thenReturn(Optional.empty());
 
         assertThrows(TeamNotFoundException.class,
             () -> assignmentService.getMatchPlayers(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_NON_MEMBER_ID));
@@ -255,42 +366,62 @@ public class AssignmentServiceImplTest {
     @Test
     public void getMatchPlayers_shouldThrowMatchNotFoundException_whenMatchNotFound() {
         Team team = createTestTeam();
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
-        Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.empty());
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.empty());
 
         assertThrows(MatchNotFoundException.class,
             () -> assignmentService.getMatchPlayers(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID));
     }
 
     @Test
-    public void getMatchPlayers_shouldReturnPlayers_whenValidRequest() {
-        Match match = createTestMatch(FUTURE_DATETIME);
-        match.setId(TEST_MATCH_ID);
+    public void getMatchPlayers_shouldReturnAssignments_whenValidRequest() {
         Team team = createTestTeam();
-        User user = new User("sub", "Test User", "test@example.com", LocalDate.now());
-        user.setId(100L);
+        Match match = createTestMatch(FUTURE_DATETIME);
+        User player = createTestUser();
 
-        Assignment assignment = new Assignment(match, user);
+        AssignmentId assignmentId = new AssignmentId();
+        assignmentId.setMatchId(TEST_MATCH_ID);
+        assignmentId.setUserId(TEST_PLAYER_ID);
+
+        Assignment assignment = new Assignment();
+        assignment.setId(assignmentId);
+        assignment.setMatch(match);
+        assignment.setUser(player);
+
         List<Assignment> expectedAssignments = List.of(assignment);
 
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
-        Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(match));
-        Mockito.when(assignmentRepository.findByMatchId(TEST_MATCH_ID)).thenReturn(expectedAssignments);
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(match));
+        Mockito.when(assignmentRepository.findByMatchId(TEST_MATCH_ID))
+                .thenReturn(expectedAssignments);
 
         List<Assignment> result = assignmentService.getMatchPlayers(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID);
 
         assertEquals(expectedAssignments, result);
     }
 
-    // Helper method to create TeamMember
-    private TeamMember createTeamMember(Team team, User user) {
-        TeamMember teamMember = new TeamMember();
-        TeamMemberId teamMemberId = new TeamMemberId();
-        teamMemberId.setTeamId(team.getId());
-        teamMemberId.setUserId(user.getId());
-        teamMember.setId(teamMemberId);
-        teamMember.setTeam(team);
-        teamMember.setUser(user);
-        return teamMember;
+    @Test
+    public void getMatchPlayers_shouldReturnEmptyList_whenNoAssignments() {
+        Team team = createTestTeam();
+        Match match = createTestMatch(FUTURE_DATETIME);
+
+        List<Assignment> expectedAssignments = List.of();
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(match));
+        Mockito.when(assignmentRepository.findByMatchId(TEST_MATCH_ID))
+                .thenReturn(expectedAssignments);
+
+        List<Assignment> result = assignmentService.getMatchPlayers(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID);
+
+        assertEquals(expectedAssignments, result);
+        assertTrue(result.isEmpty());
     }
 }

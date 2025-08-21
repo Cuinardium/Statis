@@ -31,11 +31,4 @@ public class Assignment {
     @MapsId("userId")
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     private User user;
-
-    public Assignment(Match match, User user) {
-        this.match = match;
-        this.user = user;
-        this.id.setMatchId(match.getId());
-        this.id.setUserId(user.getId());
-    }
 }

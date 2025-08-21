@@ -6,6 +6,10 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -13,15 +17,22 @@ public class AssignmentDto {
 
     private Long matchId;
     private Long userId;
-    private String userName;
-    private String userEmail;
+
+    private URI url;
 
     public static AssignmentDto fromEntity(Assignment assignment) {
-        AssignmentDto dto = new AssignmentDto();
-        dto.setMatchId(assignment.getMatch().getId());
-        dto.setUserId(assignment.getUser().getId());
-        dto.setUserName(assignment.getUser().getName());
-        dto.setUserEmail(assignment.getUser().getEmail());
-        return dto;
+
+        URI url = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path(
+                        "/institutions/{institutionId}/teams/{teamId}/matches/{matchId}/players/{playerId}")
+                .buildAndExpand(
+                        assignment.getMatch().getTeam().getInstitution().getId(),
+                        assignment.getMatch().getTeam().getId(),
+                        assignment.getMatch().getId(),
+                        assignment.getId().getUserId())
+                .toUri();
+
+        return new AssignmentDto(
+                assignment.getId().getMatchId(), assignment.getId().getUserId(), url);
     }
 }

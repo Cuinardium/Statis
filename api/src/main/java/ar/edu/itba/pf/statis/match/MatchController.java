@@ -5,6 +5,7 @@ import ar.edu.itba.pf.statis.match.dto.CreateMatchRequest;
 import ar.edu.itba.pf.statis.match.dto.MatchDto;
 import ar.edu.itba.pf.statis.match.dto.UpdateMatchRequest;
 import ar.edu.itba.pf.statis.match.dto.MatchQuery;
+import ar.edu.itba.pf.statis.match.exception.MatchNotFoundException;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -26,6 +27,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Optional;
 
 @RestController
 @SecurityRequirement(name = "accessTokenAuth")
@@ -113,7 +116,8 @@ public class MatchController {
             @PathVariable Long teamId,
             @PathVariable Long matchId,
             @CurrentUserId Long currentUserId) {
-        Match match = matchService.getMatchById(institutionId, teamId, matchId, currentUserId);
+        Match match = matchService.getMatchById(institutionId, teamId, matchId, currentUserId)
+                .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
         MatchDto matchDto = MatchDto.fromEntity(match);
         return ResponseEntity.ok(matchDto);
     }

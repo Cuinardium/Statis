@@ -3,7 +3,6 @@ package ar.edu.itba.pf.statis.match.assignment;
 import ar.edu.itba.pf.statis.common.config.resolvers.CurrentUserId;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignPlayerRequest;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentDto;
-import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentResponseDto;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -42,24 +41,28 @@ public class AssignmentController {
             description = "Assigns a player to a match. Only institution admins can assign players. Cannot assign to matches in the past.")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Player assigned successfully"),
-        @ApiResponse(responseCode = "400", description = "Bad Request - Match is in the past, player not team member, or player already assigned"),
+        @ApiResponse(responseCode = "400", description = "Bad Request - Match is in the past, player not team member"),
         @ApiResponse(
                 responseCode = "403",
                 description = "Forbidden - User is not an admin of the institution"),
         @ApiResponse(
                 responseCode = "404",
-                description = "Not Found - Institution/Team/Match/Player does not exist or user is not institution member")
+                description = "Not Found - Institution/Team/Match/Player does not exist or user is not institution member"),
+        @ApiResponse(
+                responseCode = "409",
+                description = "Conflict - Player already assigned"
+        )
     })
     @PostMapping
-    public ResponseEntity<AssignmentResponseDto> assignPlayerToMatch(
+    public ResponseEntity<AssignmentDto> assignPlayerToMatch(
             @PathVariable Long institutionId,
             @PathVariable Long teamId,
             @PathVariable Long matchId,
             @CurrentUserId Long currentUserId,
             @Valid @RequestBody AssignPlayerRequest request) {
-        Assignment assignment = assignmentService.assignPlayerToMatch(institutionId, teamId, matchId, request.getPlayerId(), currentUserId);
-        AssignmentResponseDto dto = AssignmentResponseDto.fromEntity(assignment, "Player assigned successfully");
-        return ResponseEntity.status(201).body(dto);
+        Assignment assignment = assignmentService.assignPlayerToMatch(institutionId, teamId, matchId, request, currentUserId);
+        AssignmentDto dto = AssignmentDto.fromEntity(assignment);
+        return ResponseEntity.created(dto.getUrl()).body(dto);
     }
 
     /** GET */

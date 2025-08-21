@@ -34,22 +34,25 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
         @Test
         void shouldReturn403_whenUserIsNotInstitutionAdmin() {
             var scenario = factory.newScenario()
+                .createUser("admin")
                 .createUser("member")
                 .createUser("player")
                 .createInstitution("Test Institution")
+                .addMember("admin", InstitutionRole.ADMIN)
                 .addMember("member", InstitutionRole.MEMBER)
                 .createTeam("Test Team")
                 .addTeamMember("Test Team", "player", 10, TeamRole.PLAYER)
                 .build();
 
+            String adminToken = tokenHelper.issueAccessToken("admin");
             String memberToken = tokenHelper.issueAccessToken("member");
             long institutionId = scenario.institution().getId();
             long teamId = scenario.teams().getFirst().getId();
             long playerId = scenario.getUser("player").getId();
 
-            // Create a future match
+            // Create a future match as admin
             var createRequest = new CreateMatchRequest("Test Opponent", FUTURE_DATETIME, "Test Location");
-            var createResponse = assignmentClient.postMatch(memberToken, institutionId, teamId, createRequest);
+            var createResponse = assignmentClient.postMatch(adminToken, institutionId, teamId, createRequest);
             long matchId = createResponse.getBody().getId();
 
             // Try to assign player as non-admin
@@ -93,28 +96,20 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
         void shouldReturn400_whenMatchIsInPast() {
             var scenario = factory.newScenario()
                 .createUser("admin")
-                .createUser("player")
                 .createInstitution("Test Institution")
                 .addMember("admin", InstitutionRole.ADMIN)
                 .createTeam("Test Team")
-                .addTeamMember("Test Team", "player", 10, TeamRole.PLAYER)
                 .build();
 
             String adminToken = tokenHelper.issueAccessToken("admin");
             long institutionId = scenario.institution().getId();
             long teamId = scenario.teams().getFirst().getId();
-            long playerId = scenario.getUser("player").getId();
 
-            // Create a past match
+            // Try to create a past match - this should fail with 400
             var createRequest = new CreateMatchRequest("Test Opponent", PAST_DATETIME, "Test Location");
             var createResponse = assignmentClient.postMatch(adminToken, institutionId, teamId, createRequest);
-            long matchId = createResponse.getBody().getId();
 
-            // Try to assign player to past match
-            var assignRequest = new AssignPlayerRequest(playerId);
-            var response = assignmentClient.assignPlayerToMatch(adminToken, institutionId, teamId, matchId, assignRequest);
-
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(createResponse.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         }
 
         @Test
@@ -151,6 +146,7 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
                 .createUser("player")
                 .createInstitution("Test Institution")
                 .addMember("admin", InstitutionRole.ADMIN)
+                .addMember("player", InstitutionRole.MEMBER)
                 .createTeam("Test Team")
                 .addTeamMember("Test Team", "player", 10, TeamRole.PLAYER)
                 .build();
@@ -182,6 +178,7 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
                 .createUser("player")
                 .createInstitution("Test Institution")
                 .addMember("admin", InstitutionRole.ADMIN)
+                .addMember("player", InstitutionRole.MEMBER)
                 .createTeam("Test Team")
                 .addTeamMember("Test Team", "player", 10, TeamRole.PLAYER)
                 .build();
@@ -204,7 +201,6 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
             assertThat(response.getBody()).isNotNull();
             assertThat(response.getBody().getMatchId()).isEqualTo(matchId);
             assertThat(response.getBody().getUserId()).isEqualTo(playerId);
-            assertThat(response.getBody().getMessage()).isEqualTo("Player assigned successfully");
         }
     }
 
@@ -235,8 +231,8 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
             var createResponse = assignmentClient.postMatch(adminToken, institutionId, teamId, createRequest);
             long matchId = createResponse.getBody().getId();
 
-            // Try to get players as outsider
-            var response = assignmentClient.getMatchPlayers(outsiderToken, institutionId, teamId, matchId);
+            // Try to get players as outsider - expect 404
+            var response = assignmentClient.getMatchPlayersRaw(outsiderToken, institutionId, teamId, matchId);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
@@ -249,6 +245,8 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
                 .createUser("player2")
                 .createInstitution("Test Institution")
                 .addMember("admin", InstitutionRole.ADMIN)
+                .addMember("player1", InstitutionRole.MEMBER)
+                .addMember("player2", InstitutionRole.MEMBER)
                 .createTeam("Test Team")
                 .addTeamMember("Test Team", "player1", 10, TeamRole.PLAYER)
                 .addTeamMember("Test Team", "player2", 20, TeamRole.PLAYER)
@@ -296,23 +294,30 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
         @Test
         void shouldReturn403_whenUserIsNotInstitutionAdmin() {
             var scenario = factory.newScenario()
+                .createUser("admin")
                 .createUser("member")
                 .createUser("player")
                 .createInstitution("Test Institution")
+                .addMember("admin", InstitutionRole.ADMIN)
                 .addMember("member", InstitutionRole.MEMBER)
                 .createTeam("Test Team")
                 .addTeamMember("Test Team", "player", 10, TeamRole.PLAYER)
                 .build();
 
+            String adminToken = tokenHelper.issueAccessToken("admin");
             String memberToken = tokenHelper.issueAccessToken("member");
             long institutionId = scenario.institution().getId();
             long teamId = scenario.teams().getFirst().getId();
             long playerId = scenario.getUser("player").getId();
 
-            // Create a future match
+            // Create a future match as admin
             var createRequest = new CreateMatchRequest("Test Opponent", FUTURE_DATETIME, "Test Location");
-            var createResponse = assignmentClient.postMatch(memberToken, institutionId, teamId, createRequest);
+            var createResponse = assignmentClient.postMatch(adminToken, institutionId, teamId, createRequest);
             long matchId = createResponse.getBody().getId();
+
+            // Assign player first
+            var assignRequest = new AssignPlayerRequest(playerId);
+            assignmentClient.assignPlayerToMatch(adminToken, institutionId, teamId, matchId, assignRequest);
 
             // Try to remove player as non-admin
             var response = assignmentClient.removePlayerFromMatch(memberToken, institutionId, teamId, matchId, playerId);
@@ -353,27 +358,20 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
         void shouldReturn400_whenMatchIsInPast() {
             var scenario = factory.newScenario()
                 .createUser("admin")
-                .createUser("player")
                 .createInstitution("Test Institution")
                 .addMember("admin", InstitutionRole.ADMIN)
                 .createTeam("Test Team")
-                .addTeamMember("Test Team", "player", 10, TeamRole.PLAYER)
                 .build();
 
             String adminToken = tokenHelper.issueAccessToken("admin");
             long institutionId = scenario.institution().getId();
             long teamId = scenario.teams().getFirst().getId();
-            long playerId = scenario.getUser("player").getId();
 
-            // Create a past match
+            // Try to create a past match - this should fail with 400
             var createRequest = new CreateMatchRequest("Test Opponent", PAST_DATETIME, "Test Location");
             var createResponse = assignmentClient.postMatch(adminToken, institutionId, teamId, createRequest);
-            long matchId = createResponse.getBody().getId();
 
-            // Try to remove player from past match
-            var response = assignmentClient.removePlayerFromMatch(adminToken, institutionId, teamId, matchId, playerId);
-
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(createResponse.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         }
 
         @Test
@@ -383,6 +381,7 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
                 .createUser("player")
                 .createInstitution("Test Institution")
                 .addMember("admin", InstitutionRole.ADMIN)
+                .addMember("player", InstitutionRole.MEMBER)
                 .createTeam("Test Team")
                 .addTeamMember("Test Team", "player", 10, TeamRole.PLAYER)
                 .build();

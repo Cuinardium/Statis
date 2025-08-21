@@ -45,6 +45,15 @@ public class AssignmentTestClient {
                 url, HttpMethod.GET, entity, new ParameterizedTypeReference<>() {});
     }
 
+    public ResponseEntity<String> getMatchPlayersRaw(
+            String token, long institutionId, long teamId, long matchId) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        HttpEntity<Void> entity = new HttpEntity<>(headers);
+        String url = "/institutions/" + institutionId + "/teams/" + teamId + "/matches/" + matchId + "/players";
+        return restTemplate.exchange(url, HttpMethod.GET, entity, String.class);
+    }
+
     public ResponseEntity<Void> removePlayerFromMatch(
             String token, long institutionId, long teamId, long matchId, long playerId) {
         HttpHeaders headers = new HttpHeaders();

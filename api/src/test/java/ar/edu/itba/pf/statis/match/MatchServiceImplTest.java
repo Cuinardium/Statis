@@ -140,13 +140,14 @@ public class MatchServiceImplTest {
     }
 
     @Test
-    public void getMatchById_shouldThrowMatchNotFoundException_whenMatchNotFound() {
+    public void getMatchById_shouldReturnEmptyOptional_whenMatchNotFound() {
         Team team = createTestTeam();
         Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
         Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.empty());
 
-        assertThrows(MatchNotFoundException.class, 
-            () -> matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID));
+        Optional<Match> result = matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID);
+
+        assertTrue(result.isEmpty());
     }
 
     @Test
@@ -156,9 +157,10 @@ public class MatchServiceImplTest {
         Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
         Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(match));
 
-        Match result = matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID);
+        Optional<Match> result = matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID);
 
-        assertEquals(match, result);
+        assertTrue(result.isPresent());
+        assertEquals(match, result.get());
     }
 
     @Test
@@ -168,9 +170,10 @@ public class MatchServiceImplTest {
         Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MEMBER_ID)).thenReturn(Optional.of(team));
         Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(match));
 
-        Match result = matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_MEMBER_ID);
+        Optional<Match> result = matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_MEMBER_ID);
 
-        assertEquals(match, result);
+        assertTrue(result.isPresent());
+        assertEquals(match, result.get());
     }
 
     // ========== FIND MATCHES ==========

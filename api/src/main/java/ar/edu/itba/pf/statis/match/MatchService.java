@@ -7,6 +7,8 @@ import ar.edu.itba.pf.statis.match.dto.UpdateMatchRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 
+import java.util.Optional;
+
 public interface MatchService {
 
     /**
@@ -35,13 +37,11 @@ public interface MatchService {
      * @param teamId The ID of the team.
      * @param matchId The ID of the match.
      * @param requesterId The ID of the user requesting the match.
-     * @return The match.
+     * @return The match wrapped in an Optional, empty if not found.
      * @throws ar.edu.itba.pf.statis.team.exception.TeamNotFoundException if the team does not exist
      *     or is not accessible.
-     * @throws ar.edu.itba.pf.statis.match.exception.MatchNotFoundException if the match does not
-     *     exist.
      */
-    Match getMatchById(long institutionId, long teamId, long matchId, long requesterId);
+    Optional<Match> getMatchById(long institutionId, long teamId, long matchId, long requesterId);
 
     /**
      * Finds matches for a team with optional query filtering.
