@@ -1,8 +1,10 @@
 package ar.edu.itba.pf.statis.match.assignment;
 
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignPlayerRequest;
+import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentQuery;
 
-import java.util.List;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 
 public interface AssignmentService {
 
@@ -52,17 +54,19 @@ public interface AssignmentService {
     void removePlayerFromMatch(long institutionId, long teamId, long matchId, long playerId, long requesterId);
 
     /**
-     * Gets all players assigned to a match.
+     * Gets players assigned to a match with optional filtering and pagination.
      *
      * @param institutionId The ID of the institution.
      * @param teamId The ID of the team.
      * @param matchId The ID of the match.
+     * @param query The filter criteria (optional userId filter).
+     * @param pageable The pagination information.
      * @param requesterId The ID of the user making the request.
-     * @return List of Assignment entities.
+     * @return A slice of Assignment entities.
      * @throws ar.edu.itba.pf.statis.team.exception.TeamNotFoundException if the team does not exist
      *     or is not accessible.
      * @throws ar.edu.itba.pf.statis.match.exception.MatchNotFoundException if the match does not
      *     exist.
      */
-    List<Assignment> getMatchPlayers(long institutionId, long teamId, long matchId, long requesterId);
+    Slice<Assignment> getMatchPlayers(long institutionId, long teamId, long matchId, AssignmentQuery query, Pageable pageable, long requesterId);
 }

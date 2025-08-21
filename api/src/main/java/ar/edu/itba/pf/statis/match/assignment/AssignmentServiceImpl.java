@@ -1,14 +1,15 @@
 package ar.edu.itba.pf.statis.match.assignment;
 
 import ar.edu.itba.pf.statis.access.AccessControlService;
-import ar.edu.itba.pf.statis.match.assignment.dto.AssignPlayerRequest;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.match.Match;
 import ar.edu.itba.pf.statis.match.MatchService;
-import ar.edu.itba.pf.statis.match.exception.MatchNotFoundException;
+import ar.edu.itba.pf.statis.match.assignment.dto.AssignPlayerRequest;
+import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentQuery;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerAlreadyAssignedException;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotAssignedException;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotTeamMemberException;
+import ar.edu.itba.pf.statis.match.exception.MatchNotFoundException;
 import ar.edu.itba.pf.statis.match.exception.PastMatchModificationException;
 import ar.edu.itba.pf.statis.team.TeamService;
 import ar.edu.itba.pf.statis.team.exception.TeamNotFoundException;
@@ -16,12 +17,13 @@ import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
 import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
 
 @Service
 public class AssignmentServiceImpl implements AssignmentService {
@@ -49,7 +51,11 @@ public class AssignmentServiceImpl implements AssignmentService {
     @Override
     @Transactional
     public Assignment assignPlayerToMatch(
-            long institutionId, long teamId, long matchId, AssignPlayerRequest request, long requesterId) {
+            long institutionId,
+            long teamId,
+            long matchId,
+            AssignPlayerRequest request,
+            long requesterId) {
 
         long playerId = request.getPlayerId();
 
@@ -64,7 +70,8 @@ public class AssignmentServiceImpl implements AssignmentService {
         }
 
         // Get and validate match
-        Match match = matchService.getMatchById(institutionId, teamId, matchId, requesterId)
+        Match match = matchService
+                .getMatchById(institutionId, teamId, matchId, requesterId)
                 .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
 
         validateNotPastMatch(match);
@@ -114,7 +121,8 @@ public class AssignmentServiceImpl implements AssignmentService {
         }
 
         // Get and validate match
-        Match match = matchService.getMatchById(institutionId, teamId, matchId, requesterId)
+        Match match = matchService
+                .getMatchById(institutionId, teamId, matchId, requesterId)
                 .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
 
         // Validate match is not in the past
@@ -130,19 +138,34 @@ public class AssignmentServiceImpl implements AssignmentService {
     }
 
     @Override
-    public List<Assignment> getMatchPlayers(
-            long institutionId, long teamId, long matchId, long requesterId) {
+    public Slice<Assignment> getMatchPlayers(
+            long institutionId,
+            long teamId,
+            long matchId,
+            AssignmentQuery query,
+            Pageable pageable,
+            long requesterId) {
         // Validate team access
         teamService
                 .getTeamById(institutionId, teamId, requesterId)
                 .orElseThrow(() -> new TeamNotFoundException(teamId, institutionId));
 
         // Get and validate match
-        matchService.getMatchById(institutionId, teamId, matchId, requesterId)
+        matchService
+                .getMatchById(institutionId, teamId, matchId, requesterId)
                 .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
 
-        // Return active assignments
-        return assignmentRepository.findByMatchId(matchId);
+        // Filtering
+        Specification<Assignment> spec = Specification.where(AssignmentSpecifications.hasTeamId(teamId))
+                .and(AssignmentSpecifications.hasMatchId(matchId));
+
+        if (query.getUserId() != null) {
+            long userId = query.getUserId();
+            spec = spec.and(AssignmentSpecifications.hasUserId(userId));
+        }
+
+        // Return all assignments with pagination
+        return assignmentRepository.findAll(spec, pageable);
     }
 
     private void validateNotPastMatch(Match match) {

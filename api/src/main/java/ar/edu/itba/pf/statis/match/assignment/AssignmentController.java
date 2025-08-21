@@ -3,6 +3,7 @@ package ar.edu.itba.pf.statis.match.assignment;
 import ar.edu.itba.pf.statis.common.config.resolvers.CurrentUserId;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignPlayerRequest;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentDto;
+import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentQuery;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -12,6 +13,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import jakarta.validation.Valid;
 
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,8 +24,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 @SecurityRequirement(name = "accessTokenAuth")
@@ -68,7 +70,7 @@ public class AssignmentController {
     /** GET */
     @Operation(
             summary = "Get players assigned to match",
-            description = "Retrieves all players assigned to a match. Team members and institution admins can access this endpoint.")
+            description = "Retrieves players assigned to a match with optional filtering and pagination. Team members and institution admins can access this endpoint.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Players retrieved successfully"),
         @ApiResponse(
@@ -76,15 +78,15 @@ public class AssignmentController {
                 description = "Not Found - Institution/Team/Match does not exist or user is not institution member")
     })
     @GetMapping
-    public ResponseEntity<List<AssignmentDto>> getMatchPlayers(
+    public ResponseEntity<Slice<AssignmentDto>> getMatchPlayers(
             @PathVariable Long institutionId,
             @PathVariable Long teamId,
             @PathVariable Long matchId,
+            @Valid @ParameterObject AssignmentQuery query,
+            @ParameterObject Pageable pageable,
             @CurrentUserId Long currentUserId) {
-        List<Assignment> assignments = assignmentService.getMatchPlayers(institutionId, teamId, matchId, currentUserId);
-        List<AssignmentDto> dtos = assignments.stream()
-                .map(AssignmentDto::fromEntity)
-                .toList();
+        Slice<Assignment> assignments = assignmentService.getMatchPlayers(institutionId, teamId, matchId, query, pageable, currentUserId);
+        Slice<AssignmentDto> dtos = assignments.map(AssignmentDto::fromEntity);
         return ResponseEntity.ok(dtos);
     }
 

@@ -2,15 +2,21 @@ package ar.edu.itba.pf.statis.match.assignment;
 
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignPlayerRequest;
-import ar.edu.itba.pf.statis.match.dto.CreateMatchRequest;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentDto;
+import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentQuery;
+import ar.edu.itba.pf.statis.match.dto.CreateMatchRequest;
 import ar.edu.itba.pf.statis.team.membership.TeamRole;
 import ar.edu.itba.pf.statis.testsupport.IntegrationTestBase;
+import ar.edu.itba.pf.statis.testsupport.util.AssignmentSliceResponse;
 import ar.edu.itba.pf.statis.match.assignment.AssignmentRepository;
+import ar.edu.itba.pf.statis.match.assignment.AssignmentSpecifications;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
@@ -168,7 +174,7 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
 
             // Verify still only one assignment exists
-            assertThat(assignmentRepository.findByMatchId(matchId)).hasSize(1);
+            assertThat(assignmentRepository.findByMatchId(matchId, Pageable.unpaged())).hasSize(1);
         }
 
         @Test
@@ -191,7 +197,7 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
             long playerId = scenario.getUser("player").getId();
 
             // Verify no assignments exist initially
-            assertThat(assignmentRepository.findByMatchId(matchId)).isEmpty();
+            assertThat(assignmentRepository.findByMatchId(matchId, Pageable.unpaged())).isEmpty();
 
             // Assign player
             var assignRequest = new AssignPlayerRequest(playerId);
@@ -203,8 +209,9 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
             assertThat(response.getBody().getUserId()).isEqualTo(playerId);
 
             // Verify assignment was created in database
-            assertThat(assignmentRepository.findByMatchId(matchId)).hasSize(1);
-            var assignment = assignmentRepository.findByMatchId(matchId).getFirst();
+            var assignments = assignmentRepository.findByMatchId(matchId, Pageable.unpaged());
+            assertThat(assignments).hasSize(1);
+            var assignment = assignments.getContent().getFirst();
             assertThat(assignment.getMatch().getId()).isEqualTo(matchId);
             assertThat(assignment.getUser().getId()).isEqualTo(playerId);
         }
@@ -309,22 +316,100 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
             long player2Id = scenario.getUser("player2").getId();
 
             // Verify assignments exist in database
-            assertThat(assignmentRepository.findByMatchId(matchId)).hasSize(2);
+            assertThat(assignmentRepository.findByMatchId(matchId, Pageable.unpaged())).hasSize(2);
             assertThat(assignmentRepository.existsByMatchIdAndUserId(matchId, player1Id)).isTrue();
             assertThat(assignmentRepository.existsByMatchIdAndUserId(matchId, player2Id)).isTrue();
 
-            // Get assigned players
-            var response = assignmentClient.getMatchPlayers(adminToken, institutionId, teamId, matchId);
+            // Get assigned players using the new Slice endpoint
+            AssignmentQuery query = new AssignmentQuery();
+            Pageable pageable = PageRequest.of(0, 20);
+            var response = assignmentClient.getMatchPlayers(adminToken, institutionId, teamId, matchId, query, pageable);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody()).isNotNull();
-            assertThat(response.getBody()).hasSize(2);
+            assertThat(response.getBody().content()).hasSize(2);
 
             // Verify both players are in the response
-            var playerIds = response.getBody().stream()
+            var playerIds = response.getBody().content().stream()
                 .map(AssignmentDto::getUserId)
                 .toList();
             assertThat(playerIds).contains(player1Id, player2Id);
+        }
+
+        @Test
+        void shouldReturn200_andSupportPaging_whenUsingSliceEndpoint() {
+            var scenario = factory.newScenario()
+                .createUser("admin")
+                .createUser("player1")
+                .createUser("player2")
+                .createInstitution("Test Institution")
+                .addMember("admin", InstitutionRole.ADMIN)
+                .addMember("player1", InstitutionRole.MEMBER)
+                .addMember("player2", InstitutionRole.MEMBER)
+                .createTeam("Test Team")
+                .addTeamMember("Test Team", "player1", 10, TeamRole.PLAYER)
+                .addTeamMember("Test Team", "player2", 20, TeamRole.PLAYER)
+                .createMatch("Test Team", "Test Opponent", FUTURE_DATETIME, "Test Location")
+                .createAssignment("Test Team", "Test Opponent", "player1")
+                .createAssignment("Test Team", "Test Opponent", "player2")
+                .build();
+
+            String adminToken = tokenHelper.issueAccessToken("admin");
+            long institutionId = scenario.institution().getId();
+            long teamId = scenario.teams().getFirst().getId();
+            long matchId = scenario.matches().getFirst().getId();
+            long player1Id = scenario.getUser("player1").getId();
+            long player2Id = scenario.getUser("player2").getId();
+
+            // Test paging with page size 1
+            AssignmentQuery query = new AssignmentQuery();
+            Pageable pageable = PageRequest.of(0, 1);
+
+            var response = assignmentClient.getMatchPlayers(adminToken, institutionId, teamId, matchId, query, pageable);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getBody()).isNotNull();
+            assertThat(response.getBody().content()).hasSize(1);
+            assertThat(response.getBody().size()).isEqualTo(1);
+            assertThat(response.getBody().number()).isEqualTo(0);
+        }
+
+        @Test
+        void shouldReturn200_andSupportUserFiltering_whenUsingSliceEndpoint() {
+            var scenario = factory.newScenario()
+                .createUser("admin")
+                .createUser("player1")
+                .createUser("player2")
+                .createInstitution("Test Institution")
+                .addMember("admin", InstitutionRole.ADMIN)
+                .addMember("player1", InstitutionRole.MEMBER)
+                .addMember("player2", InstitutionRole.MEMBER)
+                .createTeam("Test Team")
+                .addTeamMember("Test Team", "player1", 10, TeamRole.PLAYER)
+                .addTeamMember("Test Team", "player2", 20, TeamRole.PLAYER)
+                .addTeamMember("Test Team", "admin", 30, TeamRole.PLAYER)
+                .createMatch("Test Team", "Test Opponent", FUTURE_DATETIME, "Test Location")
+                .createAssignment("Test Team", "Test Opponent", "player1")
+                .createAssignment("Test Team", "Test Opponent", "player2")
+                .createAssignment("Test Team", "Test Opponent", "admin")
+                .build();
+
+            String adminToken = tokenHelper.issueAccessToken("admin");
+            long institutionId = scenario.institution().getId();
+            long teamId = scenario.teams().getFirst().getId();
+            long matchId = scenario.matches().getFirst().getId();
+            long adminId = scenario.getUser("admin").getId();
+
+            // Test filtering by admin's own assignments
+            AssignmentQuery query = new AssignmentQuery(adminId);
+            Pageable pageable = PageRequest.of(0, 20);
+
+            var response = assignmentClient.getMatchPlayers(adminToken, institutionId, teamId, matchId, query, pageable);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getBody()).isNotNull();
+            assertThat(response.getBody().content()).hasSize(1);
+            assertThat(response.getBody().content().getFirst().getUserId()).isEqualTo(adminId);
         }
     }
 
@@ -460,7 +545,7 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
             long playerId = scenario.getUser("player").getId();
 
             // Verify assignment exists initially
-            assertThat(assignmentRepository.findByMatchId(matchId)).hasSize(1);
+            assertThat(assignmentRepository.findByMatchId(matchId, Pageable.unpaged())).hasSize(1);
             assertThat(assignmentRepository.existsByMatchIdAndUserId(matchId, playerId)).isTrue();
 
             // Remove player
@@ -469,12 +554,14 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 
             // Verify assignment was removed from database
-            assertThat(assignmentRepository.findByMatchId(matchId)).isEmpty();
+            assertThat(assignmentRepository.findByMatchId(matchId, Pageable.unpaged())).isEmpty();
             assertThat(assignmentRepository.existsByMatchIdAndUserId(matchId, playerId)).isFalse();
 
             // Verify player is no longer assigned via API
-            var getResponse = assignmentClient.getMatchPlayers(adminToken, institutionId, teamId, matchId);
-            assertThat(getResponse.getBody()).isEmpty();
+            AssignmentQuery query = new AssignmentQuery();
+            Pageable pageable = PageRequest.of(0, 20);
+            var getResponse = assignmentClient.getMatchPlayers(adminToken, institutionId, teamId, matchId, query, pageable);
+            assertThat(getResponse.getBody().content()).isEmpty();
         }
     }
 }
