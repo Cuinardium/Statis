@@ -1,7 +1,6 @@
 package ar.edu.itba.pf.statis.match.assignment;
 
 import ar.edu.itba.pf.statis.common.config.resolvers.CurrentUserId;
-import ar.edu.itba.pf.statis.match.assignment.Assignment;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignPlayerRequest;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentDto;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentResponseDto;

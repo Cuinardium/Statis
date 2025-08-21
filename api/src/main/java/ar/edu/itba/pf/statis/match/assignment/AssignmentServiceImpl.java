@@ -3,9 +3,6 @@ package ar.edu.itba.pf.statis.match.assignment;
 import ar.edu.itba.pf.statis.access.AccessControlService;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.match.Match;
-import ar.edu.itba.pf.statis.match.assignment.Assignment;
-import ar.edu.itba.pf.statis.match.assignment.AssignmentRepository;
-import ar.edu.itba.pf.statis.match.assignment.AssignmentStatus;
 import ar.edu.itba.pf.statis.match.MatchRepository;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerAlreadyAssignedException;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotTeamMemberException;
@@ -127,7 +124,7 @@ public class AssignmentServiceImpl implements AssignmentService {
                 .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
 
         // Return active assignments
-        return assignmentRepository.findByMatchIdAndStatus(matchId, AssignmentStatus.ACTIVE);
+        return assignmentRepository.findByMatchId(matchId);
     }
 
     private void validateNotPastMatch(Match match) {

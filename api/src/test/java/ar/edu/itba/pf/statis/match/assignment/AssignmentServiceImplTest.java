@@ -3,15 +3,14 @@ package ar.edu.itba.pf.statis.match.assignment;
 import ar.edu.itba.pf.statis.access.AccessControlService;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.match.Match;
-import ar.edu.itba.pf.statis.match.assignment.Assignment;
-import ar.edu.itba.pf.statis.match.assignment.AssignmentRepository;
-import ar.edu.itba.pf.statis.match.assignment.AssignmentStatus;
 import ar.edu.itba.pf.statis.match.MatchRepository;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerAlreadyAssignedException;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotTeamMemberException;
 import ar.edu.itba.pf.statis.match.exception.MatchNotFoundException;
 import ar.edu.itba.pf.statis.match.exception.PastMatchModificationException;
 import ar.edu.itba.pf.statis.team.Team;
+import ar.edu.itba.pf.statis.team.membership.TeamMember;
+import ar.edu.itba.pf.statis.team.membership.TeamMemberId;
 import ar.edu.itba.pf.statis.team.TeamService;
 import ar.edu.itba.pf.statis.team.exception.TeamNotFoundException;
 import ar.edu.itba.pf.statis.user.User;
@@ -76,6 +75,8 @@ public class AssignmentServiceImplTest {
 
     @Test
     public void assignPlayerToMatch_shouldThrowNotInstitutionAdminException_whenUserNotAdmin() {
+        Team team = createTestTeam();
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MEMBER_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_MEMBER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
         assertThrows(NotInstitutionAdminException.class,
@@ -84,7 +85,6 @@ public class AssignmentServiceImplTest {
 
     @Test
     public void assignPlayerToMatch_shouldThrowTeamNotFoundException_whenUserNotMember() {
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.empty());
 
         assertThrows(TeamNotFoundException.class,
@@ -185,6 +185,8 @@ public class AssignmentServiceImplTest {
 
     @Test
     public void removePlayerFromMatch_shouldThrowNotInstitutionAdminException_whenUserNotAdmin() {
+        Team team = createTestTeam();
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MEMBER_ID)).thenReturn(Optional.of(team));
         Mockito.when(accessControlService.isAdmin(TEST_MEMBER_ID, TEST_INSTITUTION_ID)).thenReturn(false);
 
         assertThrows(NotInstitutionAdminException.class,
@@ -193,7 +195,6 @@ public class AssignmentServiceImplTest {
 
     @Test
     public void removePlayerFromMatch_shouldThrowTeamNotFoundException_whenUserNotMember() {
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
         Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.empty());
 
         assertThrows(TeamNotFoundException.class,
@@ -274,7 +275,7 @@ public class AssignmentServiceImplTest {
 
         Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
         Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(match));
-        Mockito.when(assignmentRepository.findByMatchIdAndStatus(TEST_MATCH_ID, AssignmentStatus.ACTIVE)).thenReturn(expectedAssignments);
+        Mockito.when(assignmentRepository.findByMatchId(TEST_MATCH_ID)).thenReturn(expectedAssignments);
 
         List<Assignment> result = assignmentService.getMatchPlayers(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID);
 
@@ -282,9 +283,9 @@ public class AssignmentServiceImplTest {
     }
 
     // Helper method to create TeamMember
-    private ar.edu.itba.pf.statis.team.membership.TeamMember createTeamMember(Team team, User user) {
-        ar.edu.itba.pf.statis.team.membership.TeamMember teamMember = new ar.edu.itba.pf.statis.team.membership.TeamMember();
-        ar.edu.itba.pf.statis.team.membership.TeamMemberId teamMemberId = new ar.edu.itba.pf.statis.team.membership.TeamMemberId();
+    private TeamMember createTeamMember(Team team, User user) {
+        TeamMember teamMember = new TeamMember();
+        TeamMemberId teamMemberId = new TeamMemberId();
         teamMemberId.setTeamId(team.getId());
         teamMemberId.setUserId(user.getId());
         teamMember.setId(teamMemberId);

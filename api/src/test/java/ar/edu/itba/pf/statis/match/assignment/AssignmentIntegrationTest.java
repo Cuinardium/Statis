@@ -4,7 +4,6 @@ import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignPlayerRequest;
 import ar.edu.itba.pf.statis.match.dto.CreateMatchRequest;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentDto;
-import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentResponseDto;
 import ar.edu.itba.pf.statis.team.membership.TeamRole;
 import ar.edu.itba.pf.statis.testsupport.IntegrationTestBase;
 
@@ -146,7 +145,7 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
         }
 
         @Test
-        void shouldReturn400_whenPlayerAlreadyAssigned() {
+        void shouldReturn409_whenPlayerAlreadyAssigned() {
             var scenario = factory.newScenario()
                 .createUser("admin")
                 .createUser("player")
@@ -173,7 +172,7 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
 
             // Try to assign same player again
             var secondResponse = assignmentClient.assignPlayerToMatch(adminToken, institutionId, teamId, matchId, assignRequest);
-            assertThat(secondResponse.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(secondResponse.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         }
 
         @Test
