@@ -8,6 +8,11 @@ import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.invitation.Invitation;
 import ar.edu.itba.pf.statis.invitation.InvitationRepository;
 import ar.edu.itba.pf.statis.invitation.InvitationStatus;
+import ar.edu.itba.pf.statis.match.Match;
+import ar.edu.itba.pf.statis.match.MatchRepository;
+import ar.edu.itba.pf.statis.match.assignment.Assignment;
+import ar.edu.itba.pf.statis.match.assignment.AssignmentId;
+import ar.edu.itba.pf.statis.match.assignment.AssignmentRepository;
 import ar.edu.itba.pf.statis.team.Team;
 import ar.edu.itba.pf.statis.team.TeamRepository;
 import ar.edu.itba.pf.statis.team.membership.TeamMember;
@@ -20,6 +25,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -34,6 +40,8 @@ public class TestScenarioFactory {
     private final InvitationRepository invitationRepo;
     private final TeamRepository teamRepo;
     private final TeamMemberRepository teamMemberRepo;
+    private final MatchRepository matchRepo;
+    private final AssignmentRepository assignmentRepo;
 
     public TestScenarioFactory(
             UserRepository userRepo,
@@ -41,13 +49,17 @@ public class TestScenarioFactory {
             InstitutionMemberRepository memberRepo,
             InvitationRepository invitationRepo,
             TeamRepository teamRepo,
-            TeamMemberRepository teamMemberRepo) {
+            TeamMemberRepository teamMemberRepo,
+            MatchRepository matchRepo,
+            AssignmentRepository assignmentRepo) {
         this.userRepo = userRepo;
         this.institutionRepo = institutionRepo;
         this.memberRepo = memberRepo;
         this.invitationRepo = invitationRepo;
         this.teamRepo = teamRepo;
         this.teamMemberRepo = teamMemberRepo;
+        this.matchRepo = matchRepo;
+        this.assignmentRepo = assignmentRepo;
     }
 
     public ScenarioBuilder newScenario() {
@@ -57,6 +69,8 @@ public class TestScenarioFactory {
     @Transactional
     public void reset() {
         // Aca importa el orden por las FK
+        assignmentRepo.deleteAll();
+        matchRepo.deleteAll();
         teamMemberRepo.deleteAll();
         teamRepo.deleteAll();
         invitationRepo.deleteAll();
@@ -73,6 +87,8 @@ public class TestScenarioFactory {
         private final List<Invitation> invitations = new ArrayList<>();
         private final List<Team> teams = new ArrayList<>();
         private final List<TeamMember> teamMembers = new ArrayList<>();
+        private final List<Match> matches = new ArrayList<>();
+        private final List<Assignment> assignments = new ArrayList<>();
 
         private final Map<String, User> subMap = new HashMap<>();
 
@@ -143,6 +159,35 @@ public class TestScenarioFactory {
             return this;
         }
 
+        @Transactional
+        public ScenarioBuilder createMatch(String teamName, String opponent, LocalDateTime datetime, String location) {
+            Team team = teams.stream()
+                    .filter(t -> t.getName().equals(teamName))
+                    .findFirst()
+                    .orElseThrow();
+            Match match = new Match(opponent, datetime, location, team);
+            matches.add(matchRepo.save(match));
+            return this;
+        }
+
+        @Transactional
+        public ScenarioBuilder createAssignment(String teamName, String matchOpponent, String playerSub) {
+            Team team = teams.stream()
+                    .filter(t -> t.getName().equals(teamName))
+                    .findFirst()
+                    .orElseThrow();
+            Match match = matches.stream()
+                    .filter(m -> m.getOpponent().equals(matchOpponent) && m.getTeam().equals(team))
+                    .findFirst()
+                    .orElseThrow();
+            User player = getUser(playerSub);
+            Assignment assignment = new Assignment();
+            assignment.setMatch(match);
+            assignment.setUser(player);
+            assignments.add(assignmentRepo.save(assignment));
+            return this;
+        }
+
         private User getUser(String sub) {
             User user = subMap.get(sub);
             if (user == null) {
@@ -156,7 +201,7 @@ public class TestScenarioFactory {
 
         public TestScenario build() {
             return new TestScenario(
-                    users, institution, members, invitations, teams, teamMembers, subMap);
+                    users, institution, members, invitations, teams, teamMembers, matches, assignments, subMap);
         }
     }
 
@@ -167,6 +212,8 @@ public class TestScenarioFactory {
             List<Invitation> invitations,
             List<Team> teams,
             List<TeamMember> teamMembers,
+            List<Match> matches,
+            List<Assignment> assignments,
             Map<String, User> usersBySub) {
         public User getUser(String sub) {
             return usersBySub.get(sub);
