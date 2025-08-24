@@ -58,6 +58,3 @@ export class InstitutionsService {
   }
 }
 
-// Legacy exports for backward compatibility
-export const createInstitution = InstitutionsService.createInstitution;
-export const getInstitution = InstitutionsService.getInstitution;

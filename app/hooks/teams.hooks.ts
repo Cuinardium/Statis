@@ -1,4 +1,4 @@
-import { createTeam, getTeam, TeamsService } from "@/api/teams.service";
+import { TeamsService } from "@/api/teams.service";
 import getIdFromUrl from "@/utils/utils";
 import {
   useMutation,
@@ -6,16 +6,19 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useSelf } from "./users.hooks";
+import { useCurrentUser } from "./users.hooks";
 
 export function useCreateTeam() {
-  return useMutation({ mutationFn: createTeam });
+  return useMutation({
+    mutationFn: ({ institutionId, name }: { institutionId: number; name: string }) =>
+      TeamsService.createTeam(institutionId, { name })
+  });
 }
 
 export function useTeam(institutionId: number, teamId: number) {
   return useQuery({
     queryKey: ["team", institutionId, teamId],
-    queryFn: () => getTeam({ institutionId, teamId }),
+    queryFn: () => TeamsService.getTeam(institutionId, teamId),
     enabled: !!institutionId && !!teamId,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
@@ -79,12 +82,12 @@ function isValidInstitutionId(id: number | null): id is number {
 // Helper function that takes a validated institutionId
 const createTeamQuery = (institutionId: number, teamId: number) => ({
   queryKey: ["team", institutionId, teamId],
-  queryFn: () => getTeam({ institutionId, teamId }),
+  queryFn: () => TeamsService.getTeam(institutionId, teamId),
   enabled: !!teamId,
 });
 
 export function useUserTeams() {
-  const { data: self, isPending: isPendingSelf } = useSelf();
+  const { data: self, isPending: isPendingSelf } = useCurrentUser();
 
   const institutionId = self?.institutionUrl
     ? getIdFromUrl(self.institutionUrl)

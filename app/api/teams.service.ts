@@ -94,9 +94,4 @@ export class TeamsService {
   }
 }
 
-// Legacy exports for backward compatibility
-export const createTeam = (params: { name: string; institutionId: number }) =>
-  TeamsService.createTeam(params.institutionId, { name: params.name });
 
-export const getTeam = (params: { teamId: number; institutionId: number }) =>
-  TeamsService.getTeam(params.institutionId, params.teamId);

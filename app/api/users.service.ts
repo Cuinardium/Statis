@@ -58,7 +58,3 @@ export class UsersService {
   }
 }
 
-// Legacy exports for backward compatibility
-export const registerUser = UsersService.createUser;
-export const getSelf = UsersService.getCurrentUser;
-export const getUser = UsersService.getUser;

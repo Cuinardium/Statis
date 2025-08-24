@@ -1,34 +1,62 @@
-import { createInstitution, getInstitution } from "@/api/institutions.service";
+import { InstitutionsService } from "@/api/institutions.service";
 import getIdFromUrl from "@/utils/utils";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useSelf } from "./users.hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCurrentUser } from "./users.hooks";
 
 export function useCreateInstitution() {
-    return useMutation({ mutationFn: createInstitution });
-  }
+  const queryClient = useQueryClient();
 
-  export function useUserInstitution() {
-    const { data: self, isPending: isPendingSelf } = useSelf();
-  
-    const institutionId = self?.institutionUrl
-      ? getIdFromUrl(self.institutionUrl)
-      : null;
+  return useMutation({
+    mutationFn: InstitutionsService.createInstitution,
+    onSuccess: () => {
+      // Invalidate user-related queries since creating an institution
+      // updates the user's institutionUrl
+      queryClient.invalidateQueries({ queryKey: ['self'] });
+      queryClient.invalidateQueries({ queryKey: ['current-user'] });
+      queryClient.invalidateQueries({ queryKey: ['user'] });
+    },
+  });
+}
 
-  
-    const {
-      data: institution,
-      isPending: isPendingInstitution,
-      error,
-    } = useQuery({
-      queryKey: ['institution', institutionId],
-      queryFn: () => getInstitution(institutionId!),
-      enabled: !!institutionId,
-    });
-  
-    return {
-      institution,
-      isPending: isPendingSelf || isPendingInstitution,
-      error,
-      institutionId,
-    };
-  }
+export function useUserInstitution() {
+  const { data: self, isPending: isPendingSelf } = useCurrentUser();
+
+  const institutionId = self?.institutionUrl
+    ? getIdFromUrl(self.institutionUrl)
+    : null;
+
+  const {
+    data: institution,
+    isPending: isPendingInstitution,
+    error,
+  } = useQuery({
+    queryKey: ["institution", institutionId],
+    queryFn: () => InstitutionsService.getInstitution(institutionId!),
+    enabled: !!institutionId,
+  });
+
+  // Clear state indicators
+  const hasInstitutionUrl = !!self?.institutionUrl;
+  const hasInstitution = !!institution;
+  const noInstitution = !hasInstitutionUrl;
+  const isLoadingInstitution = hasInstitutionUrl && isPendingInstitution;
+
+  return {
+    // Data
+    institution,
+    institutionId,
+
+    // Clear state indicators
+    hasInstitutionUrl, // User has institution URL in their profile
+    hasInstitution, // User has valid institution data loaded
+    noInstitution, // User has no institution URL
+
+    // Loading states
+    isPending: isPendingSelf || isLoadingInstitution,
+    isPendingSelf,
+    isPendingInstitution: isLoadingInstitution,
+
+    // Error
+    error,
+  };
+}

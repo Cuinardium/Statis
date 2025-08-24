@@ -97,32 +97,4 @@ export class InvitationsService {
   }
 }
 
-// Legacy interface for backward compatibility
-export interface Invitation {
-  id: number;
-  institutionId: number;
-  institutionName: string;
-  status: 'PENDING' | 'ACCEPTED' | 'DECLINED';
-  createdAt: string;
-}
 
-// Legacy exports for backward compatibility
-export const getUserInvitations = async (): Promise<Invitation[]> => {
-  const result = await InvitationsService.getInvitations();
-  // Transform to legacy format - this would need proper mapping based on actual API response
-  return result.content.map(item => ({
-    id: item.id,
-    institutionId: item.institutionId,
-    institutionName: '', // Would need to fetch institution details
-    status: item.status,
-    createdAt: '' // Would need to be added to API response
-  }));
-};
-
-export const acceptInvitation = async (invitationId: number): Promise<void> => {
-  await InvitationsService.updateInvitation(invitationId, { status: 'ACCEPTED' });
-};
-
-export const declineInvitation = async (invitationId: number): Promise<void> => {
-  await InvitationsService.updateInvitation(invitationId, { status: 'DECLINED' });
-};
