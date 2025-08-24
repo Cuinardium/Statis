@@ -3,7 +3,7 @@ import axios from 'axios';
 import { getAuth } from 'firebase/auth';
 
 const api = axios.create({
-  baseURL: 'http://10.0.2.2:8080',
+  baseURL: process.env.EXPO_PUBLIC_API_BASE_URL,
 });
 
 api.interceptors.request.use(
