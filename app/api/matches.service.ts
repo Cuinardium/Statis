@@ -1,4 +1,5 @@
 import api from '@/lib/axios';
+import { logger } from '@/utils/logger';
 import {
   MatchDto,
   CreateMatchRequest,
@@ -23,10 +24,16 @@ export class MatchesService {
     teamId: number,
     matchId: number
   ): Promise<MatchDto> {
-    const response = await api.get<MatchDto>(
-      `/institutions/${institutionId}/teams/${teamId}/matches/${matchId}`
-    );
-    return response.data;
+    const url = `/institutions/${institutionId}/teams/${teamId}/matches/${matchId}`;
+    logger.debug(`API Call: GET ${url}`);
+    try {
+      const response = await api.get<MatchDto>(url);
+      logger.debug(`API Call successful: GET ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: GET ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -39,11 +46,16 @@ export class MatchesService {
     matchId: number,
     data: UpdateMatchRequest
   ): Promise<MatchDto> {
-    const response = await api.put<MatchDto>(
-      `/institutions/${institutionId}/teams/${teamId}/matches/${matchId}`,
-      data
-    );
-    return response.data;
+    const url = `/institutions/${institutionId}/teams/${teamId}/matches/${matchId}`;
+    logger.debug(`API Call: PUT ${url}`);
+    try {
+      const response = await api.put<MatchDto>(url, data);
+      logger.debug(`API Call successful: PUT ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: PUT ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -55,7 +67,15 @@ export class MatchesService {
     teamId: number,
     matchId: number
   ): Promise<void> {
-    await api.delete(`/institutions/${institutionId}/teams/${teamId}/matches/${matchId}`);
+    const url = `/institutions/${institutionId}/teams/${teamId}/matches/${matchId}`;
+    logger.debug(`API Call: DELETE ${url}`);
+    try {
+      await api.delete(url);
+      logger.debug(`API Call successful: DELETE ${url}`);
+    } catch (error) {
+      logger.error(`API Call failed: DELETE ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -67,11 +87,16 @@ export class MatchesService {
     teamId: number,
     params?: MatchFilterParams
   ): Promise<Slice<MatchDto>> {
-    const response = await api.get<Slice<MatchDto>>(
-      `/institutions/${institutionId}/teams/${teamId}/matches`,
-      { params }
-    );
-    return response.data;
+    const url = `/institutions/${institutionId}/teams/${teamId}/matches`;
+    logger.debug(`API Call: GET ${url}`, params ? { params } : '');
+    try {
+      const response = await api.get<Slice<MatchDto>>(url, { params });
+      logger.debug(`API Call successful: GET ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: GET ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -83,11 +108,16 @@ export class MatchesService {
     teamId: number,
     data: CreateMatchRequest
   ): Promise<MatchDto> {
-    const response = await api.post<MatchDto>(
-      `/institutions/${institutionId}/teams/${teamId}/matches`,
-      data
-    );
-    return response.data;
+    const url = `/institutions/${institutionId}/teams/${teamId}/matches`;
+    logger.debug(`API Call: POST ${url}`);
+    try {
+      const response = await api.post<MatchDto>(url, data);
+      logger.debug(`API Call successful: POST ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: POST ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -100,11 +130,16 @@ export class MatchesService {
     matchId: number,
     params?: PaginationParams & { userId?: number }
   ): Promise<Slice<AssignmentDto>> {
-    const response = await api.get<Slice<AssignmentDto>>(
-      `/institutions/${institutionId}/teams/${teamId}/matches/${matchId}/players`,
-      { params }
-    );
-    return response.data;
+    const url = `/institutions/${institutionId}/teams/${teamId}/matches/${matchId}/players`;
+    logger.debug(`API Call: GET ${url}`, params ? { params } : '');
+    try {
+      const response = await api.get<Slice<AssignmentDto>>(url, { params });
+      logger.debug(`API Call successful: GET ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: GET ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -117,11 +152,16 @@ export class MatchesService {
     matchId: number,
     data: AssignPlayerRequest
   ): Promise<AssignmentDto> {
-    const response = await api.post<AssignmentDto>(
-      `/institutions/${institutionId}/teams/${teamId}/matches/${matchId}/players`,
-      data
-    );
-    return response.data;
+    const url = `/institutions/${institutionId}/teams/${teamId}/matches/${matchId}/players`;
+    logger.debug(`API Call: POST ${url}`);
+    try {
+      const response = await api.post<AssignmentDto>(url, data);
+      logger.debug(`API Call successful: POST ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: POST ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -134,8 +174,14 @@ export class MatchesService {
     matchId: number,
     playerId: number
   ): Promise<void> {
-    await api.delete(
-      `/institutions/${institutionId}/teams/${teamId}/matches/${matchId}/players/${playerId}`
-    );
+    const url = `/institutions/${institutionId}/teams/${teamId}/matches/${matchId}/players/${playerId}`;
+    logger.debug(`API Call: DELETE ${url}`);
+    try {
+      await api.delete(url);
+      logger.debug(`API Call successful: DELETE ${url}`);
+    } catch (error) {
+      logger.error(`API Call failed: DELETE ${url}`, error);
+      throw error;
+    }
   }
 }

@@ -1,4 +1,5 @@
 import api from '@/lib/axios';
+import { logger } from '@/utils/logger';
 import {
   InstitutionMemberDto,
   UpdateInstitutionMemberRequest,
@@ -15,10 +16,16 @@ export class InstitutionMembersService {
    * GET /institutions/{institutionId}/members/{userId}
    */
   static async getMember(institutionId: number, userId: number): Promise<InstitutionMemberDto> {
-    const response = await api.get<InstitutionMemberDto>(
-      `/institutions/${institutionId}/members/${userId}`
-    );
-    return response.data;
+    const url = `/institutions/${institutionId}/members/${userId}`;
+    logger.debug(`API Call: GET ${url}`);
+    try {
+      const response = await api.get<InstitutionMemberDto>(url);
+      logger.debug(`API Call successful: GET ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: GET ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -26,7 +33,15 @@ export class InstitutionMembersService {
    * DELETE /institutions/{institutionId}/members/{userId}
    */
   static async deleteMember(institutionId: number, userId: number): Promise<void> {
-    await api.delete(`/institutions/${institutionId}/members/${userId}`);
+    const url = `/institutions/${institutionId}/members/${userId}`;
+    logger.debug(`API Call: DELETE ${url}`);
+    try {
+      await api.delete(url);
+      logger.debug(`API Call successful: DELETE ${url}`);
+    } catch (error) {
+      logger.error(`API Call failed: DELETE ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -38,11 +53,16 @@ export class InstitutionMembersService {
     userId: number,
     data: UpdateInstitutionMemberRequest
   ): Promise<InstitutionMemberDto> {
-    const response = await api.patch<InstitutionMemberDto>(
-      `/institutions/${institutionId}/members/${userId}`,
-      data
-    );
-    return response.data;
+    const url = `/institutions/${institutionId}/members/${userId}`;
+    logger.debug(`API Call: PATCH ${url}`);
+    try {
+      const response = await api.patch<InstitutionMemberDto>(url, data);
+      logger.debug(`API Call successful: PATCH ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: PATCH ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -53,10 +73,15 @@ export class InstitutionMembersService {
     institutionId: number,
     params?: PaginationParams
   ): Promise<Slice<InstitutionMemberDto>> {
-    const response = await api.get<Slice<InstitutionMemberDto>>(
-      `/institutions/${institutionId}/members`,
-      { params }
-    );
-    return response.data;
+    const url = `/institutions/${institutionId}/members`;
+    logger.debug(`API Call: GET ${url}`, params ? { params } : '');
+    try {
+      const response = await api.get<Slice<InstitutionMemberDto>>(url, { params });
+      logger.debug(`API Call successful: GET ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: GET ${url}`, error);
+      throw error;
+    }
   }
 }

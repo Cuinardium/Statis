@@ -1,4 +1,5 @@
 import api from '@/lib/axios';
+import { logger } from '@/utils/logger';
 import { UserDto, CreateUserRequest } from './types';
 
 /**
@@ -10,8 +11,16 @@ export class UsersService {
    * POST /users
    */
   static async createUser(data: CreateUserRequest): Promise<UserDto> {
-    const response = await api.post<UserDto>('/users', data);
-    return response.data;
+    const url = '/users';
+    logger.debug(`API Call: POST ${url}`);
+    try {
+      const response = await api.post<UserDto>(url, data);
+      logger.debug(`API Call successful: POST ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: POST ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -19,8 +28,16 @@ export class UsersService {
    * GET /users/me
    */
   static async getCurrentUser(): Promise<UserDto> {
-    const response = await api.get<UserDto>('/users/me');
-    return response.data;
+    const url = '/users/me';
+    logger.debug(`API Call: GET ${url}`);
+    try {
+      const response = await api.get<UserDto>(url);
+      logger.debug(`API Call successful: GET ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: GET ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -28,8 +45,16 @@ export class UsersService {
    * GET /users/{id}
    */
   static async getUser(id: number): Promise<UserDto> {
-    const response = await api.get<UserDto>(`/users/${id}`);
-    return response.data;
+    const url = `/users/${id}`;
+    logger.debug(`API Call: GET ${url}`);
+    try {
+      const response = await api.get<UserDto>(url);
+      logger.debug(`API Call successful: GET ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: GET ${url}`, error);
+      throw error;
+    }
   }
 }
 

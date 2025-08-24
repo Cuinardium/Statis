@@ -1,4 +1,5 @@
 import api from '@/lib/axios';
+import { logger } from '@/utils/logger';
 import { TeamMemberDto, CreateTeamMemberRequest, UpdateTeamMemberRequest, Slice, PaginationParams } from './types';
 
 /**
@@ -14,10 +15,16 @@ export class TeamMembersService {
     teamId: number,
     memberId: number
   ): Promise<TeamMemberDto> {
-    const response = await api.get<TeamMemberDto>(
-      `/institutions/${institutionId}/teams/${teamId}/members/${memberId}`
-    );
-    return response.data;
+    const url = `/institutions/${institutionId}/teams/${teamId}/members/${memberId}`;
+    logger.debug(`API Call: GET ${url}`);
+    try {
+      const response = await api.get<TeamMemberDto>(url);
+      logger.debug(`API Call successful: GET ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: GET ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -30,11 +37,16 @@ export class TeamMembersService {
     memberId: number,
     data: UpdateTeamMemberRequest
   ): Promise<TeamMemberDto> {
-    const response = await api.put<TeamMemberDto>(
-      `/institutions/${institutionId}/teams/${teamId}/members/${memberId}`,
-      data
-    );
-    return response.data;
+    const url = `/institutions/${institutionId}/teams/${teamId}/members/${memberId}`;
+    logger.debug(`API Call: PUT ${url}`);
+    try {
+      const response = await api.put<TeamMemberDto>(url, data);
+      logger.debug(`API Call successful: PUT ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: PUT ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -46,7 +58,15 @@ export class TeamMembersService {
     teamId: number,
     memberId: number
   ): Promise<void> {
-    await api.delete(`/institutions/${institutionId}/teams/${teamId}/members/${memberId}`);
+    const url = `/institutions/${institutionId}/teams/${teamId}/members/${memberId}`;
+    logger.debug(`API Call: DELETE ${url}`);
+    try {
+      await api.delete(url);
+      logger.debug(`API Call successful: DELETE ${url}`);
+    } catch (error) {
+      logger.error(`API Call failed: DELETE ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -58,11 +78,16 @@ export class TeamMembersService {
     teamId: number,
     params?: PaginationParams
   ): Promise<Slice<TeamMemberDto>> {
-    const response = await api.get<Slice<TeamMemberDto>>(
-      `/institutions/${institutionId}/teams/${teamId}/members`,
-      { params }
-    );
-    return response.data;
+    const url = `/institutions/${institutionId}/teams/${teamId}/members`;
+    logger.debug(`API Call: GET ${url}`, params ? { params } : '');
+    try {
+      const response = await api.get<Slice<TeamMemberDto>>(url, { params });
+      logger.debug(`API Call successful: GET ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: GET ${url}`, error);
+      throw error;
+    }
   }
 
   /**
@@ -74,10 +99,15 @@ export class TeamMembersService {
     teamId: number,
     data: CreateTeamMemberRequest
   ): Promise<TeamMemberDto> {
-    const response = await api.post<TeamMemberDto>(
-      `/institutions/${institutionId}/teams/${teamId}/members`,
-      data
-    );
-    return response.data;
+    const url = `/institutions/${institutionId}/teams/${teamId}/members`;
+    logger.debug(`API Call: POST ${url}`);
+    try {
+      const response = await api.post<TeamMemberDto>(url, data);
+      logger.debug(`API Call successful: POST ${url}`);
+      return response.data;
+    } catch (error) {
+      logger.error(`API Call failed: POST ${url}`, error);
+      throw error;
+    }
   }
 }
