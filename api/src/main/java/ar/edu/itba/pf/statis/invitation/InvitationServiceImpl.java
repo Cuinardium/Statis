@@ -119,17 +119,6 @@ public class InvitationServiceImpl implements InvitationService {
         if (newStatus == InvitationStatus.ACCEPTED) {
             Institution institution = invitation.getInstitution();
             institutionMemberService.addMember(institution, invitee, InstitutionRole.MEMBER);
-
-            // Cancel all other pending invitations for the user
-            invitationRepository
-                    .findAllByInvitedUserIdAndStatus(invitee.getId(), InvitationStatus.PENDING)
-                    .forEach(
-                            pendingInvitation -> {
-                                if (pendingInvitation.getId() != invitationId) {
-                                    pendingInvitation.setStatus(InvitationStatus.DECLINED);
-                                    invitationRepository.save(pendingInvitation);
-                                }
-                            });
         }
 
         // TODO: MAIL?

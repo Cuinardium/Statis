@@ -241,7 +241,7 @@ public class InvitationServiceImplTest {
     }
 
     @Test
-    public void updateInvitation_shouldAcceptInvitationAndDeclineOthers() {
+    public void updateInvitation_shouldAcceptInvitationAndTriggerEvent() {
         UpdateInvitationRequest request = new UpdateInvitationRequest(InvitationStatus.ACCEPTED);
 
         // Current invitation to accept
@@ -255,25 +255,14 @@ public class InvitationServiceImplTest {
         invitation.setInstitution(institution);
         invitation.setStatus(InvitationStatus.PENDING);
 
-        // Another pending invitation to decline
-        Invitation otherInvitation = new Invitation();
-        otherInvitation.setId(2L);
-        otherInvitation.setInvitedUser(invitee);
-        otherInvitation.setInstitution(new Institution("Other Institution"));
-        otherInvitation.setStatus(InvitationStatus.PENDING);
-
         Mockito.when(invitationRepository.findById(TEST_INVITATION_ID)).thenReturn(Optional.of(invitation));
         Mockito.when(invitationRepository.save(Mockito.any(Invitation.class))).thenAnswer(i -> i.getArgument(0));
-        Mockito.when(invitationRepository.findAllByInvitedUserIdAndStatus(TEST_INVITEE_ID, InvitationStatus.PENDING))
-                .thenReturn(java.util.List.of(invitation, otherInvitation)); // Both invitations are pending
 
         Invitation updatedInvitation = is.updateInvitation(TEST_INVITATION_ID, request, TEST_INVITEE_ID);
 
         Assertions.assertEquals(InvitationStatus.ACCEPTED, updatedInvitation.getStatus());
         Mockito.verify(institutionMemberService).addMember(institution, invitee, InstitutionRole.MEMBER);
         Mockito.verify(invitationRepository).save(invitation);
-        Mockito.verify(invitationRepository).save(otherInvitation);
-        Assertions.assertEquals(InvitationStatus.DECLINED, otherInvitation.getStatus());
     }
 
     // ========== DELETE INVITATION ==========

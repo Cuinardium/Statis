@@ -2,6 +2,7 @@ package ar.edu.itba.pf.statis.institution.membership;
 
 import ar.edu.itba.pf.statis.access.AccessControlService;
 import ar.edu.itba.pf.statis.institution.Institution;
+import ar.edu.itba.pf.statis.institution.membership.UserAddedToInstitutionEvent;
 import ar.edu.itba.pf.statis.institution.exception.AlreadyInInstitutionException;
 import ar.edu.itba.pf.statis.institution.exception.ForbiddenMemberDeleteException;
 import ar.edu.itba.pf.statis.institution.exception.ForbiddenRoleUpdateException;
@@ -12,6 +13,7 @@ import ar.edu.itba.pf.statis.institution.membership.dto.UpdateInstitutionMemberR
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
@@ -26,11 +28,15 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
 
     private final AccessControlService accessControlService;
 
+    private final ApplicationEventPublisher eventPublisher;
+
     public InstitutionMemberServiceImpl(
             InstitutionMemberRepository institutionMemberRepository,
-            AccessControlService accessControlService) {
+            AccessControlService accessControlService,
+            ApplicationEventPublisher eventPublisher) {
         this.institutionMemberRepository = institutionMemberRepository;
         this.accessControlService = accessControlService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -58,6 +64,9 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
         member.setRole(role);
 
         institutionMemberRepository.save(member);
+
+        // Publish event to notify other services that a user has been added to an institution
+        eventPublisher.publishEvent(new UserAddedToInstitutionEvent(this, userId, institutionId));
     }
 
     @Override

@@ -13,6 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
@@ -31,6 +32,9 @@ public class InstitutionMembershipServiceImplTest {
 
     @Mock
     private AccessControlService accessControlService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     InstitutionMemberServiceImpl ims;
@@ -79,6 +83,7 @@ public class InstitutionMembershipServiceImplTest {
         ims.addMember(institution, user, InstitutionRole.MEMBER);
 
         Mockito.verify(institutionMemberRepository).save(Mockito.any());
+        Mockito.verify(eventPublisher).publishEvent(Mockito.any());
     }
 
     // ========== GET MEMBERS ==========
