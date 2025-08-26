@@ -1,11 +1,11 @@
 package ar.edu.itba.pf.statis.testsupport.util;
 
-import java.util.Map;
+import no.nav.security.mock.oauth2.MockOAuth2Server;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import no.nav.security.mock.oauth2.MockOAuth2Server;
+import java.util.Map;
 
 @Component
 public class TokenHelper {
@@ -38,7 +38,12 @@ public class TokenHelper {
                 .issueToken(
                         "default",
                         sub,
-                        "client")
+                        "client",
+                        Map.of("email", "default@client.com", "email_verified", true))
                 .serialize();
+    }
+
+    public String issueMissingClaimsToken(String sub) {
+        return mockOAuth2Server.issueToken("default", sub, "client").serialize();
     }
 }

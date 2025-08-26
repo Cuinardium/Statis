@@ -3,6 +3,7 @@ package ar.edu.itba.pf.statis.common.config.resolvers;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
 import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
+import ar.edu.itba.pf.statis.user.exception.UserNotVerifiedException;
 
 import org.springframework.core.MethodParameter;
 import org.springframework.security.core.Authentication;
@@ -39,6 +40,13 @@ public class CurrentUserIdArgumentResolver implements HandlerMethodArgumentResol
         if (authentication == null || !(authentication.getPrincipal() instanceof Jwt jwt)) {
             throw new IllegalStateException("No JWT authentication available");
         }
+
+        String email = jwt.getClaimAsString("email");
+        Boolean emailVerified = jwt.getClaim("email_verified");
+        if (!emailVerified) {
+            throw new UserNotVerifiedException(email);
+        }
+
         String sub = jwt.getSubject();
         return userService
                 .getUserBySub(sub)

@@ -12,7 +12,6 @@ import org.springframework.web.method.support.ModelAndViewContainer;
 
 import ar.edu.itba.pf.statis.user.dto.UserIdentity;
 import ar.edu.itba.pf.statis.user.exception.InvalidIdTokenException;
-import ar.edu.itba.pf.statis.user.exception.UserNotVerifiedException;
 
 @Component
 public class CurrentUserIdentityArgumentResolver implements HandlerMethodArgumentResolver {
@@ -38,10 +37,6 @@ public class CurrentUserIdentityArgumentResolver implements HandlerMethodArgumen
         if (sub == null || sub.isBlank() || email == null || email.isBlank() || emailVerified == null) {
             throw new InvalidIdTokenException();
         }
-
-        // if (!emailVerified) {
-        //     throw new UserNotVerifiedException(email);
-        // }
 
         return new UserIdentity(sub, email);
     }

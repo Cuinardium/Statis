@@ -1,10 +1,9 @@
 import { useRegister } from '@/hooks/users.hooks';
 import { useRouter } from 'expo-router';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { useState } from 'react';
 import { Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import tw from 'twrnc';
-import { auth } from '../../firebase.config';
+import { useAuth } from '@/providers/AuthProvider';
 
 export default function Register() {
   const [email, setEmail] = useState('');
@@ -14,6 +13,7 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
 
   const router = useRouter();
+  const { registerUser } = useAuth();
   const { mutateAsync: register } = useRegister(); 
 
   const handleRegister = async () => {
@@ -25,15 +25,11 @@ export default function Register() {
     setLoading(true);
 
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      await updateProfile(userCredential.user, {
-        displayName: name,
-      });
+      await registerUser(email, password, name);
+      await register({ name, birthDate });
 
-      const user = await register({ name, birthDate });
-
-      Alert.alert('Éxito', '¡Cuenta creada correctamente!');
-      router.replace('/');
+      Alert.alert('Éxito', '¡Cuenta creada correctamente! Revisa tu correo para verificar tu cuenta.');
+      router.replace('/(auth)/verify-email');
     } catch (error: any) {
       console.error('Error al registrar:', error);
       Alert.alert('Error', error.message);

@@ -1,9 +1,8 @@
 import { useRouter } from 'expo-router';
-import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useState } from 'react';
 import { Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import tw from 'twrnc';
-import { auth } from '../../firebase.config';
+import { useAuth } from '@/providers/AuthProvider';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -11,6 +10,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
 
   const router = useRouter();
+  const { loginUser } = useAuth();
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -21,8 +21,8 @@ export default function Login() {
     setLoading(true);
 
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      router.replace('/(tabs)');
+      await loginUser(email, password);
+      router.replace('/(main)/(tabs)');
     } catch (error: any) {
       console.error('Error de inicio de sesión:', error);
       Alert.alert('Inicio de sesión fallido', error.message);

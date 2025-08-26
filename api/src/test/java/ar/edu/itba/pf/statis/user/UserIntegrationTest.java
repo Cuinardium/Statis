@@ -48,19 +48,10 @@ class UserIntegrationTest extends IntegrationTestBase {
             assertThat(savedUser.get().getName()).isEqualTo("Alice");
         }
 
-        // @Test
-        // void shouldReturn403_whenEmailNotVerified() {
-        //     String token = tokenHelper.issueIdToken("sub-fail", "fail@example.com", false);
-        //     CreateUserRequest req = new CreateUserRequest("Nope", LocalDate.of(2000, 1, 1));
-
-        //     var response = userClient.postUser(token, req);
-
-        //     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        // }
 
         @Test
         void shouldReturn400_whenTokenMissingClaims() {
-            String token = tokenHelper.issueAccessToken("sub-bad");
+            String token = tokenHelper.issueMissingClaimsToken("sub-bad");
             CreateUserRequest req = new CreateUserRequest("NoClaims", LocalDate.of(1990, 1, 1));
 
             var response = userClient.postUser(token, req);
@@ -267,6 +258,15 @@ class UserIntegrationTest extends IntegrationTestBase {
         void shouldReturn401_whenInvalidToken() {
             var response = userClient.getMe("invalid.token");
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        }
+
+
+        @Test
+        void shouldReturn403_whenEmailNotVerified() {
+            String token = tokenHelper.issueIdToken("sub-fail", "fail@example.com", false);
+            var response = userClient.getMe(token);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         }
     }
 }
