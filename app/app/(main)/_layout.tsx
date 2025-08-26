@@ -5,6 +5,7 @@ export default function MainLayout() {
   return (
     <VerifiedOnly>
       <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="welcome/index" />
         <Stack.Screen name="(tabs)" />
       </Stack>
     </VerifiedOnly>

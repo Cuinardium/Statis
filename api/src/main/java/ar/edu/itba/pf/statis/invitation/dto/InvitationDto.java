@@ -21,6 +21,7 @@ public class InvitationDto {
     private long inviteeId;
     private long institutionId;
     private InvitationStatus status;
+    private String institutionName;
 
     // Link
     private URI url;
@@ -36,6 +37,7 @@ public class InvitationDto {
                 invitation.getInvitedUser().getId(),
                 invitation.getInstitution().getId(),
                 invitation.getStatus(),
+                invitation.getInstitution().getName(),
                 url);
     }
 }
