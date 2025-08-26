@@ -1,6 +1,7 @@
 import api from '@/lib/axios';
 import { logger } from '@/utils/logger';
 import { TeamDto, CreateTeamRequest, UpdateTeamRequest, Slice, PaginationParams } from './types';
+import { fetchAllPages } from '@/lib/pagination';
 
 /**
  * Teams API service
@@ -80,17 +81,25 @@ export class TeamsService {
   static async getTeamsByInstitution(
     institutionId: number,
     params?: PaginationParams & { userId?: number }
-  ): Promise<Slice<TeamDto>> {
+  ): Promise<TeamDto[]> {
     const url = `/institutions/${institutionId}/teams`;
     logger.debug(`API Call: GET ${url}`, params ? { params } : '');
-    try {
-      const response = await api.get<Slice<TeamDto>>(url, { params });
-      logger.debug(`API Call successful: GET ${url}`);
-      return response.data;
-    } catch (error) {
-      logger.error(`API Call failed: GET ${url}`, error);
-      throw error;
-    }
+
+    return fetchAllPages(
+      async (pageParams) => {
+        try {
+          const response = await api.get<Slice<TeamDto>>(url, {
+            params: { ...params, ...pageParams }
+          });
+          logger.debug(`API Call successful: GET ${url} (page ${pageParams.page})`);
+          return response.data;
+        } catch (error) {
+          logger.error(`API Call failed: GET ${url}`, error);
+          throw error;
+        }
+      },
+      params
+    );
   }
 }
 

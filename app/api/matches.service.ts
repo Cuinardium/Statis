@@ -10,6 +10,7 @@ import {
   PaginationParams,
   MatchFilterParams
 } from './types';
+import { fetchAllPages } from '@/lib/pagination';
 
 /**
  * Matches API service
@@ -86,17 +87,25 @@ export class MatchesService {
     institutionId: number,
     teamId: number,
     params?: MatchFilterParams
-  ): Promise<Slice<MatchDto>> {
+  ): Promise<MatchDto[]> {
     const url = `/institutions/${institutionId}/teams/${teamId}/matches`;
     logger.debug(`API Call: GET ${url}`, params ? { params } : '');
-    try {
-      const response = await api.get<Slice<MatchDto>>(url, { params });
-      logger.debug(`API Call successful: GET ${url}`);
-      return response.data;
-    } catch (error) {
-      logger.error(`API Call failed: GET ${url}`, error);
-      throw error;
-    }
+
+    return fetchAllPages(
+      async (pageParams) => {
+        try {
+          const response = await api.get<Slice<MatchDto>>(url, {
+            params: { ...params, ...pageParams }
+          });
+          logger.debug(`API Call successful: GET ${url} (page ${pageParams.page})`);
+          return response.data;
+        } catch (error) {
+          logger.error(`API Call failed: GET ${url}`, error);
+          throw error;
+        }
+      },
+      params
+    );
   }
 
   /**
@@ -129,17 +138,25 @@ export class MatchesService {
     teamId: number,
     matchId: number,
     params?: PaginationParams & { userId?: number }
-  ): Promise<Slice<AssignmentDto>> {
+  ): Promise<AssignmentDto[]> {
     const url = `/institutions/${institutionId}/teams/${teamId}/matches/${matchId}/players`;
     logger.debug(`API Call: GET ${url}`, params ? { params } : '');
-    try {
-      const response = await api.get<Slice<AssignmentDto>>(url, { params });
-      logger.debug(`API Call successful: GET ${url}`);
-      return response.data;
-    } catch (error) {
-      logger.error(`API Call failed: GET ${url}`, error);
-      throw error;
-    }
+
+    return fetchAllPages(
+      async (pageParams) => {
+        try {
+          const response = await api.get<Slice<AssignmentDto>>(url, {
+            params: { ...params, ...pageParams }
+          });
+          logger.debug(`API Call successful: GET ${url} (page ${pageParams.page})`);
+          return response.data;
+        } catch (error) {
+          logger.error(`API Call failed: GET ${url}`, error);
+          throw error;
+        }
+      },
+      params
+    );
   }
 
   /**

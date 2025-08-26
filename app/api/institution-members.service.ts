@@ -6,6 +6,7 @@ import {
   Slice,
   PaginationParams
 } from './types';
+import { fetchAllPages } from '@/lib/pagination';
 
 /**
  * Institution Members API service
@@ -72,16 +73,24 @@ export class InstitutionMembersService {
   static async getMembers(
     institutionId: number,
     params?: PaginationParams
-  ): Promise<Slice<InstitutionMemberDto>> {
+  ): Promise<InstitutionMemberDto[]> {
     const url = `/institutions/${institutionId}/members`;
     logger.debug(`API Call: GET ${url}`, params ? { params } : '');
-    try {
-      const response = await api.get<Slice<InstitutionMemberDto>>(url, { params });
-      logger.debug(`API Call successful: GET ${url}`);
-      return response.data;
-    } catch (error) {
-      logger.error(`API Call failed: GET ${url}`, error);
-      throw error;
-    }
+
+    return fetchAllPages(
+      async (pageParams) => {
+        try {
+          const response = await api.get<Slice<InstitutionMemberDto>>(url, {
+            params: { ...params, ...pageParams }
+          });
+          logger.debug(`API Call successful: GET ${url} (page ${pageParams.page})`);
+          return response.data;
+        } catch (error) {
+          logger.error(`API Call failed: GET ${url}`, error);
+          throw error;
+        }
+      },
+      params
+    );
   }
 }

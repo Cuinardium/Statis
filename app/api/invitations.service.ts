@@ -7,6 +7,7 @@ import {
   Slice,
   UserFilterParams
 } from './types';
+import { fetchAllPages } from '@/lib/pagination';
 
 /**
  * Invitations API service
@@ -16,17 +17,25 @@ export class InvitationsService {
    * Get invitations
    * GET /invitations
    */
-  static async getInvitations(params?: UserFilterParams): Promise<Slice<InvitationDto>> {
+  static async getInvitations(params?: UserFilterParams): Promise<InvitationDto[]> {
     const url = '/invitations';
     logger.debug(`API Call: GET ${url}`, params ? { params } : '');
-    try {
-      const response = await api.get<Slice<InvitationDto>>(url, { params });
-      logger.debug(`API Call successful: GET ${url}`);
-      return response.data;
-    } catch (error) {
-      logger.error(`API Call failed: GET ${url}`, error);
-      throw error;
-    }
+
+    return fetchAllPages(
+      async (pageParams) => {
+        try {
+          const response = await api.get<Slice<InvitationDto>>(url, {
+            params: { ...params, ...pageParams }
+          });
+          logger.debug(`API Call successful: GET ${url} (page ${pageParams.page})`);
+          return response.data;
+        } catch (error) {
+          logger.error(`API Call failed: GET ${url}`, error);
+          throw error;
+        }
+      },
+      params
+    );
   }
 
   /**

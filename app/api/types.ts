@@ -135,6 +135,7 @@ export interface InvitationDto {
   inviteeId: number;
   institutionId: number;
   status: InvitationStatus;
+  institutionName: string;
   url: string;
 }
 

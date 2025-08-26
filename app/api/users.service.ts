@@ -33,6 +33,7 @@ export class UsersService {
     try {
       const response = await api.get<UserDto>(url);
       logger.debug(`API Call successful: GET ${url}`);
+      logger.debug(response)
       return response.data;
     } catch (error) {
       logger.error(`API Call failed: GET ${url}`, error);
