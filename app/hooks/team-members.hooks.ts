@@ -1,9 +1,11 @@
 import { TeamMembersService } from "@/api/team-members.service";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { QUERY_KEYS } from "@/constants/QueryKeys";
+import { MUTATION_KEYS } from "@/constants/MutationKeys";
 
 export function useTeamMember(institutionId: number, teamId: number, memberId: number) {
   return useQuery({
-    queryKey: ['team-member', institutionId, teamId, memberId],
+    queryKey: QUERY_KEYS.teamMember(institutionId, teamId, memberId),
     queryFn: () => TeamMembersService.getTeamMember(institutionId, teamId, memberId),
     enabled: !!institutionId && !!teamId && !!memberId,
     staleTime: 1000 * 60 * 5, // 5 minutes
@@ -12,17 +14,18 @@ export function useTeamMember(institutionId: number, teamId: number, memberId: n
 
 export function useTeamMembers(institutionId: number, teamId: number, params?: { page?: number; size?: number }) {
   return useQuery({
-    queryKey: ['team-members', institutionId, teamId, params],
+    queryKey: QUERY_KEYS.teamMembers(institutionId, teamId),
     queryFn: () => TeamMembersService.getTeamMembers(institutionId, teamId, params),
     enabled: !!institutionId && !!teamId,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }
 
-export function useAddTeamMember() {
+export function useAddTeamMember(onSuccess?: () => void, onError?: (error: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: MUTATION_KEYS.addTeamMember,
     mutationFn: ({ institutionId, teamId, data }: {
       institutionId: number;
       teamId: number;
@@ -31,14 +34,21 @@ export function useAddTeamMember() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['team-members'] });
       queryClient.invalidateQueries({ queryKey: ['team-member'] });
+      // Call the custom success callback if provided
+      onSuccess?.();
+    },
+    onError: (error: Error) => {
+      // Call the custom error callback if provided
+      onError?.(error);
     },
   });
 }
 
-export function useUpdateTeamMember() {
+export function useUpdateTeamMember(onSuccess?: () => void, onError?: (error: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: MUTATION_KEYS.updateTeamMember,
     mutationFn: ({ institutionId, teamId, memberId, data }: {
       institutionId: number;
       teamId: number;
@@ -48,14 +58,21 @@ export function useUpdateTeamMember() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['team-members'] });
       queryClient.invalidateQueries({ queryKey: ['team-member'] });
+      // Call the custom success callback if provided
+      onSuccess?.();
+    },
+    onError: (error: Error) => {
+      // Call the custom error callback if provided
+      onError?.(error);
     },
   });
 }
 
-export function useDeleteTeamMember() {
+export function useDeleteTeamMember(onSuccess?: () => void, onError?: (error: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: MUTATION_KEYS.deleteTeamMember,
     mutationFn: ({ institutionId, teamId, memberId }: {
       institutionId: number;
       teamId: number;
@@ -64,6 +81,12 @@ export function useDeleteTeamMember() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['team-members'] });
       queryClient.invalidateQueries({ queryKey: ['team-member'] });
+      // Call the custom success callback if provided
+      onSuccess?.();
+    },
+    onError: (error: Error) => {
+      // Call the custom error callback if provided
+      onError?.(error);
     },
   });
 }

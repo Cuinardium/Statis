@@ -2,18 +2,25 @@ import { InstitutionsService } from "@/api/institutions.service";
 import getIdFromUrl from "@/utils/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCurrentUser } from "./users.hooks";
+import { QUERY_KEYS } from "@/constants/QueryKeys";
+import { MUTATION_KEYS } from "@/constants/MutationKeys";
 
-export function useCreateInstitution() {
+export function useCreateInstitution(onSuccess?: () => void, onError?: (error: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: MUTATION_KEYS.createInstitution,
     mutationFn: InstitutionsService.createInstitution,
     onSuccess: () => {
       // Invalidate user-related queries since creating an institution
       // updates the user's institutionUrl
-      queryClient.invalidateQueries({ queryKey: ['self'] });
-      queryClient.invalidateQueries({ queryKey: ['current-user'] });
-      queryClient.invalidateQueries({ queryKey: ['user'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.currentUser });
+      // Call the custom success callback if provided
+      onSuccess?.();
+    },
+    onError: (error: Error) => {
+      // Call the custom error callback if provided
+      onError?.(error);
     },
   });
 }
@@ -30,7 +37,7 @@ export function useUserInstitution() {
     isPending: isPendingInstitution,
     error,
   } = useQuery({
-    queryKey: ["institution", institutionId],
+    queryKey: institutionId ? QUERY_KEYS.institution(institutionId) : ['institution'],
     queryFn: () => InstitutionsService.getInstitution(institutionId!),
     enabled: !!institutionId,
   });

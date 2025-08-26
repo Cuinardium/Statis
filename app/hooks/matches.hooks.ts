@@ -1,9 +1,11 @@
 import { MatchesService } from "@/api/matches.service";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { QUERY_KEYS } from "@/constants/QueryKeys";
+import { MUTATION_KEYS } from "@/constants/MutationKeys";
 
 export function useMatch(institutionId: number, teamId: number, matchId: number) {
   return useQuery({
-    queryKey: ['match', institutionId, teamId, matchId],
+    queryKey: QUERY_KEYS.match(institutionId, teamId, matchId),
     queryFn: () => MatchesService.getMatch(institutionId, teamId, matchId),
     enabled: !!institutionId && !!teamId && !!matchId,
     staleTime: 1000 * 60 * 5, // 5 minutes
@@ -16,17 +18,18 @@ export function useMatchesByTeam(institutionId: number, teamId: number, params?:
   date?: string;
 }) {
   return useQuery({
-    queryKey: ['matches', institutionId, teamId, params],
+    queryKey: QUERY_KEYS.matches(institutionId, teamId),
     queryFn: () => MatchesService.getMatchesByTeam(institutionId, teamId, params),
     enabled: !!institutionId && !!teamId,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }
 
-export function useCreateMatch() {
+export function useCreateMatch(onSuccess?: () => void, onError?: (error: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: MUTATION_KEYS.createMatch,
     mutationFn: ({ institutionId, teamId, data }: {
       institutionId: number;
       teamId: number;
@@ -35,14 +38,21 @@ export function useCreateMatch() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['matches'] });
       queryClient.invalidateQueries({ queryKey: ['match'] });
+      // Call the custom success callback if provided
+      onSuccess?.();
+    },
+    onError: (error: Error) => {
+      // Call the custom error callback if provided
+      onError?.(error);
     },
   });
 }
 
-export function useUpdateMatch() {
+export function useUpdateMatch(onSuccess?: () => void, onError?: (error: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: MUTATION_KEYS.updateMatch,
     mutationFn: ({ institutionId, teamId, matchId, data }: {
       institutionId: number;
       teamId: number;
@@ -52,14 +62,21 @@ export function useUpdateMatch() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['matches'] });
       queryClient.invalidateQueries({ queryKey: ['match'] });
+      // Call the custom success callback if provided
+      onSuccess?.();
+    },
+    onError: (error: Error) => {
+      // Call the custom error callback if provided
+      onError?.(error);
     },
   });
 }
 
-export function useDeleteMatch() {
+export function useDeleteMatch(onSuccess?: () => void, onError?: (error: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: MUTATION_KEYS.deleteMatch,
     mutationFn: ({ institutionId, teamId, matchId }: {
       institutionId: number;
       teamId: number;
@@ -68,6 +85,12 @@ export function useDeleteMatch() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['matches'] });
       queryClient.invalidateQueries({ queryKey: ['match'] });
+      // Call the custom success callback if provided
+      onSuccess?.();
+    },
+    onError: (error: Error) => {
+      // Call the custom error callback if provided
+      onError?.(error);
     },
   });
 }
@@ -78,17 +101,18 @@ export function useMatchPlayers(institutionId: number, teamId: number, matchId: 
   userId?: number;
 }) {
   return useQuery({
-    queryKey: ['match-players', institutionId, teamId, matchId, params],
+    queryKey: QUERY_KEYS.matchPlayers(institutionId, teamId, matchId),
     queryFn: () => MatchesService.getMatchPlayers(institutionId, teamId, matchId, params),
     enabled: !!institutionId && !!teamId && !!matchId,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }
 
-export function useAssignPlayerToMatch() {
+export function useAssignPlayerToMatch(onSuccess?: () => void, onError?: (error: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: MUTATION_KEYS.assignPlayerToMatch,
     mutationFn: ({ institutionId, teamId, matchId, data }: {
       institutionId: number;
       teamId: number;
@@ -96,16 +120,23 @@ export function useAssignPlayerToMatch() {
       data: { playerId: number }
     }) => MatchesService.assignPlayerToMatch(institutionId, teamId, matchId, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['match-players'] });
-      queryClient.invalidateQueries({ queryKey: ['match'] });
+      queryClient.invalidateQueries({ queryKey: ['match-players'] }); // Keep partial for now
+      queryClient.invalidateQueries({ queryKey: ['match'] }); // Keep partial for now
+      // Call the custom success callback if provided
+      onSuccess?.();
+    },
+    onError: (error: Error) => {
+      // Call the custom error callback if provided
+      onError?.(error);
     },
   });
 }
 
-export function useRemovePlayerFromMatch() {
+export function useRemovePlayerFromMatch(onSuccess?: () => void, onError?: (error: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: MUTATION_KEYS.removePlayerFromMatch,
     mutationFn: ({ institutionId, teamId, matchId, playerId }: {
       institutionId: number;
       teamId: number;
@@ -115,6 +146,12 @@ export function useRemovePlayerFromMatch() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['match-players'] });
       queryClient.invalidateQueries({ queryKey: ['match'] });
+      // Call the custom success callback if provided
+      onSuccess?.();
+    },
+    onError: (error: Error) => {
+      // Call the custom error callback if provided
+      onError?.(error);
     },
   });
 }

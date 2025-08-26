@@ -1,9 +1,11 @@
 import { InstitutionMembersService } from "@/api/institution-members.service";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { QUERY_KEYS } from "@/constants/QueryKeys";
+import { MUTATION_KEYS } from "@/constants/MutationKeys";
 
 export function useInstitutionMember(institutionId: number, userId: number) {
   return useQuery({
-    queryKey: ['institution-member', institutionId, userId],
+    queryKey: QUERY_KEYS.institutionMember(institutionId, userId),
     queryFn: () => InstitutionMembersService.getMember(institutionId, userId),
     enabled: !!institutionId && !!userId,
     staleTime: 1000 * 60 * 5, // 5 minutes
@@ -12,17 +14,18 @@ export function useInstitutionMember(institutionId: number, userId: number) {
 
 export function useInstitutionMembers(institutionId: number, params?: { page?: number; size?: number }) {
   return useQuery({
-    queryKey: ['institution-members', institutionId, params],
+    queryKey: QUERY_KEYS.institutionMembers(institutionId),
     queryFn: () => InstitutionMembersService.getMembers(institutionId, params),
     enabled: !!institutionId,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }
 
-export function useUpdateInstitutionMember() {
+export function useUpdateInstitutionMember(onSuccess?: () => void, onError?: (error: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: MUTATION_KEYS.updateInstitutionMember,
     mutationFn: ({ institutionId, userId, data }: {
       institutionId: number;
       userId: number;
@@ -31,19 +34,32 @@ export function useUpdateInstitutionMember() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['institution-members'] });
       queryClient.invalidateQueries({ queryKey: ['institution-member'] });
+      // Call the custom success callback if provided
+      onSuccess?.();
+    },
+    onError: (error: Error) => {
+      // Call the custom error callback if provided
+      onError?.(error);
     },
   });
 }
 
-export function useDeleteInstitutionMember() {
+export function useDeleteInstitutionMember(onSuccess?: () => void, onError?: (error: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: MUTATION_KEYS.deleteInstitutionMember,
     mutationFn: ({ institutionId, userId }: { institutionId: number; userId: number }) =>
       InstitutionMembersService.deleteMember(institutionId, userId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['institution-members'] });
       queryClient.invalidateQueries({ queryKey: ['institution-member'] });
+      // Call the custom success callback if provided
+      onSuccess?.();
+    },
+    onError: (error: Error) => {
+      // Call the custom error callback if provided
+      onError?.(error);
     },
   });
 }

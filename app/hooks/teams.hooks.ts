@@ -7,27 +7,39 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useCurrentUser } from "./users.hooks";
+import { QUERY_KEYS } from "@/constants/QueryKeys";
+import { MUTATION_KEYS } from "@/constants/MutationKeys";
 
-export function useCreateTeam() {
+export function useCreateTeam(onSuccess?: () => void, onError?: (error: Error) => void) {
   return useMutation({
+    mutationKey: MUTATION_KEYS.createTeam,
     mutationFn: ({ institutionId, name }: { institutionId: number; name: string }) =>
-      TeamsService.createTeam(institutionId, { name })
+      TeamsService.createTeam(institutionId, { name }),
+    onSuccess: () => {
+      // Call the custom success callback if provided
+      onSuccess?.();
+    },
+    onError: (error: Error) => {
+      // Call the custom error callback if provided
+      onError?.(error);
+    },
   });
 }
 
 export function useTeam(institutionId: number, teamId: number) {
   return useQuery({
-    queryKey: ["team", institutionId, teamId],
+    queryKey: QUERY_KEYS.team(institutionId, teamId),
     queryFn: () => TeamsService.getTeam(institutionId, teamId),
     enabled: !!institutionId && !!teamId,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }
 
-export function useUpdateTeam() {
+export function useUpdateTeam(onSuccess?: () => void, onError?: (error: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: MUTATION_KEYS.updateTeam,
     mutationFn: ({
       institutionId,
       teamId,
@@ -38,16 +50,23 @@ export function useUpdateTeam() {
       data: { name: string };
     }) => TeamsService.updateTeam(institutionId, teamId, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["teams"] });
-      queryClient.invalidateQueries({ queryKey: ["team"] });
+      queryClient.invalidateQueries({ queryKey: ["teams"] }); // Keep partial for now
+      queryClient.invalidateQueries({ queryKey: ["team"] }); // Keep partial for now
+      // Call the custom success callback if provided
+      onSuccess?.();
+    },
+    onError: (error: Error) => {
+      // Call the custom error callback if provided
+      onError?.(error);
     },
   });
 }
 
-export function useDeleteTeam() {
+export function useDeleteTeam(onSuccess?: () => void, onError?: (error: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: MUTATION_KEYS.deleteTeam,
     mutationFn: ({
       institutionId,
       teamId,
@@ -58,6 +77,12 @@ export function useDeleteTeam() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teams"] });
       queryClient.invalidateQueries({ queryKey: ["team"] });
+      // Call the custom success callback if provided
+      onSuccess?.();
+    },
+    onError: (error: Error) => {
+      // Call the custom error callback if provided
+      onError?.(error);
     },
   });
 }
@@ -67,7 +92,7 @@ export function useTeamsByInstitution(
   params?: { page?: number; size?: number; userId?: number },
 ) {
   return useQuery({
-    queryKey: ["teams", institutionId, params],
+    queryKey: QUERY_KEYS.teams(institutionId),
     queryFn: () => TeamsService.getTeamsByInstitution(institutionId, params),
     enabled: !!institutionId,
     staleTime: 1000 * 60 * 5, // 5 minutes
@@ -81,7 +106,7 @@ function isValidInstitutionId(id: number | null): id is number {
 
 // Helper function that takes a validated institutionId
 const createTeamQuery = (institutionId: number, teamId: number) => ({
-  queryKey: ["team", institutionId, teamId],
+  queryKey: QUERY_KEYS.team(institutionId, teamId),
   queryFn: () => TeamsService.getTeam(institutionId, teamId),
   enabled: !!teamId,
 });
