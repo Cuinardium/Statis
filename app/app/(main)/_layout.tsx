@@ -1,0 +1,12 @@
+import { Stack } from 'expo-router';
+import { VerifiedOnly } from '@/components/auth/VerifiedOnly';
+
+export default function MainLayout() {
+  return (
+    <VerifiedOnly>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+      </Stack>
+    </VerifiedOnly>
+  );
+}

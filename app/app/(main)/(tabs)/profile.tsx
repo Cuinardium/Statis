@@ -1,15 +1,41 @@
 import React from 'react';
-import { View, Text, ScrollView, Linking, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { useSelf } from '@/hooks/users.hooks';
+import { View, Text, ScrollView, Linking, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { useCurrentUser } from '@/hooks/users.hooks';
 import { useUserInstitution } from '@/hooks/institutions.hooks';
 import { useUserTeams } from '@/hooks/teams.hooks';
+import { useAuth } from '@/providers/AuthProvider';
 import tw from 'twrnc';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function ProfileScreen() {
-  const { data: user, isPending: isPendingUser } = useSelf();
+  const { data: user, isPending: isPendingUser } = useCurrentUser();
   const { institution, isPending: isPendingInstitution } = useUserInstitution();
   const { teams: userTeams, isPending: isPendingTeams } = useUserTeams();
+  const { signOutUser } = useAuth();
+
+  const handleSignOut = async () => {
+    Alert.alert(
+      'Cerrar sesión',
+      '¿Estás seguro de que quieres cerrar sesión?',
+      [
+        {
+          text: 'Cancelar',
+          style: 'cancel',
+        },
+        {
+          text: 'Cerrar sesión',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await signOutUser();
+            } catch (error) {
+              Alert.alert('Error', 'No se pudo cerrar la sesión. Inténtalo de nuevo.');
+            }
+          },
+        },
+      ]
+    );
+  };
 
   if (isPendingUser || !user) {
     return (
@@ -65,10 +91,22 @@ export default function ProfileScreen() {
                 ) : (
                 userTeams.map((team, idx) => (
                     <TouchableOpacity key={idx}>
-                    <Text style={tw`text-green-300 underline`}>{team.name ?? '—'}</Text>
+                    <Text style={tw`text-green-300 underline`}>{team?.name ?? '—'}</Text>
                     </TouchableOpacity>
                 ))
                 )}
+            </View>
+
+            {/* Sign Out Button */}
+            <View style={tw`mt-8`}>
+                <TouchableOpacity
+                    onPress={handleSignOut}
+                    style={tw`bg-red-600 py-3 rounded-lg`}
+                >
+                    <Text style={tw`text-white text-center font-semibold`}>
+                        Cerrar sesión
+                    </Text>
+                </TouchableOpacity>
             </View>
         </ScrollView>
     </SafeAreaView>

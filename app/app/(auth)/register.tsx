@@ -91,7 +91,7 @@ export default function Register() {
         </Text>
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={() => router.replace('/(auth)')}>
+      <TouchableOpacity onPress={() => router.replace('/(auth)/login')}>
         <Text style={tw`text-green-500 text-center underline mt-4`}>
           ¿Ya tienes una cuenta? Inicia sesión
         </Text>

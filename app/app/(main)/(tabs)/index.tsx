@@ -3,12 +3,12 @@ import { View, Text, ActivityIndicator, ScrollView } from 'react-native';
 import tw from 'twrnc';
 import { useUserInstitution } from '@/hooks/institutions.hooks';
 import { useUserTeams } from '@/hooks/teams.hooks';
-import { useSelf } from '@/hooks/users.hooks';
+import { useCurrentUser } from '@/hooks/users.hooks';
 
 export default function HomeScreen() {
   const { institution, isPending: isPendingInstitution } = useUserInstitution();
   const { teams: userTeams, isPending: isPendingTeams } = useUserTeams();
-  const { data: user, isPending: isPendingUser } = useSelf();
+  const { data: user, isPending: isPendingUser } = useCurrentUser();
 
   const loading = isPendingInstitution || isPendingTeams || isPendingUser;
 
