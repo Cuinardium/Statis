@@ -129,7 +129,8 @@ public class InvitationController {
             summary = "Accept or decline invitation",
             description =
                     "Accepts or declines an invitation. Only the invited user can accept or"
-                            + " decline.")
+                            + " decline. **Side effect:** Accepting an invitation will automatically"
+                            + " decline all other pending invitations for the user.")
     @ApiResponses({
         @ApiResponse(
                 responseCode = "200",

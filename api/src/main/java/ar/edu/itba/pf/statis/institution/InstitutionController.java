@@ -41,7 +41,8 @@ public class InstitutionController {
     /** POST */
     @Operation(summary = "Create institution", description = "Creates a new institution with the provided details. The authenticated user"
             + " will be set as the creator of the institution, only one institution can"
-            + " be created per user.")
+            + " be created per user. **Side effect:** Creating an institution will automatically"
+            + " decline all other pending invitations for the user.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Institution created successfully"),
             @ApiResponse(responseCode = "400", description = "Bad Request - Invalid request body or user already has an institution"),
