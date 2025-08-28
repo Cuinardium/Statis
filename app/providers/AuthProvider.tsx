@@ -1,8 +1,16 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { onAuthStateChanged, User, sendEmailVerification, signOut, createUserWithEmailAndPassword, updateProfile, signInWithEmailAndPassword, applyActionCode } from 'firebase/auth';
-import { auth } from '../firebase.config';
-import { useQueryClient } from '@tanstack/react-query';
-import * as Linking from 'expo-linking';
+import React, { createContext, useContext, useEffect, useState } from "react";
+import {
+  onAuthStateChanged,
+  User,
+  sendEmailVerification,
+  signOut,
+  createUserWithEmailAndPassword,
+  updateProfile,
+  signInWithEmailAndPassword,
+} from "firebase/auth";
+import { auth } from "../firebase.config";
+import { useQueryClient } from "@tanstack/react-query";
+import { authErrorEs } from "../utils/authErrors";
 
 const AuthContext = createContext<{
   user: User | null;
@@ -13,7 +21,16 @@ const AuthContext = createContext<{
   refreshUser: () => Promise<void>;
   isEmailVerified: boolean;
   isLoading: boolean;
-}>({ user: null, registerUser: async () => { throw new Error('Not implemented'); }, loginUser: async () => { throw new Error('Not implemented'); }, sendVerificationEmail: async () => {}, signOutUser: async () => {}, refreshUser: async () => {}, isEmailVerified: false, isLoading: true });
+}>({
+  user: null,
+  registerUser: async () => { throw new Error("Not implemented"); },
+  loginUser: async () => { throw new Error("Not implemented"); },
+  sendVerificationEmail: async () => {},
+  signOutUser: async () => {},
+  refreshUser: async () => {},
+  isEmailVerified: false,
+  isLoading: true,
+});
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -21,37 +38,54 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const queryClient = useQueryClient();
 
   useEffect(() => {
+    auth.languageCode = "es";
+
     const unsubscribe = onAuthStateChanged(auth, (u) => {
       setUser(u);
       setLoading(false);
     });
-
     return unsubscribe;
   }, []);
 
-  const registerUser = async (email: string, password: string, name: string): Promise<User> => {
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    await updateProfile(userCredential.user, { displayName: name });
-    await sendEmailVerification(userCredential.user);
-    return userCredential.user;
+  const registerUser = async (
+    email: string,
+    password: string,
+    name: string,
+  ): Promise<User> => {
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(cred.user, { displayName: name });
+      await sendEmailVerification(cred.user);
+      return cred.user;
+    } catch (e: any) {
+      throw new Error(authErrorEs(e?.code));
+    }
   };
 
   const loginUser = async (email: string, password: string): Promise<User> => {
-    const userCredential = await signInWithEmailAndPassword(auth, email, password);
-    return userCredential.user;
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      return cred.user;
+    } catch (e: any) {
+      throw new Error(authErrorEs(e?.code));
+    }
   };
 
   const sendVerificationEmail = async () => {
     if (user && !user.emailVerified) {
-      await sendEmailVerification(user);
+      try {
+        await sendEmailVerification(user);
+      } catch (e: any) {
+        throw new Error(authErrorEs(e?.code));
+      }
     }
   };
 
   const signOutUser = async () => {
     await signOut(auth);
     setUser(null);
-    setLoading(false)
-    queryClient.invalidateQueries({refetchType: 'none'});
+    setLoading(false);
+    queryClient.clear();
   };
 
   const refreshUser = async () => {
@@ -65,7 +99,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const isEmailVerified = user?.emailVerified ?? false;
 
   return (
-    <AuthContext.Provider value={{ user, registerUser, loginUser, sendVerificationEmail, signOutUser, refreshUser, isEmailVerified, isLoading: loading }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        registerUser,
+        loginUser,
+        sendVerificationEmail,
+        signOutUser,
+        refreshUser,
+        isEmailVerified,
+        isLoading: loading,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
