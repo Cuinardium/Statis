@@ -1,65 +1,52 @@
 import { useRouter } from "expo-router";
- import React from "react";
- import {
-   Text,
-   TouchableOpacity,
-   View,
-   ScrollView,
- } from "react-native";
- import { useForm, Controller } from "react-hook-form";
- import { zodResolver } from "@hookform/resolvers/zod";
- import { z } from "zod";
- import MaterialIcons from "@expo/vector-icons/MaterialIcons";
- import tw from "twrnc";
- import { useAuth } from "@/providers/AuthProvider";
+import React from "react";
+import { Text, TouchableOpacity, View, ScrollView } from "react-native";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import tw from "twrnc";
+import { useAuth } from "@/providers/AuthProvider";
 import { emailSchema } from "@/api/schemas/common.schemas";
-import Input from "@/components/ui/Input";
+import EmailInput from "@/components/ui/EmailInput";
+import PasswordInput from "@/components/ui/PasswordInput";
 
- // Zod validation schema
- const loginSchema = z.object({
-   email: emailSchema,
-   password: z
-     .string()
-     .min(1, "Por favor, ingresa tu contraseña"),
- });
+// Zod validation schema
+const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, "Por favor, ingresa tu contraseña"),
+});
 
- type LoginFormData = z.infer<typeof loginSchema>;
+type LoginFormData = z.infer<typeof loginSchema>;
 
- export default function Login() {
-   const router = useRouter();
-   const { loginUser } = useAuth();
+export default function Login() {
+  const router = useRouter();
+  const { loginUser } = useAuth();
 
-    // React Hook Form setup
-    const {
-      control,
-      handleSubmit,
-      formState: { errors, isSubmitting, isValid },
-      setError,
-      clearErrors,
-      setValue,
-    } = useForm<LoginFormData>({
-     resolver: zodResolver(loginSchema),
-     defaultValues: {
-       email: "",
-       password: "",
-     },
-   });
+  const {
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting, isValid },
+    setError,
+    clearErrors,
+    setValue,
+  } = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: "", password: "" },
+  });
 
-   const [showPassword, setShowPassword] = React.useState(false);
-
-   // Form submission handler
-   const onSubmit = async (data: LoginFormData) => {
-     clearErrors();
-     try {
-       await loginUser(data.email.trim(), data.password.trim());
-       router.replace("/(main)/(tabs)");
-      } catch (e: any) {
-        const msg = e?.message ?? "No se pudo iniciar sesión. Intentá de nuevo.";
-        setError("root", { message: msg });
-        setValue("email", ""); // Clear email field
-        setValue("password", ""); // Clear password field
-      }
-   };
+  const onSubmit = async (data: LoginFormData) => {
+    clearErrors();
+    try {
+      await loginUser(data.email.trim(), data.password.trim());
+      router.replace("/(main)/(tabs)");
+    } catch (e: any) {
+      const msg = e?.message ?? "No se pudo iniciar sesión. Intentá de nuevo.";
+      setError("root", { message: msg });
+      setValue("email", "");
+      setValue("password", "");
+    }
+  };
 
   return (
     <ScrollView
@@ -83,72 +70,58 @@ import Input from "@/components/ui/Input";
 
       {/* Form */}
       <View style={tw`px-6`}>
-        {/* Email Input */}
-        <Text style={tw`text-white text-sm font-medium mb-1`}>Correo Electrónico</Text>
+        {/* Email */}
+        <Text style={tw`text-white text-sm font-medium mb-1`}>
+          Correo Electrónico
+        </Text>
         <Controller
           control={control}
           name="email"
           render={({ field: { onChange, onBlur, value } }) => (
-            <Input
-              icon="email"
+            <EmailInput
               value={value}
               onChangeText={onChange}
-              placeholder="tu@email.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
+              onBlur={onBlur}
               editable={!isSubmitting}
               returnKeyType="next"
             />
           )}
         />
         {errors.email && (
-          <Text style={tw`text-red-400 text-sm mt-1`}>{errors.email.message}</Text>
+          <Text style={tw`text-red-400 text-sm mt-1`}>
+            {errors.email.message}
+          </Text>
         )}
         <View style={tw`mb-3`} />
 
-        {/* Password Input */}
+        {/* Password */}
         <Text style={tw`text-white text-sm font-medium mb-1`}>Contraseña</Text>
         <Controller
           control={control}
           name="password"
           render={({ field: { onChange, onBlur, value } }) => (
-            <Input
-              icon="lock"
+            <PasswordInput
               value={value}
               onChangeText={onChange}
+              onBlur={onBlur}
               placeholder="Ingresa tu contraseña"
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
-              autoCorrect={false}
               editable={!isSubmitting}
               returnKeyType="go"
               onSubmitEditing={handleSubmit(onSubmit)}
-              rightElement={
-                <TouchableOpacity
-                  onPress={() => setShowPassword(!showPassword)}
-                  style={tw`ml-2`}
-                  disabled={isSubmitting}
-                >
-                  <MaterialIcons
-                    name={showPassword ? "visibility-off" : "visibility"}
-                    size={18}
-                    color="#9ca3af"
-                  />
-                </TouchableOpacity>
-              }
             />
           )}
         />
         {errors.password && (
-          <Text style={tw`text-red-400 text-sm mt-1`}>{errors.password.message}</Text>
+          <Text style={tw`text-red-400 text-sm mt-1`}>
+            {errors.password.message}
+          </Text>
         )}
         <View style={tw`mb-4`} />
 
         {/* Login Button */}
         <TouchableOpacity
           onPress={handleSubmit(onSubmit)}
-          style={tw`${!isSubmitting && isValid ? "bg-green-600" : "bg-green-900"} p-3 rounded-xl items-center mb-4 ${(!isValid || isSubmitting) ? "opacity-50" : ""}`}
+          style={tw`${!isSubmitting && isValid ? "bg-green-600" : "bg-green-900"} p-3 rounded-xl items-center mb-4 ${!isValid || isSubmitting ? "opacity-50" : ""}`}
           disabled={!isValid || isSubmitting}
         >
           <Text style={tw`text-white font-semibold text-base`}>
@@ -156,10 +129,14 @@ import Input from "@/components/ui/Input";
           </Text>
         </TouchableOpacity>
 
-        {/* Error Message - positioned between button and register link */}
+        {/* Error Message */}
         {errors.root?.message && (
-          <View style={tw`bg-red-900/30 p-3 rounded-xl mb-4 border border-red-500/30`}>
-            <Text style={tw`text-red-400 text-center text-sm`}>{errors.root.message}</Text>
+          <View
+            style={tw`bg-red-900/30 p-3 rounded-xl mb-4 border border-red-500/30`}
+          >
+            <Text style={tw`text-red-400 text-center text-sm`}>
+              {errors.root.message}
+            </Text>
           </View>
         )}
 

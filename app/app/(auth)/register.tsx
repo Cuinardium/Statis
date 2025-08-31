@@ -1,97 +1,84 @@
-import { useRegister } from '@/hooks/users.hooks';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import tw from 'twrnc';
-import { useAuth } from '@/providers/AuthProvider';
+import { useRegister } from "@/hooks/users.hooks";
+import { useRouter } from "expo-router";
+import React, { useState, useEffect } from "react";
+import { TouchableOpacity, Text, View } from "react-native";
+import { useAuth } from "@/providers/AuthProvider";
+import RegisterForm, {
+  RegisterFormFields,
+} from "@/components/auth/RegisterForm";
+import tw from "twrnc";
 
 export default function Register() {
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
-  const [birthDate, setBirthdate] = useState('');
-  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-
   const router = useRouter();
   const { registerUser } = useAuth();
-  const { mutateAsync: register } = useRegister(); 
+  const { mutateAsync: register } = useRegister();
 
-  const handleRegister = async () => {
-    if (!email || !name || !birthDate || !password) {
-      Alert.alert('Error', 'Por favor completa todos los campos.');
-      return;
+  const [firebaseError, setFirebaseError] = useState<string | null>(null);
+
+  // Auto-clear error after 6 seconds
+  useEffect(() => {
+    if (firebaseError) {
+      const timeout = setTimeout(() => {
+        setFirebaseError(null);
+      }, 6000); // 6 seconds
+
+      return () => clearTimeout(timeout);
     }
+  }, [firebaseError]);
 
+  const handleRegister = async (data: RegisterFormFields) => {
     setLoading(true);
-
+    setFirebaseError(null);
     try {
-      await registerUser(email, password, name);
-      await register({ name, birthDate });
-
-      Alert.alert('Éxito', '¡Cuenta creada correctamente! Revisa tu correo para verificar tu cuenta.');
-      router.replace('/(auth)/verify-email');
+      await registerUser(data.email, data.password, data.name);
+      await register({ name: data.name, birthDate: data.birthDate }); // birthDate in DD/MM/YYYY format
+      router.replace("/(auth)/verify-email");
     } catch (error: any) {
-      console.error('Error al registrar:', error);
-      Alert.alert('Error', error.message);
+      const errorMessage = error.message || "Error al crear la cuenta. Inténtalo de nuevo.";
+      setFirebaseError(errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
+  const handleNavigateToLogin = () => {
+    router.replace("/(auth)/login");
+  };
+
   return (
-    <View style={tw`flex-1 justify-center px-6 bg-black`}>
-      <Text style={tw`text-green-500 text-2xl font-bold text-center mb-6`}>Crear una cuenta</Text>
+    <View style={tw`flex-1 bg-black justify-center px-6`}>
+      <View style={tw`w-full max-w-md mx-auto`}>
+        {/* Header */}
+        <View style={tw`items-center mb-8`}>
+          <Text style={tw`text-white text-3xl font-bold mb-2`}>
+            Crear Cuenta
+          </Text>
+          <Text style={tw`text-gray-300 text-center`}>
+            Regístrate para comenzar tu experiencia
+          </Text>
+        </View>
 
-      <TextInput
-        placeholder="Nombre completo"
-        placeholderTextColor="#9ca3af"
-        value={name}
-        onChangeText={setName}
-        style={tw`bg-white text-black rounded-lg px-4 py-3 mb-4`}
-      />
+        <RegisterForm
+          loading={loading}
+          onSubmit={handleRegister}
+        />
 
-      <TextInput
-        placeholder="Fecha de nacimiento (AAAA-MM-DD)"
-        placeholderTextColor="#9ca3af"
-        value={birthDate}
-        onChangeText={setBirthdate}
-        style={tw`bg-white text-black rounded-lg px-4 py-3 mb-4`}
-      />
+        {/* Firebase Error Message */}
+        {firebaseError && (
+          <View style={tw`bg-red-900/30 p-3 rounded-xl mt-6 mb-4 border border-red-500/30`}>
+            <Text style={tw`text-red-400 text-center text-sm`}>{firebaseError}</Text>
+          </View>
+        )}
 
-      <TextInput
-        placeholder="Correo electrónico"
-        placeholderTextColor="#9ca3af"
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        style={tw`bg-white text-black rounded-lg px-4 py-3 mb-4`}
-      />
-
-      <TextInput
-        placeholder="Contraseña"
-        placeholderTextColor="#9ca3af"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        style={tw`bg-white text-black rounded-lg px-4 py-3 mb-6`}
-      />
-
-      <TouchableOpacity
-        onPress={handleRegister}
-        style={tw`bg-green-600 py-3 rounded-lg`}
-        disabled={loading}
-      >
-        <Text style={tw`text-black text-center font-semibold`}>
-          {loading ? 'Registrando...' : 'Registrarse'}
-        </Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity onPress={() => router.replace('/(auth)/login')}>
-        <Text style={tw`text-green-500 text-center underline mt-4`}>
-          ¿Ya tienes una cuenta? Inicia sesión
-        </Text>
-      </TouchableOpacity>
+        {/* Login Link */}
+        <View style={tw`items-center mt-8`}>
+          <Text style={tw`text-gray-400 mb-2`}>¿Ya tienes una cuenta?</Text>
+          <TouchableOpacity onPress={handleNavigateToLogin}>
+            <Text style={tw`text-green-500 font-semibold`}>Iniciar sesión</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
     </View>
   );
 }
