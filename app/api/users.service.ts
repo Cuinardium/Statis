@@ -1,6 +1,6 @@
-import api from '@/lib/axios';
-import { logger } from '@/utils/logger';
-import { UserDto, CreateUserRequest } from './types';
+import api from "@/lib/axios";
+import { logger } from "@/utils/logger";
+import { UserDto, CreateUserRequest } from "./types";
 
 /**
  * Users API service
@@ -11,8 +11,9 @@ export class UsersService {
    * POST /users
    */
   static async createUser(data: CreateUserRequest): Promise<UserDto> {
-    const url = '/users';
+    const url = "/users";
     logger.debug(`API Call: POST ${url}`);
+
     try {
       const response = await api.post<UserDto>(url, data);
       logger.debug(`API Call successful: POST ${url}`);
@@ -28,7 +29,7 @@ export class UsersService {
    * GET /users/me
    */
   static async getCurrentUser(): Promise<UserDto> {
-    const url = '/users/me';
+    const url = "/users/me";
     logger.debug(`API Call: GET ${url}`);
     try {
       const response = await api.get<UserDto>(url);
@@ -57,4 +58,3 @@ export class UsersService {
     }
   }
 }
-

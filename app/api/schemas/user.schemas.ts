@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseDMY, isValidDateParts, isPastOrToday } from '@/utils/dateUtils';
 
 export const createUserRequestSchema = z.object({
   name: z.string()
@@ -6,11 +7,28 @@ export const createUserRequestSchema = z.object({
     .max(100, 'El nombre no puede tener más de 100 caracteres'),
   birthDate: z.string()
     .min(1, 'La fecha de nacimiento es obligatoria')
-    .refine((date) => {
-      const birthDate = new Date(date);
-      const today = new Date();
-      return birthDate < today;
-    }, 'La fecha de nacimiento debe ser en el pasado')
+    .superRefine((val, ctx) => {
+      const parts = parseDMY(val);
+      if (!parts || !isValidDateParts(parts)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "La fecha de nacimiento no es válida",
+        });
+        return;
+      }
+      if (!isPastOrToday(parts)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "La fecha de nacimiento debe ser en el pasado",
+        });
+      }
+      if (parts.year < 1900) {
+        ctx.addIssue({
+          code: "custom",
+          message: "La fecha de nacimiento debe ser posterior a 1900",
+        });
+      }
+    })
 });
 
 export const userDtoSchema = z.object({
