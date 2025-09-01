@@ -6,6 +6,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import RegisterForm, {
   RegisterFormFields,
 } from "@/components/auth/RegisterForm";
+import { convertDMYToISO } from "@/utils/dateUtils";
 import tw from "twrnc";
 
 export default function Register() {
@@ -32,7 +33,14 @@ export default function Register() {
     setFirebaseError(null);
     try {
       await registerUser(data.email, data.password, data.name);
-      await register({ name: data.name, birthDate: data.birthDate }); // birthDate in DD/MM/YYYY format
+      
+      // Convert birthDate from DD/MM/YYYY to ISO format (YYYY-MM-DD) for backend
+      const isoBirthDate = convertDMYToISO(data.birthDate);
+      if (!isoBirthDate) {
+        throw new Error("Fecha de nacimiento inválida");
+      }
+      
+      await register({ name: data.name, birthDate: isoBirthDate });
       router.replace("/(auth)/verify-email");
     } catch (error: any) {
       const errorMessage = error.message || "Error al crear la cuenta. Inténtalo de nuevo.";

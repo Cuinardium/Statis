@@ -78,3 +78,13 @@ export const parseDateFromString = (dateString: string): Date => {
   if (!parts) return new Date();
   return new Date(parts.year, parts.month - 1, parts.day);
 };
+
+/**
+ * Converts a date string from DD/MM/YYYY format to ISO format (YYYY-MM-DD)
+ * for API calls to the backend
+ */
+export const convertDMYToISO = (dmyString: string): string | null => {
+  const parts = parseDMY(dmyString);
+  if (!parts || !isValidDateParts(parts)) return null;
+  return partsToISO(parts);
+};
