@@ -25,6 +25,26 @@ export function useCreateInstitution(onSuccess?: () => void, onError?: (error: E
   });
 }
 
+export function useUpdateInstitution(onSuccess?: () => void, onError?: (error: Error) => void) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationKey: MUTATION_KEYS.updateInstitution,
+    mutationFn: ({ institutionId, data }: { institutionId: number; data: { name: string } }) =>
+      InstitutionsService.updateInstitution(institutionId, data),
+    onSuccess: (_, variables) => {
+      // Invalidate the specific institution query
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.institution(variables.institutionId) });
+      // Call the custom success callback if provided
+      onSuccess?.();
+    },
+    onError: (error: Error) => {
+      // Call the custom error callback if provided
+      onError?.(error);
+    },
+  });
+}
+
 export function useUserInstitution() {
   const { data: self, isPending: isPendingSelf } = useCurrentUser();
 

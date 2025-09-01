@@ -13,6 +13,7 @@ export const MUTATION_KEYS = {
 
   // Institution mutations
   createInstitution: ['institutions', 'create'] as const,
+  updateInstitution: ['institutions', 'update'] as const,
 
   // Team mutations
   createTeam: ['teams', 'create'] as const,

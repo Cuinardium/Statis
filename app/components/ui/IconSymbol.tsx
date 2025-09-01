@@ -19,7 +19,12 @@ const MAPPING = {
   'chevron.left.forwardslash.chevron.right': 'code',
   'chevron.right': 'chevron-right',
   'plus': 'add',
-  'person.fill':'person'
+  'person.fill':'person',
+  'building.2.fill': 'business',
+  'pencil': 'edit',
+  'xmark': 'close',
+  'chevron.up': 'keyboard-arrow-up',
+  'chevron.down': 'keyboard-arrow-down'
 } as IconMapping;
 
 /**

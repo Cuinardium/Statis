@@ -38,11 +38,11 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
-          name="create"
+          name="organizations"
           options={{
-            title: 'Crear',
+            title: 'Orgs',
             tabBarIcon: ({ color }) => (
-              <IconSymbol size={28} name="plus" color={color} />
+              <IconSymbol size={28} name="building.2.fill" color={color} />
             ),
           }}
         />
