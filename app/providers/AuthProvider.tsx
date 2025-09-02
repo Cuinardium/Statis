@@ -18,7 +18,7 @@ const AuthContext = createContext<{
   loginUser: (email: string, password: string) => Promise<User>;
   sendVerificationEmail: () => Promise<void>;
   signOutUser: () => Promise<void>;
-  refreshUser: () => Promise<void>;
+  refreshUser: () => Promise<User | undefined>;
   isEmailVerified: boolean;
   isLoading: boolean;
 }>({
@@ -27,7 +27,7 @@ const AuthContext = createContext<{
   loginUser: async () => { throw new Error("Not implemented"); },
   sendVerificationEmail: async () => {},
   signOutUser: async () => {},
-  refreshUser: async () => {},
+  refreshUser: async () => { throw new Error("Not implemented"); },
   isEmailVerified: false,
   isLoading: true,
 });
@@ -93,7 +93,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     if (!u) return;
     await u.reload();
     await u.getIdToken(true);
-    setUser(auth.currentUser);
+
+    setUser({ ...u});
+    return u;
   };
 
   const isEmailVerified = user?.emailVerified ?? false;
