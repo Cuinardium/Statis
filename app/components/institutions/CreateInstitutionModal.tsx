@@ -2,7 +2,6 @@ import React from "react";
 import {
   View,
   Text,
-  SafeAreaView,
   KeyboardAvoidingView,
   Platform,
   TouchableOpacity,
@@ -11,6 +10,7 @@ import {
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import tw from "twrnc";
 import CreateInstitutionForm from "@/components/institutions/CreateInstitutionForm";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 interface CreateInstitutionModalProps {
   visible: boolean;
