@@ -200,16 +200,7 @@ const WelcomeScreen: React.FC = () => {
         visible={isModalVisible}
         onClose={() => setModalVisible(false)}
         onSubmit={handleCreateInstitution}
-        onSuccess={() => {
-          // This will be called when the institution is created successfully
-          // The form will clear its input through this callback
-        }}
         isLoading={createInstitution.isPending}
-        error={
-          createInstitution.error instanceof Error
-            ? createInstitution.error.message
-            : null
-        }
       />
       </SafeAreaView>
     </WithoutInstitutionOnly>

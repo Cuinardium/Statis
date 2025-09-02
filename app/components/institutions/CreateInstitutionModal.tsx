@@ -16,18 +16,14 @@ interface CreateInstitutionModalProps {
   visible: boolean;
   onClose: () => void;
   onSubmit: (name: string) => void;
-  onSuccess?: () => void;
   isLoading: boolean;
-  error: string | null;
 }
 
 const CreateInstitutionModal: React.FC<CreateInstitutionModalProps> = ({
   visible,
   onClose,
   onSubmit,
-  onSuccess,
   isLoading,
-  error,
 }) => {
   return (
     <Modal
@@ -62,9 +58,7 @@ const CreateInstitutionModal: React.FC<CreateInstitutionModalProps> = ({
 
             <CreateInstitutionForm
               onSubmit={onSubmit}
-              onSuccess={onSuccess}
               isLoading={isLoading}
-              error={error}
             />
           </View>
         </KeyboardAvoidingView>
