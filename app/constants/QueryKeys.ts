@@ -24,7 +24,7 @@ export const QUERY_KEYS = {
 
   // Institution member queries
   institutionMembers: (institutionId: number) => ['institution-members', institutionId] as const,
-  institutionMember: (institutionId: number, userId: number) => ['institution-member', institutionId, userId] as const,
+  institutionMember: (institutionId: number | undefined, userId: number | undefined) => ['institution-member', institutionId, userId] as const,
 
   // Match queries
   matches: (institutionId: number, teamId: number) => ['matches', institutionId, teamId] as const,

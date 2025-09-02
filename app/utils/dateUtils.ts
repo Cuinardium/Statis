@@ -1,12 +1,9 @@
 export type DateParts = { day: number; month: number; year: number };
 
-export const clamp = (n: number, min: number, max: number) =>
-  Math.min(Math.max(n, min), max);
-
-export const isLeapYear = (y: number) =>
+ const isLeapYear = (y: number) =>
   (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 
-export const daysInMonth = (y: number, m: number) => {
+ const daysInMonth = (y: number, m: number) => {
   if (m < 1 || m > 12) return 0;
   return [31, isLeapYear(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][
     m - 1
@@ -16,17 +13,6 @@ export const daysInMonth = (y: number, m: number) => {
 export const parseDMY = (val: string): DateParts | null => {
   if (!val || !val.includes("/")) return null;
   const [dStr, mStr, yStr] = val.split("/");
-  const d = Number(dStr),
-    m = Number(mStr),
-    y = Number(yStr);
-  if (!Number.isInteger(d) || !Number.isInteger(m) || !Number.isInteger(y))
-    return null;
-  return { day: d, month: m, year: y };
-};
-
-export const parseISODate = (val: string): DateParts | null => {
-  if (!val || !val.includes("-")) return null;
-  const [yStr, mStr, dStr] = val.split("-");
   const d = Number(dStr),
     m = Number(mStr),
     y = Number(yStr);
@@ -60,12 +46,6 @@ export const isPastOrToday = ({ year, month, day }: DateParts) => {
   return a <= b;
 };
 
-export const normalizeAnyToISO = (val: string): string | null => {
-  const parts = val.includes("/") ? parseDMY(val) : parseISODate(val);
-  if (!parts || !isValidDateParts(parts)) return null;
-  return partsToISO(parts);
-};
-
 export const formatDateToString = (date: Date): string => {
   const day = date.getDate().toString().padStart(2, '0');
   const month = (date.getMonth() + 1).toString().padStart(2, '0');
@@ -87,4 +67,22 @@ export const convertDMYToISO = (dmyString: string): string | null => {
   const parts = parseDMY(dmyString);
   if (!parts || !isValidDateParts(parts)) return null;
   return partsToISO(parts);
+};
+
+/**
+ * Formats an ISO date string to DMY format (DD/MM/YYYY)
+ * @param isoDateString - ISO date string (e.g., "2024-01-15T00:00:00.000Z" or "2024-01-15")
+ * @returns Formatted date string in DD/MM/YYYY format or fallback message
+ */
+export const formatISOToDMY = (isoDateString: string): string => {
+  if (!isoDateString) return 'No disponible';
+  try {
+    const date = new Date(isoDateString);
+    if (isNaN(date.getTime())) {
+      return 'Fecha inválida';
+    }
+    return formatDateToString(date);
+  } catch {
+    return 'Fecha inválida';
+  }
 };
