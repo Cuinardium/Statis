@@ -7,6 +7,7 @@ import {
   createUserWithEmailAndPassword,
   updateProfile,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
 } from "firebase/auth";
 import { auth } from "../firebase.config";
 import { useQueryClient } from "@tanstack/react-query";
@@ -17,6 +18,7 @@ const AuthContext = createContext<{
   registerUser: (email: string, password: string, name: string) => Promise<User>;
   loginUser: (email: string, password: string) => Promise<User>;
   sendVerificationEmail: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   signOutUser: () => Promise<void>;
   refreshUser: () => Promise<User | undefined>;
   isEmailVerified: boolean;
@@ -26,6 +28,7 @@ const AuthContext = createContext<{
   registerUser: async () => { throw new Error("Not implemented"); },
   loginUser: async () => { throw new Error("Not implemented"); },
   sendVerificationEmail: async () => {},
+  resetPassword: async () => {},
   signOutUser: async () => {},
   refreshUser: async () => { throw new Error("Not implemented"); },
   isEmailVerified: false,
@@ -81,6 +84,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  const resetPassword = async (email: string) => {
+    try {
+      await sendPasswordResetEmail(auth, email);
+    } catch (e: any) {
+      throw new Error(authErrorEs(e?.code));
+    }
+  };
+
   const signOutUser = async () => {
     await signOut(auth);
     setUser(null);
@@ -107,6 +118,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         registerUser,
         loginUser,
         sendVerificationEmail,
+        resetPassword,
         signOutUser,
         refreshUser,
         isEmailVerified,
