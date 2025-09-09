@@ -1,4 +1,5 @@
 import { useRegister } from "@/hooks/users.hooks";
+import { RegistrationStorage } from "@/utils/registrationStorage";
 import { useRouter } from "expo-router";
 import React, { useState, useEffect } from "react";
 import { TouchableOpacity, Text, View } from "react-native";
@@ -16,6 +17,7 @@ export default function Register() {
   const { mutateAsync: register } = useRegister();
 
   const [firebaseError, setFirebaseError] = useState<string | null>(null);
+  const [apiWarning, setApiWarning] = useState<string | null>(null);
 
   // Auto-clear error after 6 seconds
   useEffect(() => {
@@ -31,24 +33,43 @@ export default function Register() {
   const handleRegister = async (data: RegisterFormFields) => {
     setLoading(true);
     setFirebaseError(null);
+    setApiWarning(null);
+
     try {
-      await registerUser(data.email, data.password, data.name);
-      
       // Convert birthDate from DD/MM/YYYY to ISO format (YYYY-MM-DD) for backend
       const isoBirthDate = convertDMYToISO(data.birthDate);
       if (!isoBirthDate) {
         throw new Error("Fecha de nacimiento inválida");
       }
-      
-      await register({ name: data.name, birthDate: isoBirthDate });
-      router.replace("/(auth)/verify-email");
+      // Cache registration data before Firebase call
+      await RegistrationStorage.cacheRegistrationData({ name: data.name, birthDate: isoBirthDate });
+
+      // Step 1: Firebase registration
+      try {
+        await registerUser(data.email, data.password, data.name);
+      } catch (firebaseErr: any) {
+        setFirebaseError(firebaseErr.message || "No se pudo crear la cuenta. Verifica tu correo y contraseña.");
+        setLoading(false);
+        return;
+      }
+
+      // Step 2: API registration
+      try {
+        await register({ name: data.name, birthDate: isoBirthDate });
+        // Clear cached data on success
+        await RegistrationStorage.clearCachedData();
+        router.replace("/(auth)/verify-email");
+      } catch (apiErr: any) {
+        setApiWarning("Tu cuenta fue creada, pero hubo un problema configurando tu perfil. Por favor verifica tu correo. Intentaremos recuperarlo automáticamente.");
+        router.replace("/(auth)/verify-email");
+      }
     } catch (error: any) {
-      const errorMessage = error.message || "Error al crear la cuenta. Inténtalo de nuevo.";
-      setFirebaseError(errorMessage);
+      setFirebaseError(error.message || "Error al crear la cuenta. Inténtalo de nuevo.");
     } finally {
       setLoading(false);
     }
   };
+
 
   const handleNavigateToLogin = () => {
     router.replace("/(auth)/login");
@@ -76,6 +97,13 @@ export default function Register() {
         {firebaseError && (
           <View style={tw`bg-red-900/30 p-3 rounded-xl mt-6 mb-4 border border-red-500/30`}>
             <Text style={tw`text-red-400 text-center text-sm`}>{firebaseError}</Text>
+          </View>
+        )}
+
+        {/* API Warning Message */}
+        {apiWarning && (
+          <View style={tw`bg-yellow-900/30 p-3 rounded-xl mt-6 mb-4 border border-yellow-500/30`}>
+            <Text style={tw`text-yellow-400 text-center text-sm`}>{apiWarning}</Text>
           </View>
         )}
 

@@ -12,6 +12,7 @@ import {
 import { auth } from "../firebase.config";
 import { useQueryClient } from "@tanstack/react-query";
 import { authErrorEs } from "../utils/authErrors";
+import { RegistrationStorage } from "../utils/registrationStorage";
 
 const AuthContext = createContext<{
   user: User | null;
@@ -94,6 +95,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signOutUser = async () => {
     await signOut(auth);
+    await RegistrationStorage.clearCachedData();
     setUser(null);
     setLoading(false);
     queryClient.clear();
