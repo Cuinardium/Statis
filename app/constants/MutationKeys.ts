@@ -8,8 +8,10 @@ export const MUTATION_KEYS = {
   createUser: ['users', 'create'] as const,
 
   // Invitation mutations
+  createInvitation: ['invitations', 'create'] as const,
   acceptInvitation: ['invitations', 'accept'] as const,
   declineInvitation: ['invitations', 'decline'] as const,
+  deleteInvitation: ['invitations', 'delete'] as const,
 
   // Institution mutations
   createInstitution: ['institutions', 'create'] as const,

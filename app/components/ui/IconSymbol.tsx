@@ -24,7 +24,8 @@ const MAPPING = {
   'pencil': 'edit',
   'xmark': 'close',
   'chevron.up': 'keyboard-arrow-up',
-  'chevron.down': 'keyboard-arrow-down'
+  'chevron.down': 'keyboard-arrow-down',
+  'arrow.up.arrow.down': 'sort'
 } as IconMapping;
 
 /**

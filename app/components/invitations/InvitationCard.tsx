@@ -13,6 +13,7 @@ interface InvitationCardProps {
   invitation: InvitationDto;
   onAccept: (id: number) => void;
   onDecline: (id: number) => void;
+  onCancel?: (id: number) => void;
   isProcessing: boolean;
 }
 
@@ -20,6 +21,7 @@ const InvitationCard: React.FC<InvitationCardProps> = ({
   invitation,
   onAccept,
   onDecline,
+  onCancel,
   isProcessing,
 }) => {
   return (
@@ -28,7 +30,7 @@ const InvitationCard: React.FC<InvitationCardProps> = ({
         {invitation.institutionName}
       </Text>
 
-      <View style={tw`flex-row`}>
+      <View style={tw`flex-row items-center`}>
         <TouchableOpacity
           style={tw`bg-red-600/90 px-3 py-3 rounded-lg items-center justify-center mr-3`}
           onPress={() => onDecline(invitation.id)}
@@ -42,7 +44,7 @@ const InvitationCard: React.FC<InvitationCardProps> = ({
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={tw`bg-green-600/90 px-3 py-3 rounded-lg items-center justify-center`}
+          style={tw`bg-green-600/90 px-3 py-3 rounded-lg items-center justify-center mr-3`}
           onPress={() => onAccept(invitation.id)}
           disabled={isProcessing}
         >
@@ -52,6 +54,21 @@ const InvitationCard: React.FC<InvitationCardProps> = ({
             <MaterialIcons name="check" size={20} color="white" />
           )}
         </TouchableOpacity>
+
+        {/* Cancel/Delete Button */}
+        {onCancel && (
+          <TouchableOpacity
+            style={tw`bg-red-500/90 px-3 py-3 rounded-lg items-center justify-center`}
+            onPress={() => onCancel(invitation.id)}
+            disabled={isProcessing}
+          >
+            {isProcessing ? (
+              <ActivityIndicator size="small" color="white" />
+            ) : (
+              <MaterialIcons name="delete" size={20} color="white" />
+            )}
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );
