@@ -3,10 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/constants/QueryKeys";
 import { MUTATION_KEYS } from "@/constants/MutationKeys";
 
-export function useInstitutionMember(institutionId: number, userId: number) {
+export function useInstitutionMember(institutionId: number | undefined, userId: number | undefined) {
   return useQuery({
     queryKey: QUERY_KEYS.institutionMember(institutionId, userId),
-    queryFn: () => InstitutionMembersService.getMember(institutionId, userId),
+    queryFn: () => InstitutionMembersService.getMember(institutionId as number, userId as number),
     enabled: !!institutionId && !!userId,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });

@@ -1,5 +1,6 @@
 package ar.edu.itba.pf.statis.user.dto;
 
+import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.user.User;
 
 import lombok.AllArgsConstructor;
@@ -33,11 +34,10 @@ public class UserDto {
             return null;
         }
 
-        URI url =
-                ServletUriComponentsBuilder.fromCurrentContextPath()
-                        .path("/users/{id}")
-                        .buildAndExpand(user.getId())
-                        .toUri();
+        URI url = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/users/{id}")
+                .buildAndExpand(user.getId())
+                .toUri();
 
         UserDto userDto = new UserDto();
 
@@ -66,19 +66,31 @@ public class UserDto {
                             .buildAndExpand(institutionId)
                             .toUri());
 
-            if (user.getTeamMemberships() != null) {
-                List<URI> teamUrls =
-                        user.getTeamMemberships().stream()
-                                .map(
-                                        teamMembership ->
-                                                ServletUriComponentsBuilder.fromCurrentContextPath()
-                                                        .path(
-                                                                "/institutions/{institutionId}/teams/{id}")
-                                                        .buildAndExpand(
-                                                                institutionId,
-                                                                teamMembership.getId().getTeamId())
-                                                        .toUri())
-                                .toList();
+            InstitutionRole role = user.getMembership().getRole();
+
+            if (user.getTeamMemberships() != null && !user.getTeamMemberships().isEmpty()) {
+                List<URI> teamUrls = user.getTeamMemberships().stream()
+                        .map(
+                                teamMembership -> ServletUriComponentsBuilder.fromCurrentContextPath()
+                                        .path(
+                                                "/institutions/{institutionId}/teams/{id}")
+                                        .buildAndExpand(
+                                                institutionId,
+                                                teamMembership.getId().getTeamId())
+                                        .toUri())
+                        .toList();
+                userDto.setTeamUrls(teamUrls);
+            } else if (role == InstitutionRole.ADMIN || role == InstitutionRole.CREATOR) {
+
+                List<URI> teamUrls = user.getMembership().getInstitution().getTeams().stream()
+                        .map(
+                                team -> ServletUriComponentsBuilder.fromCurrentContextPath()
+                                        .path(
+                                                "/institutions/{institutionId}/teams/{id}")
+                                        .buildAndExpand(institutionId, team.getId())
+                                        .toUri())
+                        .toList();
+
                 userDto.setTeamUrls(teamUrls);
             }
         }

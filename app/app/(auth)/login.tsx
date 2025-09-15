@@ -140,6 +140,18 @@ export default function Login() {
           </View>
         )}
 
+        {/* Forgot Password Link */}
+        <View style={tw`items-center mb-4`}>
+          <TouchableOpacity
+            onPress={() => router.push("/(auth)/reset-password" as any)}
+            disabled={isSubmitting}
+          >
+            <Text style={tw`text-green-500 font-semibold text-sm`}>
+              ¿Olvidaste tu contraseña?
+            </Text>
+          </TouchableOpacity>
+        </View>
+
         {/* Register Link */}
         <View style={tw`items-center`}>
           <Text style={tw`text-gray-400 mb-1 text-sm`}>

@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
   View,
   Text,
-  SafeAreaView,
   KeyboardAvoidingView,
   Platform,
   TouchableOpacity
@@ -22,6 +21,7 @@ import SignOutButton from "@/components/auth/SignOutButton";
 import CreateInstitutionModal from "@/components/institutions/CreateInstitutionModal";
 import { useCurrentUser } from "@/hooks/users.hooks";
 import { WithoutInstitutionOnly } from "@/components/auth/WithoutInstitutionOnly";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const WelcomeScreen: React.FC = () => {
   const router = useRouter();
@@ -200,16 +200,7 @@ const WelcomeScreen: React.FC = () => {
         visible={isModalVisible}
         onClose={() => setModalVisible(false)}
         onSubmit={handleCreateInstitution}
-        onSuccess={() => {
-          // This will be called when the institution is created successfully
-          // The form will clear its input through this callback
-        }}
         isLoading={createInstitution.isPending}
-        error={
-          createInstitution.error instanceof Error
-            ? createInstitution.error.message
-            : null
-        }
       />
       </SafeAreaView>
     </WithoutInstitutionOnly>

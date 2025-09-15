@@ -1,41 +1,39 @@
 import React from 'react';
-import { View, Text, ScrollView, Linking, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useCurrentUser } from '@/hooks/users.hooks';
 import { useUserInstitution } from '@/hooks/institutions.hooks';
 import { useUserTeams } from '@/hooks/teams.hooks';
-import { useAuth } from '@/providers/AuthProvider';
+import { useInstitutionMember } from '@/hooks/institution-members.hooks';
+import { translateUserRole } from '@/utils/enumTranslations';
+import { formatISOToDMY } from '@/utils/dateUtils';
 import tw from 'twrnc';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import SignOutButton from '@/components/auth/SignOutButton';
+import { StatusBar } from 'expo-status-bar';
 
 export default function ProfileScreen() {
   const { data: user, isPending: isPendingUser } = useCurrentUser();
   const { institution, isPending: isPendingInstitution } = useUserInstitution();
   const { teams: userTeams, isPending: isPendingTeams } = useUserTeams();
-  const { signOutUser } = useAuth();
+  const { data: member } = useInstitutionMember(
+    institution?.id ? institution.id : undefined,
+    user?.id ? user.id : undefined
+  );
+  const isAdmin = member?.role === 'ADMIN' || member?.role === 'CREATOR';
 
-  const handleSignOut = async () => {
-    Alert.alert(
-      'Cerrar sesión',
-      '¿Estás seguro de que quieres cerrar sesión?',
-      [
-        {
-          text: 'Cancelar',
-          style: 'cancel',
-        },
-        {
-          text: 'Cerrar sesión',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await signOutUser();
-            } catch (error) {
-              Alert.alert('Error', 'No se pudo cerrar la sesión. Inténtalo de nuevo.');
-            }
-          },
-        },
-      ]
-    );
+  const getRoleIcon = (role?: string) => {
+    switch (role) {
+      case 'CREATOR':
+        return 'create';
+      case 'ADMIN':
+        return 'sports';
+      case 'MEMBER':
+      default:
+        return 'person';
+    }
   };
+
+
 
   if (isPendingUser || !user) {
     return (
@@ -47,69 +45,118 @@ export default function ProfileScreen() {
   }
 
   return (
-    <SafeAreaView style={tw`flex-1 h-full w-full bg-black`}>
-        <ScrollView style={tw`flex-1 bg-black px-6 py-8`}>
-            <Text style={tw`text-green-500 text-3xl font-bold mb-6`}>Tu perfil</Text>
+    <View style={tw`flex-1 bg-black`}>
+      <StatusBar style="light" />
 
-            {/* Nombre */}
-            <View style={tw`mb-4`}>
-                <Text style={tw`text-green-400 text-base`}>Nombre</Text>
-                <Text style={tw`text-white text-xl`}>{user.name}</Text>
-            </View>
+      {/* Fixed Header Section */}
+      <View style={tw`pt-12 pb-6 px-6`}>
+        {/* Sign Out Button - Top Right */}
+        <View style={tw`absolute top-12 right-6 z-10`}>
+          <SignOutButton />
+        </View>
 
-            {/* Email */}
-            <View style={tw`mb-4`}>
-                <Text style={tw`text-green-400 text-base`}>Correo electrónico</Text>
-                <Text style={tw`text-white text-xl`}>{user.email}</Text>
-            </View>
+        {/* Profile Header - Fixed */}
+        <View style={tw`items-center`}>
+          <View style={tw`w-24 h-24 bg-green-500/20 rounded-full items-center justify-center mb-4`}>
+            <MaterialIcons name="account-circle" size={48} color="#22c55e" />
+          </View>
 
-            {/* Fecha de nacimiento */}
-            <View style={tw`mb-4`}>
-                <Text style={tw`text-green-400 text-base`}>Fecha de nacimiento</Text>
-                <Text style={tw`text-white text-xl`}>{user.birthDate}</Text>
-            </View>
+          <Text style={tw`text-white text-2xl font-bold text-center mb-2`}>
+            {user.name}
+          </Text>
 
-            {/* Institución */}
-            <View style={tw`mb-4`}>
-                <Text style={tw`text-green-400 text-base`}>Institución</Text>
-                {isPendingInstitution || !institution ? (
-                <Text style={tw`text-white text-xl`}>No pertences a una institución</Text>
-                ) : (
-                <TouchableOpacity>
-                    <Text style={tw`text-white text-xl`}>{institution.name}</Text>
-                </TouchableOpacity>
-                )}
-            </View>
+          <View style={tw`flex-row items-center bg-gray-900 px-3 py-1 rounded-full`}>
+            <MaterialIcons name="email" size={14} color="#9ca3af" />
+            <Text style={tw`text-gray-400 text-sm ml-2`}>{user.email}</Text>
+          </View>
+        </View>
+      </View>
 
-            {/* Equipos */}
-            <View style={tw`mb-4`}>
-                <Text style={tw`text-green-400 text-base`}>Equipos</Text>
-                {isPendingTeams ? (
-                <ActivityIndicator size="small" color="#22c55e" />
-                ) : userTeams.length === 0 ? (
-                <Text style={tw`text-white text-xl`}>Sin equipos</Text>
-                ) : (
-                userTeams.map((team, idx) => (
-                    <TouchableOpacity key={idx}>
-                    <Text style={tw`text-green-300 underline`}>{team?.name ?? '—'}</Text>
-                    </TouchableOpacity>
-                ))
-                )}
+      {/* Scrollable Content Section */}
+      <ScrollView style={tw`flex-1`} showsVerticalScrollIndicator={false}>
+        <View style={tw`px-6 pb-6`}>
+          {/* Institution Info */}
+          <View style={tw`bg-gray-900/50 rounded-xl p-4 mb-6`}>
+            <View style={tw`flex-row items-center mb-3`}>
+              <View style={tw`bg-green-500/20 p-2 rounded-lg mr-3`}>
+                <MaterialIcons name="business" size={20} color="#22c55e" />
+              </View>
+              <Text style={tw`text-white text-lg font-semibold`}>
+                Institución
+              </Text>
             </View>
+            {isPendingInstitution ? (
+              <ActivityIndicator size="small" color="#22c55e" />
+            ) : institution ? (
+              <>
+                <Text style={tw`text-gray-300 text-base mb-2`}>
+                  {institution.name}
+                </Text>
+                <View style={tw`flex-row items-center mb-2`}>
+                  <MaterialIcons name={getRoleIcon(member?.role)} size={16} color={isAdmin ? "#22c55e" : "#9ca3af"} />
+                  <Text
+                    style={tw`text-sm ml-2 font-medium ${
+                      isAdmin ? "text-green-500" : "text-gray-400"
+                    }`}
+                  >
+                    {member?.role ? translateUserRole(member.role) : 'Miembro'}
+                  </Text>
+                </View>
+              </>
+            ) : (
+              <Text style={tw`text-gray-400 text-sm`}>
+                No perteneces a ninguna institución
+              </Text>
+            )}
+          </View>
 
-            {/* Sign Out Button */}
-            <View style={tw`mt-8`}>
-                <TouchableOpacity
-                    onPress={handleSignOut}
-                    style={tw`bg-red-600 py-3 rounded-lg`}
-                >
-                    <Text style={tw`text-white text-center font-semibold`}>
-                        Cerrar sesión
-                    </Text>
-                </TouchableOpacity>
+          {/* Teams Info */}
+          <View style={tw`bg-gray-900/50 rounded-xl p-4 mb-6`}>
+            <View style={tw`flex-row items-center mb-3`}>
+              <View style={tw`bg-green-500/20 p-2 rounded-lg mr-3`}>
+                <MaterialIcons name="group" size={20} color="#22c55e" />
+              </View>
+              <Text style={tw`text-white text-lg font-semibold`}>Equipos</Text>
             </View>
-        </ScrollView>
-    </SafeAreaView>
-   
+            {isPendingTeams ? (
+              <ActivityIndicator size="small" color="#22c55e" />
+            ) : userTeams && userTeams.length > 0 ? (
+              userTeams.filter((team): team is NonNullable<typeof team> => team !== null && team !== undefined).map((team, index) => (
+                <View key={team.id} style={tw`mb-3 last:mb-0 p-3 bg-gray-900/30 rounded-lg ${index > 0 ? 'mt-2' : ''}`}>
+                  <Text style={tw`text-gray-300 text-base font-medium`}>
+                    {team.name}
+                  </Text>
+                </View>
+              ))
+            ) : (
+              <Text style={tw`text-gray-400 text-sm`}>
+                No perteneces a ningún equipo
+              </Text>
+            )}
+          </View>
+
+          {/* Personal Info */}
+          <View style={tw`bg-gray-900/50 rounded-xl p-4 mb-6`}>
+            <View style={tw`flex-row items-center mb-3`}>
+              <View style={tw`bg-green-500/20 p-2 rounded-lg mr-3`}>
+                <MaterialIcons name="calendar-today" size={20} color="#22c55e" />
+              </View>
+              <Text style={tw`text-white text-lg font-semibold`}>
+                Información Personal
+              </Text>
+            </View>
+            <View style={tw`flex-row items-center`}>
+              <MaterialIcons name="calendar-today" size={16} color="#9ca3af" />
+              <Text style={tw`text-gray-400 text-sm ml-2`}>
+                Fecha de nacimiento:
+              </Text>
+              <Text style={tw`text-gray-300 text-sm ml-2`}>
+                {user.birthDate ? formatISOToDMY(user.birthDate) : 'No especificada'}
+              </Text>
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+    </View>
   );
 }

@@ -17,7 +17,7 @@ const toastConfig = {
         tw`border-l-4 bg-gray-800 border-l-green-500`,
         { borderRadius: 12 }
       ]}
-      contentContainerStyle={tw`padding-x-4`}
+       contentContainerStyle={tw`px-4`}
       text1Style={tw`text-white text-base font-semibold`}
       text2Style={tw`text-gray-300 text-sm`}
     />
@@ -29,7 +29,7 @@ const toastConfig = {
         tw`border-l-4 bg-gray-800 border-l-red-500`,
         { borderRadius: 12 }
       ]}
-      contentContainerStyle={tw`padding-x-4`}
+       contentContainerStyle={tw`px-4`}
       text1Style={tw`text-white text-base font-semibold`}
       text2Style={tw`text-gray-300 text-sm`}
     />
@@ -41,7 +41,7 @@ const toastConfig = {
         tw`border-l-4 bg-gray-800 border-l-blue-500`,
         { borderRadius: 12 }
       ]}
-      contentContainerStyle={tw`padding-x-4`}
+       contentContainerStyle={tw`px-4`}
       text1Style={tw`text-white text-base font-semibold`}
       text2Style={tw`text-gray-300 text-sm`}
     />
