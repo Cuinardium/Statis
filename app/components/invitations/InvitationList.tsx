@@ -14,6 +14,7 @@ interface InvitationListProps {
   invitations: InvitationDto[];
   onAccept: (invitationId: number) => void;
   onDecline: (invitationId: number) => void;
+  onCancel?: (invitationId: number) => void;
   isLoading?: boolean;
   isProcessing?: boolean;
   error?: string | null;
@@ -23,6 +24,7 @@ const InvitationList: React.FC<InvitationListProps> = ({
   invitations,
   onAccept,
   onDecline,
+  onCancel,
   isLoading = false,
   isProcessing = false,
   error = null,
@@ -33,6 +35,10 @@ const InvitationList: React.FC<InvitationListProps> = ({
 
   const handleDecline = (id: number) => {
     onDecline(id);
+  };
+
+  const handleCancel = (id: number) => {
+    onCancel?.(id);
   };
 
   if (isLoading) {
@@ -80,6 +86,7 @@ const InvitationList: React.FC<InvitationListProps> = ({
               invitation={item}
               onAccept={handleAccept}
               onDecline={handleDecline}
+              onCancel={onCancel ? handleCancel : undefined}
               isProcessing={isProcessing}
             />
          )}

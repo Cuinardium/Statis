@@ -11,11 +11,15 @@ import { QUERY_KEYS } from "@/constants/QueryKeys";
 import { MUTATION_KEYS } from "@/constants/MutationKeys";
 
 export function useCreateTeam(onSuccess?: () => void, onError?: (error: Error) => void) {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationKey: MUTATION_KEYS.createTeam,
     mutationFn: ({ institutionId, name }: { institutionId: number; name: string }) =>
       TeamsService.createTeam(institutionId, { name }),
     onSuccess: () => {
+      // Invalidate teams cache to refresh the list
+      queryClient.invalidateQueries({ queryKey: ["teams"] });
       // Call the custom success callback if provided
       onSuccess?.();
     },
