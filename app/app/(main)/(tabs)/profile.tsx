@@ -10,6 +10,7 @@ import { formatISOToDMY } from '@/utils/dateUtils';
 import tw from 'twrnc';
 import SignOutButton from '@/components/auth/SignOutButton';
 import { StatusBar } from 'expo-status-bar';
+import {ThemedCard} from "@/components/shared/ThemedCard";
 
 export default function ProfileScreen() {
   const { data: user, isPending: isPendingUser } = useCurrentUser();
@@ -76,7 +77,7 @@ export default function ProfileScreen() {
       <ScrollView style={tw`flex-1`} showsVerticalScrollIndicator={false}>
         <View style={tw`px-6 pb-6`}>
           {/* Institution Info */}
-          <View style={tw`bg-gray-900/50 rounded-xl p-4 mb-6`}>
+          <ThemedCard style={tw`mb-6`}>
             <View style={tw`flex-row items-center mb-3`}>
               <View style={tw`bg-green-500/20 p-2 rounded-lg mr-3`}>
                 <MaterialIcons name="business" size={20} color="#22c55e" />
@@ -108,10 +109,10 @@ export default function ProfileScreen() {
                 No perteneces a ninguna institución
               </Text>
             )}
-          </View>
+          </ThemedCard>
 
           {/* Teams Info */}
-          <View style={tw`bg-gray-900/50 rounded-xl p-4 mb-6`}>
+          <ThemedCard style={tw`mb-6`}>
             <View style={tw`flex-row items-center mb-3`}>
               <View style={tw`bg-green-500/20 p-2 rounded-lg mr-3`}>
                 <MaterialIcons name="group" size={20} color="#22c55e" />
@@ -133,10 +134,10 @@ export default function ProfileScreen() {
                 No perteneces a ningún equipo
               </Text>
             )}
-          </View>
+          </ThemedCard>
 
           {/* Personal Info */}
-          <View style={tw`bg-gray-900/50 rounded-xl p-4 mb-6`}>
+          <ThemedCard>
             <View style={tw`flex-row items-center mb-3`}>
               <View style={tw`bg-green-500/20 p-2 rounded-lg mr-3`}>
                 <MaterialIcons name="calendar-today" size={20} color="#22c55e" />
@@ -154,7 +155,7 @@ export default function ProfileScreen() {
                 {user.birthDate ? formatISOToDMY(user.birthDate) : 'No especificada'}
               </Text>
             </View>
-          </View>
+          </ThemedCard>
         </View>
       </ScrollView>
     </View>

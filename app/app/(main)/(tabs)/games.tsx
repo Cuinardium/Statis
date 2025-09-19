@@ -20,7 +20,7 @@ export default function GamesScreen() {
         </View>
         {/*TODO: UPCOMING MATCHES*/}
 
-            {/*TODO: incorporate info dinamicaly*/}
+            {/*TODO: incorporate info dynamically*/}
             <View style={tw`px-6`}>
                 <ThemedGameRow title={"Goethe vs Boca"} active={true}/>
                 <ThemedGameRow title={"Goethe vs Mitre"} active={false}/>
@@ -31,7 +31,15 @@ export default function GamesScreen() {
             <Text style={tw`text-white text-2xl font-bold mb-2`}>
                 Pasados
             </Text>
+            {/*TODO: add action on filter*/}
+            <Pressable onPress={() => console.log("Filter pressed")}>
+                <IconSymbol size={28} name="line.3.horizontal.decrease" color={"gray"} />
+            </Pressable>
         </View>
+
+        <ThemedGameRow title={"Goethe vs Boca"} active={true}/>
+        <ThemedGameRow title={"Goethe vs Mitre"} active={false}/>
+
 
         {/* TODO: add action on Floating Action Button */}
         <Pressable
