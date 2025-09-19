@@ -1,6 +1,6 @@
 // Fallback for using MaterialIcons on Android and web.
 
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+  import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { SymbolWeight, SymbolViewProps } from 'expo-symbols';
 import { ComponentProps } from 'react';
 import { OpaqueColorValue, type StyleProp, type TextStyle } from 'react-native';
@@ -26,7 +26,12 @@ const MAPPING = {
   'xmark': 'close',
   'chevron.up': 'keyboard-arrow-up',
   'chevron.down': 'keyboard-arrow-down',
-  'arrow.up.arrow.down': 'sort'
+  'arrow.up.arrow.down': 'sort',
+  'figure.handball.circle.fill': 'sports-handball',
+  'line.3.horizontal.decrease': 'filter-list',
+  'checkmark.circle':'check-circle-outline',
+  'minus.circle':'remove-circle-outline',
+  'arrow.right':'arrow-forward'
 } as IconMapping;
 
 /**
