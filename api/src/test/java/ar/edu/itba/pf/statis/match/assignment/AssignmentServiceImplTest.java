@@ -52,6 +52,7 @@ public class AssignmentServiceImplTest {
     private static final String TEST_LOCATION = "Test Location";
     private static final LocalDateTime FUTURE_DATETIME = LocalDateTime.now().plusDays(1);
     private static final LocalDateTime PAST_DATETIME = LocalDateTime.now().minusDays(1);
+    private static final Long MAX_ASSIGNMENTS = 16L;
 
     @Mock
     private AssignmentRepository assignmentRepository;
@@ -91,6 +92,70 @@ public class AssignmentServiceImplTest {
     }
 
     // ========== ASSIGN PLAYER TO MATCH ==========
+
+    @Test
+    public void assignPlayerToMatch_shouldThrowMaxAssignedPlayersExceededException_whenLimitReached() {
+        Team team = createTestTeam();
+        Match match = createTestMatch(FUTURE_DATETIME);
+        AssignPlayerRequest request = new AssignPlayerRequest(TEST_PLAYER_ID);
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID))
+                .thenReturn(true);
+        Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(match));
+        Mockito.when(accessControlService.isTeamMember(TEST_PLAYER_ID, TEST_TEAM_ID))
+                .thenReturn(true);
+        Mockito.when(assignmentRepository.existsByMatchIdAndUserId(TEST_MATCH_ID, TEST_PLAYER_ID))
+                .thenReturn(false);
+        Mockito.when(assignmentRepository.countByMatchId(TEST_MATCH_ID)).thenReturn(MAX_ASSIGNMENTS);
+
+        assertThrows(
+                ar.edu.itba.pf.statis.match.assignment.exception.MaxAssignedPlayersExceededException.class,
+                () -> assignmentService.assignPlayerToMatch(
+                        TEST_INSTITUTION_ID,
+                        TEST_TEAM_ID,
+                        TEST_MATCH_ID,
+                        request,
+                        TEST_ADMIN_ID));
+        Mockito.verify(assignmentRepository, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
+    public void assignPlayerToMatch_shouldAllowAssignment_whenBelowLimit() {
+        Team team = createTestTeam();
+        Match match = createTestMatch(FUTURE_DATETIME);
+        User player = createTestUser();
+        AssignPlayerRequest request = new AssignPlayerRequest(TEST_PLAYER_ID);
+
+        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(team));
+        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID))
+                .thenReturn(true);
+        Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(match));
+        Mockito.when(accessControlService.isTeamMember(TEST_PLAYER_ID, TEST_TEAM_ID))
+                .thenReturn(true);
+        Mockito.when(assignmentRepository.existsByMatchIdAndUserId(TEST_MATCH_ID, TEST_PLAYER_ID))
+                .thenReturn(false);
+        Mockito.when(assignmentRepository.countByMatchId(TEST_MATCH_ID)).thenReturn(15L);
+        Mockito.when(userService.getUserById(TEST_PLAYER_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(player));
+        Mockito.when(assignmentRepository.save(Mockito.any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Assignment result = assignmentService.assignPlayerToMatch(
+                TEST_INSTITUTION_ID,
+                TEST_TEAM_ID,
+                TEST_MATCH_ID,
+                request,
+                TEST_ADMIN_ID);
+
+        assertNotNull(result);
+        assertEquals(match, result.getMatch());
+        assertEquals(player, result.getUser());
+        assertEquals(TEST_MATCH_ID, result.getId().getMatchId());
+        assertEquals(TEST_PLAYER_ID, result.getId().getUserId());
+    }
 
     @Test
     public void assignPlayerToMatch_shouldThrowTeamNotFoundException_whenUserNotMember() {

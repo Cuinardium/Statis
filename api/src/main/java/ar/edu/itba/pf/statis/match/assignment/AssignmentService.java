@@ -29,6 +29,7 @@ public interface AssignmentService {
      *     not a member of the team.
      * @throws ar.edu.itba.pf.statis.match.assignment.exception.PlayerAlreadyAssignedException if the player is
      *     already assigned to the match.
+     * @throws ar.edu.itba.pf.statis.match.assignment.exception.MaxAssignedPlayersExceededException if the match already has the maximum allowed number of assigned players.
      */
     Assignment assignPlayerToMatch(long institutionId, long teamId, long matchId, AssignPlayerRequest request, long requesterId);
 

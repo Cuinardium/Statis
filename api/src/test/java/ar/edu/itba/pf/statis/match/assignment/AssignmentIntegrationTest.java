@@ -4,19 +4,13 @@ import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignPlayerRequest;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentDto;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentQuery;
-import ar.edu.itba.pf.statis.match.dto.CreateMatchRequest;
 import ar.edu.itba.pf.statis.team.membership.TeamRole;
 import ar.edu.itba.pf.statis.testsupport.IntegrationTestBase;
-import ar.edu.itba.pf.statis.testsupport.util.AssignmentSliceResponse;
-import ar.edu.itba.pf.statis.match.assignment.AssignmentRepository;
-import ar.edu.itba.pf.statis.match.assignment.AssignmentSpecifications;
-
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
@@ -33,6 +27,7 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
 
     private static final LocalDateTime FUTURE_DATETIME = LocalDateTime.now().plusDays(1);
     private static final LocalDateTime PAST_DATETIME = LocalDateTime.now().minusDays(1);
+    private static final int MAX_ASSIGNMENTS = 16;
 
     // ---------------------------------------------------------------------------------------
     // = Endpoint: POST /institutions/{institutionId}/teams/{teamId}/matches/{matchId}/players =
@@ -175,6 +170,49 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
 
             // Verify still only one assignment exists
             assertThat(assignmentRepository.findByMatchId(matchId, Pageable.unpaged())).hasSize(1);
+        }
+
+        @Test
+        void shouldReturn409_whenMaxAssignedPlayersReached() {
+            var builder = factory.newScenario()
+                .createUser("admin")
+                .createInstitution("Test Institution")
+                .addMember("admin", InstitutionRole.ADMIN)
+                .createTeam("Test Team");
+
+            // Create MAX_ASSIGNMENTS players and add them as team members
+            for (int i = 1; i <= MAX_ASSIGNMENTS; i++) {
+                builder.createUser("player" + i)
+                       .addMember("player" + i, InstitutionRole.MEMBER)
+                       .addTeamMember("Test Team", "player" + i, 10 + i, TeamRole.PLAYER);
+            }
+
+            // Extra member
+            builder.createUser("extra")
+                   .addMember("extra", InstitutionRole.MEMBER)
+                   .addTeamMember("Test Team", "extra", MAX_ASSIGNMENTS + 1, TeamRole.PLAYER);
+
+            builder.createMatch("Test Team", "Test Opponent", FUTURE_DATETIME, "Test Location");
+            var scenario = builder.build();
+
+            String adminToken = tokenHelper.issueAccessToken("admin");
+            long institutionId = scenario.institution().getId();
+            long teamId = scenario.teams().getFirst().getId();
+            long matchId = scenario.matches().getFirst().getId();
+
+            // Assign first MAX_ASSIGNMENT players
+            for (int i = 1; i <= MAX_ASSIGNMENTS; i++) {
+                long playerId = scenario.getUser("player" + i).getId();
+                var assignRequest = new AssignPlayerRequest(playerId);
+                var response = assignmentClient.assignPlayerToMatch(adminToken, institutionId, teamId, matchId, assignRequest);
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+            }
+
+            // Try to assign extra player
+            long playerExtraId = scenario.getUser("extra").getId();
+            var assignRequest = new AssignPlayerRequest(playerExtraId);
+            var response = assignmentClient.assignPlayerToMatch(adminToken, institutionId, teamId, matchId, assignRequest);
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         }
 
         @Test
@@ -358,8 +396,6 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
             long institutionId = scenario.institution().getId();
             long teamId = scenario.teams().getFirst().getId();
             long matchId = scenario.matches().getFirst().getId();
-            long player1Id = scenario.getUser("player1").getId();
-            long player2Id = scenario.getUser("player2").getId();
 
             // Test paging with page size 1
             AssignmentQuery query = new AssignmentQuery();

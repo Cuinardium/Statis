@@ -19,4 +19,6 @@ public interface AssignmentRepository
     void deleteByMatchIdAndUserId(Long matchId, Long userId);
 
     Slice<Assignment> findByMatchId(Long matchId, Pageable pageable);
+
+    long countByMatchId(Long matchId);
 }

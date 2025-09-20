@@ -34,4 +34,11 @@ public class AssignmentExceptionHandler {
         ErrorDto error = new ErrorDto("PLAYER_NOT_TEAM_MEMBER", ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
+
+    @ExceptionHandler(MaxAssignedPlayersExceededException.class)
+    public ResponseEntity<ErrorDto> handleMaxAssignedPlayersExceededException(MaxAssignedPlayersExceededException ex) {
+        logger.warn("Max assigned players exceeded: {}", ex.getMessage());
+        ErrorDto error = new ErrorDto("MAX_ASSIGNED_PLAYERS_EXCEEDED", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
 }

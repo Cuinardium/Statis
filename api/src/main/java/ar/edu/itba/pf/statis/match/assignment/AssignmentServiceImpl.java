@@ -6,6 +6,7 @@ import ar.edu.itba.pf.statis.match.Match;
 import ar.edu.itba.pf.statis.match.MatchService;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignPlayerRequest;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentQuery;
+import ar.edu.itba.pf.statis.match.assignment.exception.MaxAssignedPlayersExceededException;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerAlreadyAssignedException;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotAssignedException;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotTeamMemberException;
@@ -27,6 +28,8 @@ import java.time.LocalDateTime;
 
 @Service
 public class AssignmentServiceImpl implements AssignmentService {
+
+    private static final long MAX_ASSIGNMENTS = 16; // Handball max
 
     private final AssignmentRepository assignmentRepository;
 
@@ -86,6 +89,12 @@ public class AssignmentServiceImpl implements AssignmentService {
         // Check if player is already assigned
         if (assignmentRepository.existsByMatchIdAndUserId(matchId, playerId)) {
             throw new PlayerAlreadyAssignedException(playerId, matchId);
+        }
+
+        // Check max assigned players for handball
+        long currentAssigned = assignmentRepository.countByMatchId(matchId);
+        if (currentAssigned >= MAX_ASSIGNMENTS) {
+            throw new MaxAssignedPlayersExceededException(matchId, currentAssigned, MAX_ASSIGNMENTS);
         }
 
         User player = userService

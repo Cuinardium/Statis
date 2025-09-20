@@ -19,6 +19,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "matches")
@@ -46,7 +48,7 @@ public class Match {
     private Team team;
 
     @OneToMany(mappedBy = "match", cascade = CascadeType.ALL, orphanRemoval = true)
-    private java.util.Set<Assignment> assignments = new java.util.HashSet<>();
+    private Set<Assignment> assignments = new HashSet<>();
 
     public Match(String opponent, LocalDateTime datetime, String location, Team team) {
         this.opponent = opponent;

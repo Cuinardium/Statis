@@ -52,7 +52,7 @@ public class AssignmentController {
                 description = "Not Found - Institution/Team/Match/Player does not exist or user is not institution member"),
         @ApiResponse(
                 responseCode = "409",
-                description = "Conflict - Player already assigned"
+                description = "Conflict - Player already assigned or maximum assigned players reached"
         )
     })
     @PostMapping
