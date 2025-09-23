@@ -59,5 +59,13 @@ public interface AccessControlService {
      * @return true if the user is a member of the team, false otherwise.
      */
     boolean isTeamMember(long userId, long teamId);
+
+    /**
+     * Checks if the user is assigned to the specified match.
+     * @param userId The ID of the user to check.
+     * @param matchId the ID of the match.
+     * @return true if the user is assigned to the match, false otherwise.
+     */
+    boolean isAssigned(long userId, long matchId);
 }
 

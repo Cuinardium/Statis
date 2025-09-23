@@ -2,6 +2,7 @@ package ar.edu.itba.pf.statis.access;
 
 import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberRepository;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
+import ar.edu.itba.pf.statis.match.assignment.AssignmentRepository;
 import ar.edu.itba.pf.statis.team.membership.TeamMemberRepository;
 
 import org.springframework.stereotype.Service;
@@ -14,12 +15,14 @@ public class AccessControlServiceImpl implements AccessControlService {
 
     private final InstitutionMemberRepository institutionMemberRepository;
     private final TeamMemberRepository teamMemberRepository;
+    private final AssignmentRepository assignmentRepository;
 
     public AccessControlServiceImpl(
             InstitutionMemberRepository institutionMemberRepository,
-            TeamMemberRepository teamMemberRepository) {
+            TeamMemberRepository teamMemberRepository, AssignmentRepository assignmentRepository) {
         this.institutionMemberRepository = institutionMemberRepository;
         this.teamMemberRepository = teamMemberRepository;
+        this.assignmentRepository = assignmentRepository;
     }
 
     @Override
@@ -57,5 +60,10 @@ public class AccessControlServiceImpl implements AccessControlService {
     @Override
     public boolean isTeamMember(long userId, long teamId) {
         return teamMemberRepository.existsByTeamIdAndUserId(teamId, userId);
+    }
+
+    @Override
+    public boolean isAssigned(long userId, long matchId) {
+        return assignmentRepository.existsByMatchIdAndUserId(matchId, userId);
     }
 }
