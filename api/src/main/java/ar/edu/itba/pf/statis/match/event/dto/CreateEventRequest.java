@@ -1,0 +1,27 @@
+package ar.edu.itba.pf.statis.match.event.dto;
+
+import ar.edu.itba.pf.statis.match.event.enums.*;
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import java.util.Set;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class CreateEventRequest {
+    @NotNull
+    private EventKind kind;
+
+    @NotNull
+    private Integer clockSeconds;
+
+    private ShotResult shotResult;
+    private Zone shotZone;
+    private Boolean shotConverted;
+    private Sanction sanction;
+    private FoulType foulType;
+    private TurnoverReason turnoverReason;
+    private Set<CreateEventParticipantRequest> participants;
+}

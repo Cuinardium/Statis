@@ -51,4 +51,16 @@ public class EventParticipant {
     // OPPONENT -> keep only jersey number
     @Column
     private Integer opponentShirtNumber; // nullable
+
+    public EventParticipant(ParticipantRole role, User user) {
+        this.role = role;
+        this.side = ParticipantSide.OURS;
+        this.user = user;
+    }
+
+    public EventParticipant(ParticipantRole role, int shirtNumber) {
+        this.role = role;
+        this.side = ParticipantSide.OPPONENT;
+        this.opponentShirtNumber = shirtNumber;
+    }
 }
