@@ -103,7 +103,7 @@ public class MatchController {
     /** GET */
     @Operation(
             summary = "Get match by ID",
-            description = "Retrieves a match by its ID. Team members and institution admins can access this endpoint.")
+            description = "Retrieves a match by its ID. Institution members can access this endpoint.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Match retrieved successfully"),
         @ApiResponse(

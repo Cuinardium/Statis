@@ -70,9 +70,10 @@ public class AssignmentController {
     /** GET */
     @Operation(
             summary = "Get players assigned to match",
-            description = "Retrieves players assigned to a match with optional filtering and pagination. Team members and institution admins can access this endpoint.")
+            description = "Retrieves players assigned to a match with optional filtering and pagination. Institution members and institution admins can access this endpoint.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Players retrieved successfully"),
+        @ApiResponse(responseCode = "400", description = "Bad Request - Invalid query parameters"),
         @ApiResponse(
                 responseCode = "404",
                 description = "Not Found - Institution/Team/Match does not exist or user is not institution member")
