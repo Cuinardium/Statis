@@ -5,5 +5,6 @@ public enum Zone {
     CENTER_LEFT,
     CENTER,
     CENTER_RIGHT,
-    RIGHT
+    RIGHT,
+    PENALTY_POINT
 }

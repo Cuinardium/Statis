@@ -1,15 +1,20 @@
 package ar.edu.itba.pf.statis.match.event.dto;
 
+import ar.edu.itba.pf.statis.match.event.dto.validation.ValidCreateEventRequest;
 import ar.edu.itba.pf.statis.match.event.enums.*;
+
 import jakarta.validation.constraints.NotNull;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
 import java.util.Set;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@ValidCreateEventRequest
 public class CreateEventRequest {
     @NotNull
     private EventKind kind;

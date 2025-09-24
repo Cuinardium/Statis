@@ -8,6 +8,4 @@ public enum EventKind {
     TURNOVER,
     TIMEOUT,
     THROW_IN,
-    FREE_THROW,
-    PENALTY
 }
