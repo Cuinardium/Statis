@@ -1,7 +1,7 @@
 package ar.edu.itba.pf.statis.match.event.dto.validation;
 
 import ar.edu.itba.pf.statis.match.event.dto.CreateEventParticipantRequest;
-import ar.edu.itba.pf.statis.match.event.enums.ParticipantSide;
+import ar.edu.itba.pf.statis.match.event.enums.Side;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
@@ -14,7 +14,7 @@ public class EventParticipantRequestValidator
         if (value == null) {
             return true; // @NotNull should handle nulls
         }
-        ParticipantSide side = value.getSide();
+        Side side = value.getSide();
         Long userId = value.getUserId();
         Integer opponentShirtNumber = value.getOpponentShirtNumber();
 
@@ -23,9 +23,9 @@ public class EventParticipantRequestValidator
         }
 
         boolean valid = true;
-        if (side == ParticipantSide.OPPONENT) {
+        if (side == Side.OPPONENT) {
             valid = (userId == null) && (opponentShirtNumber != null && opponentShirtNumber > 0);
-        } else if (side == ParticipantSide.OURS) {
+        } else if (side == Side.OURS) {
             valid = (userId != null && userId > 0) && (opponentShirtNumber == null);
         }
         return valid;

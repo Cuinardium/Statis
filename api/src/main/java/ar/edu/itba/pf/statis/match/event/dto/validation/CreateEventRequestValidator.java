@@ -32,7 +32,7 @@ public class CreateEventRequestValidator
             case FOUL -> validateFoul(value, participants, context);
             case SUBSTITUTION -> validateSubstitution(participants, context);
             case TURNOVER -> validateTurnover(value, participants, context);
-            case TIMEOUT, THROW_IN -> true;
+            case TIMEOUT, THROW_IN -> value.getSide() != null;
             default -> false;
         };
     }
@@ -75,10 +75,10 @@ public class CreateEventRequestValidator
         // Validate participant roles and sides
         boolean hasOurs = false, hasTheirs = false, hasPrimary = false, hasSecondary = false;
         for (CreateEventParticipantRequest p : participants) {
-            if (p.getSide() == ParticipantSide.OURS) {
+            if (p.getSide() == Side.OURS) {
                 hasOurs = true;
             }
-            if (p.getSide() == ParticipantSide.OPPONENT) {
+            if (p.getSide() == Side.OPPONENT) {
                 hasTheirs = true;
             }
             if (p.getRole() == ParticipantRole.PRIMARY) {
@@ -199,10 +199,10 @@ public class CreateEventRequestValidator
                         hasPrimary = false,
                         hasSecondary = false;
                 for (CreateEventParticipantRequest p : participants) {
-                    if (p.getSide() == ParticipantSide.OURS) {
+                    if (p.getSide() == Side.OURS) {
                         hasOurs = true;
                     }
-                    if (p.getSide() == ParticipantSide.OPPONENT) {
+                    if (p.getSide() == Side.OPPONENT) {
                         hasTheirs = true;
                     }
                     if (p.getRole() == ParticipantRole.PRIMARY) {

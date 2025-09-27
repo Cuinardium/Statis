@@ -1,6 +1,6 @@
 package ar.edu.itba.pf.statis.match.event.enums;
 
-public enum ParticipantSide {
+public enum Side {
     OURS,
     OPPONENT
 }

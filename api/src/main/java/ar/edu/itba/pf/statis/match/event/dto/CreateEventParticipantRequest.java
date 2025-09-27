@@ -2,7 +2,7 @@ package ar.edu.itba.pf.statis.match.event.dto;
 
 import ar.edu.itba.pf.statis.match.event.dto.validation.ValidEventParticipantRequest;
 import ar.edu.itba.pf.statis.match.event.enums.ParticipantRole;
-import ar.edu.itba.pf.statis.match.event.enums.ParticipantSide;
+import ar.edu.itba.pf.statis.match.event.enums.Side;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -17,7 +17,7 @@ public class CreateEventParticipantRequest {
     private ParticipantRole role;
 
     @NotNull
-    private ParticipantSide side;
+    private Side side;
 
     private Long userId; // nullable, for OURS
     private Integer opponentShirtNumber; // nullable, for OPPONENT

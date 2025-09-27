@@ -2,7 +2,7 @@ package ar.edu.itba.pf.statis.match.event.dto;
 
 import ar.edu.itba.pf.statis.match.event.EventParticipant;
 import ar.edu.itba.pf.statis.match.event.enums.ParticipantRole;
-import ar.edu.itba.pf.statis.match.event.enums.ParticipantSide;
+import ar.edu.itba.pf.statis.match.event.enums.Side;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 public class EventParticipantDto {
     private Long id;
     private ParticipantRole role;
-    private ParticipantSide side;
+    private Side side;
     private Long userId; // nullable, for OURS
     private Integer opponentShirtNumber; // nullable, for OPPONENT
 

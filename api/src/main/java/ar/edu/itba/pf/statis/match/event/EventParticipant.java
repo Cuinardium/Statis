@@ -1,7 +1,7 @@
 package ar.edu.itba.pf.statis.match.event;
 
 import ar.edu.itba.pf.statis.match.event.enums.ParticipantRole;
-import ar.edu.itba.pf.statis.match.event.enums.ParticipantSide;
+import ar.edu.itba.pf.statis.match.event.enums.Side;
 import ar.edu.itba.pf.statis.user.User;
 
 import jakarta.persistence.Column;
@@ -42,7 +42,7 @@ public class EventParticipant {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private ParticipantSide side;
+    private Side side;
 
     // OURS -> reference User
     @ManyToOne(fetch = FetchType.LAZY)
@@ -54,13 +54,13 @@ public class EventParticipant {
 
     public EventParticipant(ParticipantRole role, User user) {
         this.role = role;
-        this.side = ParticipantSide.OURS;
+        this.side = Side.OURS;
         this.user = user;
     }
 
     public EventParticipant(ParticipantRole role, int shirtNumber) {
         this.role = role;
-        this.side = ParticipantSide.OPPONENT;
+        this.side = Side.OPPONENT;
         this.opponentShirtNumber = shirtNumber;
     }
 }

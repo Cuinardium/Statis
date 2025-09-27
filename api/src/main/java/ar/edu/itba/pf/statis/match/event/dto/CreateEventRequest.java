@@ -6,6 +6,7 @@ import ar.edu.itba.pf.statis.match.event.enums.*;
 import jakarta.validation.constraints.NotNull;
 
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -15,6 +16,7 @@ import java.util.Set;
 @NoArgsConstructor
 @AllArgsConstructor
 @ValidCreateEventRequest
+@Builder
 public class CreateEventRequest {
     @NotNull
     private EventKind kind;
@@ -28,5 +30,6 @@ public class CreateEventRequest {
     private Sanction sanction;
     private FoulType foulType;
     private TurnoverReason turnoverReason;
+    private Side side;
     private Set<CreateEventParticipantRequest> participants;
 }
