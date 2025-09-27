@@ -9,7 +9,7 @@ import ar.edu.itba.pf.statis.match.event.dto.CreateEventParticipantRequest;
 import ar.edu.itba.pf.statis.match.event.dto.CreateEventRequest;
 import ar.edu.itba.pf.statis.match.event.dto.EventQuery;
 import ar.edu.itba.pf.statis.match.event.enums.ParticipantRole;
-import ar.edu.itba.pf.statis.match.event.enums.ParticipantSide;
+import ar.edu.itba.pf.statis.match.event.factory.EventFactory;
 import ar.edu.itba.pf.statis.match.exception.MatchNotFoundException;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
@@ -60,37 +60,12 @@ public class EventServiceImpl implements EventService {
             throw new NotInstitutionAdminException(institutionId, requesterId);
         }
 
-        Set<EventParticipant> participants = new HashSet<>();
-        Event.EventBuilder eventBuilder = Event.builder()
-                .match(match)
-                .kind(createEventRequest.getKind())
-                .clockSeconds(createEventRequest.getClockSeconds())
-                .shotResult(createEventRequest.getShotResult())
-                .shotZone(createEventRequest.getShotZone())
-                .shotConverted(createEventRequest.getShotConverted())
-                .sanction(createEventRequest.getSanction())
-                .foulType(createEventRequest.getFoulType())
-                .turnoverReason(createEventRequest.getTurnoverReason());
+        // Sin participantes
+        Event event = EventFactory.coreFromRequest(createEventRequest, match);
 
-        if (createEventRequest.getParticipants() != null) {
-            for (CreateEventParticipantRequest p : createEventRequest.getParticipants()) {
-                EventParticipant ep = switch (p.getSide()) {
-                    case ParticipantSide.OPPONENT ->
-                        new EventParticipant(p.getRole(), p.getOpponentShirtNumber());
-                    case ParticipantSide.OURS ->
-                        buildUserParticipant(matchId, p.getUserId(), p.getRole());
-                };
-
-                participants.add(ep);
-            }
-        }
-
-        Event event = eventBuilder.participants(participants).build();
-
-        // Set event reference in participants
-        for (EventParticipant ep : participants) {
-            ep.setEvent(event);
-        }
+        // Mapeo participantes, (si no hay, la funcion devuelve set vacio)
+        Set<EventParticipant> participants = mapParticipants(createEventRequest.getParticipants(), event, matchId);
+        event.setParticipants(participants);
 
         return eventRepository.save(event);
     }
@@ -134,8 +109,7 @@ public class EventServiceImpl implements EventService {
     private EventParticipant buildUserParticipant(long matchId, Long userId, ParticipantRole role) {
 
         if (!accessControlService.isAssigned(userId, matchId)) {
-            throw new PlayerNotAssignedException(
-                    "Participant of event is not assigned to the match");
+            throw new PlayerNotAssignedException(userId, matchId);
         }
 
         User user = userService
@@ -143,5 +117,28 @@ public class EventServiceImpl implements EventService {
                 .orElseThrow(); // If this happens we are in trouble so why handle it xd
 
         return new EventParticipant(role, user);
+    }
+
+    private Set<EventParticipant> mapParticipants(
+            Set<CreateEventParticipantRequest> in, Event event, long matchId) {
+
+        Set<EventParticipant> out = new HashSet<>();
+
+        if (in == null) {
+            return out;
+        }
+
+        for (CreateEventParticipantRequest p : in) {
+            EventParticipant ep = switch (p.getSide()) {
+                case OPPONENT ->
+                    new EventParticipant(p.getRole(), p.getOpponentShirtNumber());
+                case OURS -> buildUserParticipant(matchId, p.getUserId(), p.getRole());
+            };
+
+            ep.setEvent(event); // link bidireccional de ORM
+            out.add(ep);
+        }
+
+        return out;
     }
 }
