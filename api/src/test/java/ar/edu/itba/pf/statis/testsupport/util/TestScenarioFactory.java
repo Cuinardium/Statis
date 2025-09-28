@@ -11,8 +11,11 @@ import ar.edu.itba.pf.statis.invitation.InvitationStatus;
 import ar.edu.itba.pf.statis.match.Match;
 import ar.edu.itba.pf.statis.match.MatchRepository;
 import ar.edu.itba.pf.statis.match.assignment.Assignment;
-import ar.edu.itba.pf.statis.match.assignment.AssignmentId;
 import ar.edu.itba.pf.statis.match.assignment.AssignmentRepository;
+import ar.edu.itba.pf.statis.match.event.Event;
+import ar.edu.itba.pf.statis.match.event.EventRepository;
+import ar.edu.itba.pf.statis.match.event.enums.EventKind;
+import ar.edu.itba.pf.statis.match.event.enums.Side;
 import ar.edu.itba.pf.statis.team.Team;
 import ar.edu.itba.pf.statis.team.TeamRepository;
 import ar.edu.itba.pf.statis.team.membership.TeamMember;
@@ -42,6 +45,7 @@ public class TestScenarioFactory {
     private final TeamMemberRepository teamMemberRepo;
     private final MatchRepository matchRepo;
     private final AssignmentRepository assignmentRepo;
+    private final EventRepository eventRepo;
 
     public TestScenarioFactory(
             UserRepository userRepo,
@@ -51,7 +55,8 @@ public class TestScenarioFactory {
             TeamRepository teamRepo,
             TeamMemberRepository teamMemberRepo,
             MatchRepository matchRepo,
-            AssignmentRepository assignmentRepo) {
+            AssignmentRepository assignmentRepo,
+            EventRepository eventRepo) {
         this.userRepo = userRepo;
         this.institutionRepo = institutionRepo;
         this.memberRepo = memberRepo;
@@ -60,6 +65,7 @@ public class TestScenarioFactory {
         this.teamMemberRepo = teamMemberRepo;
         this.matchRepo = matchRepo;
         this.assignmentRepo = assignmentRepo;
+        this.eventRepo = eventRepo;
     }
 
     public ScenarioBuilder newScenario() {
@@ -69,6 +75,7 @@ public class TestScenarioFactory {
     @Transactional
     public void reset() {
         // Aca importa el orden por las FK
+        eventRepo.deleteAll();
         assignmentRepo.deleteAll();
         matchRepo.deleteAll();
         teamMemberRepo.deleteAll();
@@ -89,6 +96,7 @@ public class TestScenarioFactory {
         private final List<TeamMember> teamMembers = new ArrayList<>();
         private final List<Match> matches = new ArrayList<>();
         private final List<Assignment> assignments = new ArrayList<>();
+        private final List<Event> events = new ArrayList<>();
 
         private final Map<String, User> subMap = new HashMap<>();
 
@@ -188,6 +196,25 @@ public class TestScenarioFactory {
             return this;
         }
 
+        @Transactional
+        public ScenarioBuilder createEvent(String teamName, String matchOpponent, EventKind kind, Integer clockSeconds, Side side) {
+            Team team = teams.stream()
+                    .filter(t -> t.getName().equals(teamName))
+                    .findFirst()
+                    .orElseThrow();
+            Match match = matches.stream()
+                    .filter(m -> m.getOpponent().equals(matchOpponent) && m.getTeam().equals(team))
+                    .findFirst()
+                    .orElseThrow();
+            Event event = new Event();
+            event.setMatch(match);
+            event.setKind(kind);
+            event.setClockSeconds(clockSeconds);
+            event.setSide(side);
+            events.add(eventRepo.save(event));
+            return this;
+        }
+
         private User getUser(String sub) {
             User user = subMap.get(sub);
             if (user == null) {
@@ -201,7 +228,7 @@ public class TestScenarioFactory {
 
         public TestScenario build() {
             return new TestScenario(
-                    users, institution, members, invitations, teams, teamMembers, matches, assignments, subMap);
+                    users, institution, members, invitations, teams, teamMembers, matches, assignments, events, subMap);
         }
     }
 
@@ -214,6 +241,7 @@ public class TestScenarioFactory {
             List<TeamMember> teamMembers,
             List<Match> matches,
             List<Assignment> assignments,
+            List<Event> events,
             Map<String, User> usersBySub) {
         public User getUser(String sub) {
             return usersBySub.get(sub);

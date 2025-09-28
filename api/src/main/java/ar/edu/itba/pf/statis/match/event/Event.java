@@ -9,18 +9,7 @@ import ar.edu.itba.pf.statis.match.event.enums.Side;
 import ar.edu.itba.pf.statis.match.event.enums.TurnoverReason;
 import ar.edu.itba.pf.statis.match.event.enums.Zone;
 
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -30,6 +19,14 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
+@NamedEntityGraph(
+        name = "Event.withParticipants",
+        attributeNodes = @NamedAttributeNode(value = "participants", subgraph = "participantsGraph"),
+        subgraphs = @NamedSubgraph(
+                name = "participantsGraph",
+                attributeNodes = @NamedAttributeNode("user")
+        )
+)
 @Table(name = "match_events")
 @Getter
 @Setter
