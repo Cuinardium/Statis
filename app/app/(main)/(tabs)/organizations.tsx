@@ -613,12 +613,23 @@ export default function OrganizationsScreen() {
     <SafeAreaView style={tw`flex-1 bg-black`}>
       <View style={tw`flex-1 px-6 py-10`}>
         {/* Organization Name Header */}
-        <View style={tw`flex-row items-center mb-6`}>
-          <Text style={tw`text-white text-2xl font-bold mr-3`}>
-            {institution?.name || 'Cargando...'}
-          </Text>
-          <TouchableOpacity onPress={handleEditPress}>
-            <IconSymbol name="pencil" size={24} color="#22c55e" />
+        <View style={tw`flex-row items-center justify-between mb-6`}>
+          <View style={tw`flex-row items-center`}>
+            <Text style={tw`text-white text-2xl font-bold mr-3`}>
+              {institution?.name || 'Cargando...'}
+            </Text>
+            <TouchableOpacity onPress={handleEditPress}>
+              <IconSymbol name="pencil" size={24} color="#22c55e" />
+            </TouchableOpacity>
+          </View>
+          
+          {/* Match Input Button */}
+          <TouchableOpacity
+            onPress={() => router.push('/input')}
+            style={tw`bg-green-600 px-4 py-2 rounded-lg flex-row items-center`}
+          >
+            <IconSymbol name="figure.handball.circle.fill" size={20} color="white" />
+            <Text style={tw`text-white font-semibold ml-2`}>Partido</Text>
           </TouchableOpacity>
         </View>
 
