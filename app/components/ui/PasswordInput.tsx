@@ -1,37 +1,21 @@
 import React, { useState } from "react";
-import { TouchableOpacity } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
-import Input from "@/components/ui/Input";
-
-// Accept every prop Input does
-type PasswordInputProps = React.ComponentProps<typeof Input>;
+import ThemedTextInput, {ThemedTextInputProps} from "@/components/shared/ThemedTextInput";
 
 export default function PasswordInput({
-  value,
-  onChangeText,
-  placeholder,
+  placeholder="Ingresa tu contraseña",
   ...rest
-}: PasswordInputProps) {
+}: ThemedTextInputProps) {
   const [show, setShow] = useState(false);
 
   return (
-    <Input
-      icon="lock"
-      value={value}
-      onChangeText={onChangeText}
+    <ThemedTextInput
+      leftIcon="lock"
+      rightIcon={show ? "visibility-off" : "visibility"}
+      onPressRightIcon={() => setShow((s) => !s)}
       placeholder={placeholder}
       secureTextEntry={!show}
       autoCapitalize="none"
       autoCorrect={false}
-      rightElement={
-        <TouchableOpacity onPress={() => setShow((s) => !s)}>
-          <MaterialIcons
-            name={show ? "visibility-off" : "visibility"}
-            size={16}
-            color="#9ca3af"
-          />
-        </TouchableOpacity>
-      }
       {...rest}
     />
   );

@@ -1,22 +1,58 @@
-import {TextInput, TextInputProps, useColorScheme} from 'react-native'
+import {
+    GestureResponderEvent,
+    Pressable,
+    StyleProp,
+    TextInput,
+    TextInputProps,
+    useColorScheme,
+    View,
+    ViewStyle
+} from 'react-native'
 import {Colors} from "@/constants/Colors";
 import tw from "twrnc";
+import React from "react";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
-export default function ThemedTextInput({ style, ...props }:TextInputProps) {
+export interface ThemedTextInputProps extends TextInputProps {
+    leftIcon?: keyof typeof MaterialIcons.glyphMap;
+    rightIcon?: keyof typeof MaterialIcons.glyphMap;
+    onPressRightIcon?: ((event: GestureResponderEvent) => void);
+    containerStyle?: StyleProp<ViewStyle>;
+}
+
+export default function ThemedTextInput({ style, leftIcon, rightIcon, onPressRightIcon, containerStyle, ...props }: ThemedTextInputProps) {
     const colorScheme = useColorScheme()
     const theme = Colors[colorScheme ?? "dark"];
 
     return (
-        <TextInput
-            placeholderTextColor={theme.placeholderTextColor}
-            style={[
+        <View style={
+            [
                 {
-                    backgroundColor: theme.uiBackground,
+                    backgroundColor: theme.inputBackground,
+                    borderColor: theme.inputBorder,
+
                 },
-                tw`py-3 px-4 rounded-lg text-white`,
-                style
-            ]}
-            {...props}
-        />
+                tw`px-3 rounded-xl border flex-row items-center`,
+                containerStyle
+            ]
+            }>
+            {leftIcon && <MaterialIcons name={leftIcon} size={18} color={theme.icon} />}
+            <TextInput
+
+                placeholderTextColor={theme.placeholderTextColor}
+                style={
+                [
+                    {
+                        color: theme.inputText
+                    },
+                    tw`flex-1 py-4 ${leftIcon ? 'ml-2' : ''} ${rightIcon ? 'mr-2' : ''}`,
+                    style
+                ]}
+                {...props}
+            />
+            <Pressable onPress={onPressRightIcon}>
+                {rightIcon && <MaterialIcons name={rightIcon} size={18} color={theme.icon} />}
+            </Pressable>
+        </View>
     )
 }

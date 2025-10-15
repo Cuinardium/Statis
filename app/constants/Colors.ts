@@ -6,9 +6,11 @@
 export const Colors = {
   light: {
     text: '#11181C',
-    placeholderTextColor: '#9ca3af',        // for inputs
+    inputText: '#1e1e1e',
+    inputBorder: '#364153',
+    inputBackground: 'rgba(16, 24, 40, 0.5)',
+    placeholderTextColor: '#6b7280',        // for inputs
     background: '#fff',                     // app background
-    uiBackground: '#8e8e8e',
     primary: '#00a63e',
     tint:'#00a63e',
     card: 'rgba(224, 224, 224, 0.5)',
@@ -18,9 +20,11 @@ export const Colors = {
   },
   dark: {
     text: '#ECEDEE',
-    placeholderTextColor: '#9ca3af',
+    inputText: '#ffffff',
+    inputBorder: '#364153',
+    inputBackground: 'rgba(16, 24, 40, 0.5)',
+    placeholderTextColor: '#6b7280',
     background: '#000',
-    uiBackground: '#364153',
     primary: '#00a63e',
     tint:'#00a63e',
     card: 'rgba(28, 36, 51, 0.5)',

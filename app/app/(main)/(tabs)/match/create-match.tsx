@@ -6,6 +6,7 @@ import ThemedButton from "@/components/shared/ThemedButton";
 import ThemedTextInput from "@/components/shared/ThemedTextInput";
 import DatePickerInput from "@/components/ui/DatePickerInput";
 import { useRouter } from "expo-router";
+import {MaterialIcons} from "@expo/vector-icons";
 
 export default function CreateMatchScreen() {
 
@@ -28,18 +29,18 @@ export default function CreateMatchScreen() {
             </ThemedText>
 
             <ThemedTextInput
+                leftIcon={"location-on"}
                 value={location}
                 onChangeText={setLocation}
                 placeholder="SAGVB"
                 autoFocus={true}
-                style={tw`mb-4`}
             />
 
             <ThemedTextInput
+                leftIcon={"sports-handball"}
                 value={opponent}
                 onChangeText={setOpponent}
                 placeholder="SAGVB"
-                style={tw`mb-4`}
             />
 
             <DatePickerInput
