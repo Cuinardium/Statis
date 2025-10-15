@@ -6,7 +6,7 @@ import ThemedButton from "@/components/shared/ThemedButton";
 import ThemedTextInput from "@/components/shared/ThemedTextInput";
 import DatePickerInput from "@/components/ui/DatePickerInput";
 import { useRouter } from "expo-router";
-import {MaterialIcons} from "@expo/vector-icons";
+import {Text} from "react-native";
 
 export default function CreateMatchScreen() {
 
@@ -28,21 +28,32 @@ export default function CreateMatchScreen() {
                 Crear Partido
             </ThemedText>
 
+            <Text style={tw`text-white text-sm font-medium pl-2 mb-2`}>
+                Ubicacion
+            </Text>
             <ThemedTextInput
                 leftIcon={"location-on"}
                 value={location}
                 onChangeText={setLocation}
                 placeholder="SAGVB"
                 autoFocus={true}
+                containerStyle={tw`mb-4`}
             />
 
+            <Text style={tw`text-white text-sm font-medium pl-2 mb-2`}>
+                Oponente
+            </Text>
             <ThemedTextInput
                 leftIcon={"sports-handball"}
                 value={opponent}
                 onChangeText={setOpponent}
                 placeholder="SAGVB"
+                containerStyle={tw`mb-4`}
             />
 
+            <Text style={tw`text-white text-sm font-medium pl-2 mb-2`}>
+                Fecha
+            </Text>
             <DatePickerInput
                 value={date}
                 onChange={setDate}
