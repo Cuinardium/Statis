@@ -22,6 +22,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+import ar.edu.itba.pf.statis.stat.dto.TeamMatchResultCount;
+
 @Service
 public class StatServiceImpl implements StatService {
 
@@ -51,13 +53,25 @@ public class StatServiceImpl implements StatService {
                 .getTeamById(institutionId, teamId, requesterId)
                 .orElseThrow(() -> new TeamNotFoundException(teamId, institutionId));
 
+        final TeamMatchResultCount matchResults = statRepository.findTeamMatchResults(teamId);
+
         final List<ShotZoneGoalPercentage> shotZoneGoalPercentage = statRepository.findGoalPercentagePerShotZoneByTeam(teamId);
         final List<ShotResultGoalPercentage> shotResultGoalPercentage = statRepository.findGoalPercentagePerShotResultByTeam(teamId);
         final List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone = statRepository.findGoalkeeperSavesPercentagePerShotZoneByTeam(teamId);
         final List<GoalkeeperSavesPerShotResult> goalkeeperSavesPerShotResult = statRepository.findGoalkeeperSavesPercentagePerShotResultByTeam(teamId);
         final List<FoulCount> foulCount = statRepository.findFoulCountByTeam(teamId);
 
-        return new TeamStatsDto(0, 0, 0, shotZoneGoalPercentage, shotResultGoalPercentage, goalkeeperSavesPerShotZone, goalkeeperSavesPerShotResult, 0, foulCount);
+        return new TeamStatsDto(
+                matchResults.getWins().intValue(),
+                matchResults.getLosses().intValue(),
+                matchResults.getDraws().intValue(),
+                shotZoneGoalPercentage,
+                shotResultGoalPercentage,
+                goalkeeperSavesPerShotZone,
+                goalkeeperSavesPerShotResult,
+                (int) (matchResults.getWins() + matchResults.getLosses() + matchResults.getDraws()),
+                foulCount
+        );
     }
 
     @Override

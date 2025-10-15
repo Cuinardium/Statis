@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import ar.edu.itba.pf.statis.stat.dto.TeamMatchResultCount;
+
 @Repository
 public interface StatRepository
     extends JpaRepository<ar.edu.itba.pf.statis.match.event.Event, Long> {
@@ -284,6 +286,34 @@ public interface StatRepository
             WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.FOUL AND e.match.id = :matchId AND p.user.id = :userId AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
             GROUP BY e.foulType
             """)
-  List<FoulCount> findFoulCountByMatchAndUser(
-      @Param("matchId") Long matchId, @Param("userId") Long userId);
-}
+    List<FoulCount> findFoulCountByMatchAndUser(
+        @Param("matchId") Long matchId, @Param("userId") Long userId
+    );
+  
+    /*
+     * TEAM MATCH RESULTS
+     */
+  
+    @Query(nativeQuery = true, value = """
+      WITH MatchScores AS (
+          SELECT
+              e.match_id,
+              SUM(CASE WHEN p.user_id IN (SELECT tm.user_id FROM team_members tm WHERE tm.team_id = m.team_id) THEN 1 ELSE 0 END) as team_score,
+              SUM(CASE WHEN p.user_id NOT IN (SELECT tm.user_id FROM team_members tm WHERE tm.team_id = m.team_id) THEN 1 ELSE 0 END) as opponent_score
+          FROM events e
+          JOIN event_participants p ON e.id = p.event_id
+          JOIN matches m ON e.match_id = m.id
+          WHERE e.kind = 'SHOT'
+            AND e.shot_converted = true
+            AND p.role = 'PRIMARY'
+            AND m.team_id = :teamId
+          GROUP BY e.match_id, m.team_id
+      )
+      SELECT
+          CAST(SUM(CASE WHEN team_score > opponent_score THEN 1 ELSE 0 END) as BIGINT) as wins,
+          CAST(SUM(CASE WHEN team_score < opponent_score THEN 1 ELSE 0 END) as BIGINT) as losses,
+          CAST(SUM(CASE WHEN team_score = opponent_score THEN 1 ELSE 0 END) as BIGINT) as draws
+      FROM MatchScores
+    """)
+    TeamMatchResultCount findTeamMatchResults(@Param("teamId") Long teamId);
+  }
