@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, Platform } from "react-native";
+import {View, Text, TouchableOpacity, Platform, useColorScheme} from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { MaterialIcons } from "@expo/vector-icons";
 import tw from "twrnc";
 import { formatDateToString, parseDateFromString } from "@/utils/dateUtils";
+import {Colors} from "@/constants/Colors";
 
 interface DatePickerInputProps {
   value: string;
@@ -25,6 +26,10 @@ export default function DatePickerInput({
     value ? parseDateFromString(value) : new Date(),
   );
 
+  const colorScheme = useColorScheme()
+  const theme = Colors[colorScheme ?? "dark"];
+
+
   const onChangeDate = (_event: any, selectedDate?: Date) => {
     const currentDate = selectedDate || date;
     setShow(Platform.OS === "ios");
@@ -37,27 +42,27 @@ export default function DatePickerInput({
     setShow(true);
   };
 
-  const colors = {
-    inputContainer: "bg-gray-900/50 border-gray-700",
-    inputBorder: "border-gray-700",
-    text: "#ffffff",
-    placeholder: "#6b7280",
-    icon: "#9ca3af",
-    disabled: "opacity-50",
-  };
-
   return (
     <View>
       <TouchableOpacity
-        style={tw`${colors.inputContainer} border ${error ? "border-red-500" : colors.inputBorder} rounded-xl p-3 flex-row items-center ${disabled ? colors.disabled : ""}`}
+        style={
+          [
+            {
+              backgroundColor: theme.inputBackground,
+              borderColor: theme.inputBorder,
+
+            },
+            tw`px-3 rounded-xl border flex-row items-center ${error ? "border-red-500" : theme.inputBorder} ${disabled ? "opacity-50" : ""}`,
+          ]
+        }
         onPress={showDatepicker}
         disabled={disabled}
       >
-        <MaterialIcons name="calendar-today" size={18} color={colors.icon} />
-        <Text style={tw`flex-1 ml-3 ${value ? "text-white" : "text-gray-500"}`}>
+        <MaterialIcons name="calendar-today" size={18} color={theme.icon} />
+        <Text style={tw`flex-1 py-4 ml-2 ${value ? "text-white" : "text-gray-500"}`}>
           {value || placeholder}
         </Text>
-        <MaterialIcons name="arrow-drop-down" size={18} color={colors.icon} />
+        <MaterialIcons name="arrow-drop-down" size={18} color={theme.icon} />
       </TouchableOpacity>
 
       {show && (
