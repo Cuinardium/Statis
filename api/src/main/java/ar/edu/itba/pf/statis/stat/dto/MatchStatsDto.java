@@ -5,11 +5,26 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.List;
+
+import java.util.List;
+
 @Setter
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
 public class MatchStatsDto {
-    private int homeGoals;
-    private int awayGoals;
+
+    // Player stats
+    private Integer homeGoals;
+    private Integer awayGoals;
+    private List<ShotZoneGoalPercentage> shotZoneGoalPercentage;
+    private List<ShotResultGoalPercentage> shotResultGoalPercentage;
+
+    // Goalkeeper stats
+    private List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone;
+    private List<GoalkeeperSavesPerShotResult> goalkeeperSavesPerShotResult;
+
+    // Shared stats
+    private List<FoulCount> foulCount;
 }
