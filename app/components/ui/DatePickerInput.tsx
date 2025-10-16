@@ -49,10 +49,9 @@ export default function DatePickerInput({
           [
             {
               backgroundColor: theme.inputBackground,
-              borderColor: theme.inputBorder,
-
+              borderColor: error ? theme.error : theme.inputBorder,
             },
-            tw`px-3 rounded-xl border flex-row items-center ${error ? "border-red-500" : theme.inputBorder} ${disabled ? "opacity-50" : ""}`,
+            tw`px-3 rounded-xl border flex-row items-center ${disabled ? "opacity-50" : ""}`,
           ]
         }
         onPress={showDatepicker}
