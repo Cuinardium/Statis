@@ -29,14 +29,11 @@ export default function OrganizationsScreen() {
   const router = useRouter();
   const { institution, institutionId } = useUserInstitution();
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [activeTab, setActiveTab] = useState<'organization' | 'equipo'>('organization');
-  
-  // Invitation modal state
-  const [isInviteModalVisible, setIsInviteModalVisible] = useState(false);
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [emailError, setEmailError] = useState('');
-  
+  const [newName, setNewName] = useState("");
+  const [activeTab, setActiveTab] = useState<"organization" | "equipo">(
+    "organization",
+  );
+
   // Sorting modal state
   const [isSortModalVisible, setIsSortModalVisible] = useState(false);
   const [sortBy, setSortBy] = useState<"name" | "role" | "date">("name");
@@ -47,14 +44,11 @@ export default function OrganizationsScreen() {
   const [teamName, setTeamName] = useState('');
 
   // Fetch institution members
-  const { data: members, isLoading: isLoadingMembers, error: membersError } = useInstitutionMembers(
-    institutionId || 0
-  );
-
-  // Fetch institution invitations
-  const { data: invitations, isLoading: isLoadingInvitations, error: invitationsError } = useInstitutionInvitations(
-    institutionId || undefined
-  );
+  const {
+    data: members,
+    isLoading: isLoadingMembers,
+    error: membersError,
+  } = useInstitutionMembers(institutionId || 0);
 
   // Fetch institution teams
   const { data: teams, isLoading: isLoadingTeams, error: teamsError } = useTeamsByInstitution(
@@ -84,52 +78,6 @@ export default function OrganizationsScreen() {
     () => {
       Alert.alert('Éxito', 'Invitación aceptada');
     },
-    (error) => {
-      Alert.alert('Error', error.message || 'No se pudo aceptar la invitación');
-    }
-  );
-
-  const declineInvitation = useDeclineInvitation(
-    () => {
-      Alert.alert('Éxito', 'Invitación rechazada');
-    },
-    (error) => {
-      Alert.alert('Error', error.message || 'No se pudo rechazar la invitación');
-    }
-  );
-
-  const deleteInvitation = useDeleteInvitation(
-    () => {
-      Alert.alert('Éxito', 'Invitación cancelada');
-    },
-    (error) => {
-      Alert.alert('Error', error.message || 'No se pudo cancelar la invitación');
-    }
-  );
-
-  const createInvitation = useCreateInvitation(
-    () => {
-      setIsInviteModalVisible(false);
-      setInviteEmail('');
-      setEmailError('');
-      Alert.alert('Éxito', 'Invitación enviada');
-    },
-    (error: any) => {
-      console.log('Invitation error:', error);
-      console.log('Error response:', error.response);
-      console.log('Error status:', error.response?.status);
-      
-      // Check for specific HTTP status codes
-      if (error.response?.status === 409) {
-        setEmailError('El usuario ya está en la institución');
-      } else if (error.response?.status === 404) {
-        setEmailError('El email no existe en el sistema');
-      } else if (error.message?.includes('not found') || error.message?.includes('does not exist')) {
-        setEmailError('El email no existe en el sistema');
-      } else {
-        Alert.alert('Error', error.message || 'No se pudo enviar la invitación');
-      }
-    }
   );
 
   const createTeam = useCreateTeam(
@@ -163,47 +111,6 @@ export default function OrganizationsScreen() {
       return;
     }
     updateInstitution.mutate({ institutionId, data: { name: newName.trim() } });
-  };
-
-  // Invitation modal handlers
-  const handleInvitePress = () => {
-    setInviteEmail('');
-    setEmailError('');
-    setIsInviteModalVisible(true);
-  };
-
-  const handleInviteCancel = () => {
-    setIsInviteModalVisible(false);
-    setInviteEmail('');
-    setEmailError('');
-  };
-
-  const handleInviteSend = () => {
-    if (!inviteEmail.trim()) {
-      setEmailError('El email es requerido');
-      return;
-    }
-    
-    // Basic email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(inviteEmail.trim())) {
-      setEmailError('Ingresa un email válido');
-      return;
-    }
-
-    console.log('inviteEmail', inviteEmail);
-    console.log('institutionId', institutionId);
-
-    if (!institutionId) {
-      Alert.alert('Error', 'No se encontró la institución');
-      return;
-    }
-
-    setEmailError('');
-    createInvitation.mutate({ 
-      inviteeEmail: inviteEmail.trim(), 
-      institutionId 
-    });
   };
 
   // Sorting handlers
@@ -345,12 +252,34 @@ export default function OrganizationsScreen() {
         <View style={tw`flex-1`}>
           {activeTab === 'organization' ? (
             <View style={tw`flex-1`}>
-              {/* Members Title with Sort Icon */}
+              {/* Members Title with Sort and Invitations Link */}
               <View style={tw`flex-row items-center justify-between mb-4`}>
-                <Text style={tw`text-white text-xl font-bold underline`}>Miembros</Text>
-                <TouchableOpacity onPress={handleSortPress} style={tw`p-2`}>
-                  <IconSymbol name="arrow.up.arrow.down" size={24} color="white" />
-                </TouchableOpacity>
+                <Text style={tw`text-white text-xl font-bold underline`}>
+                  Miembros
+                </Text>
+                <View style={tw`flex-row items-center`}>
+                  {(currentUserRole === "CREATOR" ||
+                    currentUserRole === "ADMIN") && (
+                    <TouchableOpacity
+                      onPress={() =>
+                        router.push(
+                          `/institution/manage-invitations?institutionId=${institutionId}`,
+                        )
+                      }
+                    >
+                      <Text style={tw`text-green-500 underline mr-4`}>
+                        Invitaciones
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                  <TouchableOpacity onPress={handleSortPress} style={tw`p-2`}>
+                    <IconSymbol
+                      name="arrow.up.arrow.down"
+                      size={24}
+                      color="white"
+                    />
+                  </TouchableOpacity>
+                </View>
               </View>
               
               {/* Members List */}
@@ -370,9 +299,9 @@ export default function OrganizationsScreen() {
                   data={sortedMembers}
                   keyExtractor={(item) => item.userId.toString()}
                   renderItem={({ item }) => (
-                    <MemberItem 
-                      userId={item.userId} 
-                      role={item.role} 
+                    <MemberItem
+                      userId={item.userId}
+                      role={item.role}
                       institutionId={institutionId || 0}
                       currentUserRole={currentUserRole}
                       currentUserId={currentUser?.id}
@@ -388,37 +317,6 @@ export default function OrganizationsScreen() {
                 <View style={tw`flex-1 justify-center items-center`}>
                   <Text style={tw`text-gray-400 text-center`}>
                     No hay miembros en esta organización
-                  </Text>
-                </View>
-              )}
-
-              {/* Invitations Title */}
-              <Text style={tw`text-white text-xl font-bold mb-4 mt-8 underline`}>Invitaciones</Text>
-              
-              {/* Invitations List */}
-              {isLoadingInvitations ? (
-                <View style={tw`flex-1 justify-center items-center`}>
-                  <ActivityIndicator size="large" color="#22c55e" />
-                  <Text style={tw`text-white mt-4`}>Cargando invitaciones...</Text>
-                </View>
-              ) : invitationsError ? (
-                <View style={tw`flex-1 justify-center items-center`}>
-                  <Text style={tw`text-red-400 text-center`}>
-                    Error al cargar las invitaciones
-                  </Text>
-                </View>
-              ) : invitations && invitations.length > 0 ? (
-                <InvitationList
-                  invitations={invitations}
-                  onAccept={(invitationId) => acceptInvitation.mutate(invitationId)}
-                  onDecline={(invitationId) => declineInvitation.mutate(invitationId)}
-                  onCancel={(invitationId) => deleteInvitation.mutate(invitationId)}
-                  isProcessing={acceptInvitation.isPending || declineInvitation.isPending || deleteInvitation.isPending}
-                />
-              ) : (
-                <View style={tw`flex-1 justify-center items-center`}>
-                  <Text style={tw`text-gray-400 text-center`}>
-                    No hay invitaciones pendientes
                   </Text>
                 </View>
               )}
@@ -477,277 +375,214 @@ export default function OrganizationsScreen() {
         </View>
 
         {/* Floating Action Button for Teams - Only show for admins and creators when in teams tab */}
-        {activeTab === 'equipo' && (currentUserRole === 'ADMIN' || currentUserRole === 'CREATOR') && (
-          <TouchableOpacity
-            style={tw`absolute bottom-6 right-6 w-16 h-16 bg-green-600 rounded-full items-center justify-center shadow-lg`}
-            onPress={handleCreateTeamPress}
-          >
-            <IconSymbol name="plus" size={24} color="white" />
-          </TouchableOpacity>
-        )}
+        {activeTab === "equipo" &&
+          (currentUserRole === "ADMIN" || currentUserRole === "CREATOR") && (
+            <TouchableOpacity
+              style={tw`absolute bottom-6 right-6 w-16 h-16 bg-green-600 rounded-full items-center justify-center shadow-lg`}
+              onPress={handleCreateTeamPress}
+            >
+              <IconSymbol name="plus" size={24} color="white" />
+            </TouchableOpacity>
+          )}
 
-      {/* Edit Modal */}
-      <Modal
-        visible={isEditModalVisible}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={handleCancel}
-      >
-        <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-          <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-            <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
-              Editar Nombre
-            </Text>
-            
-            <TextInput
-              value={newName}
-              onChangeText={setNewName}
-              placeholder="Nombre"
-              placeholderTextColor="#9ca3af"
-              style={tw`bg-gray-700 text-white rounded-lg px-4 py-3 mb-6`}
-              autoFocus={true}
-            />
-            
-            <View style={tw`flex-row justify-end space-x-3`}>
-              <TouchableOpacity
-                onPress={handleCancel}
-                style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
-              >
-                <Text style={tw`text-white font-semibold`}>Cancelar</Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity
-                onPress={handleOk}
-                disabled={updateInstitution.isPending}
-                style={tw`bg-green-600 px-6 py-3 rounded-lg`}
-              >
-                <Text style={tw`text-black font-semibold`}>
-                  {updateInstitution.isPending ? 'Guardando...' : 'OK'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Invitation Modal */}
-      <Modal
-        visible={isInviteModalVisible}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={handleInviteCancel}
-      >
-        <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-          <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-            <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
-              Invitar a la Organización
-            </Text>
-            
-            <Text style={tw`text-gray-300 mb-2`}>Email del usuario</Text>
-            <TextInput
-              value={inviteEmail}
-              onChangeText={(text) => {
-                setInviteEmail(text);
-                setEmailError(''); // Clear error when user types
-              }}
-              placeholder="usuario@ejemplo.com"
-              placeholderTextColor="#9ca3af"
-              style={tw`bg-gray-700 text-white rounded-lg px-4 py-3 mb-2`}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoFocus={true}
-            />
-            
-            {emailError ? (
-              <Text style={tw`text-red-400 text-sm mb-4`}>{emailError}</Text>
-            ) : null}
-            
-            <View style={tw`flex-row justify-end space-x-3`}>
-              <TouchableOpacity
-                onPress={handleInviteCancel}
-                style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
-              >
-                <Text style={tw`text-white font-semibold`}>Cancelar</Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity
-                onPress={handleInviteSend}
-                disabled={createInvitation.isPending}
-                style={tw`bg-green-600 px-6 py-3 rounded-lg`}
-              >
-                <Text style={tw`text-white font-semibold`}>
-                  {createInvitation.isPending ? 'Enviando...' : 'Enviar'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Sorting Modal */}
-      <Modal
-        visible={isSortModalVisible}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={handleSortCancel}
-      >
-        <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-          <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-            <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
-              Ordenar Miembros
-            </Text>
-            
-            {/* Sort By Options */}
-            <Text style={tw`text-gray-300 mb-3`}>Ordenar por:</Text>
-            <View style={tw`mb-4`}>
-              <TouchableOpacity
-                onPress={() => setSortBy('name')}
-                style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
-                  sortBy === 'name' ? 'bg-green-600/20' : 'bg-gray-700'
-                }`}
-              >
-                <IconSymbol 
-                  name={sortBy === 'name' ? 'checkmark.circle.fill' : 'circle'} 
-                  size={20} 
-                  color={sortBy === 'name' ? '#22c55e' : '#9ca3af'} 
-                />
-                <Text style={tw`text-white ml-3`}>Nombre</Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity
-                onPress={() => setSortBy('role')}
-                style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
-                  sortBy === 'role' ? 'bg-green-600/20' : 'bg-gray-700'
-                }`}
-              >
-                <IconSymbol 
-                  name={sortBy === 'role' ? 'checkmark.circle.fill' : 'circle'} 
-                  size={20} 
-                  color={sortBy === 'role' ? '#22c55e' : '#9ca3af'} 
-                />
-                <Text style={tw`text-white ml-3`}>Rol</Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity
-                onPress={() => setSortBy('date')}
-                style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
-                  sortBy === 'date' ? 'bg-green-600/20' : 'bg-gray-700'
-                }`}
-              >
-                <IconSymbol 
-                  name={sortBy === 'date' ? 'checkmark.circle.fill' : 'circle'} 
-                  size={20} 
-                  color={sortBy === 'date' ? '#22c55e' : '#9ca3af'} 
-                />
-                <Text style={tw`text-white ml-3`}>Fecha de ingreso</Text>
-              </TouchableOpacity>
-            </View>
-            
-            {/* Sort Order Options */}
-            <Text style={tw`text-gray-300 mb-3`}>Orden:</Text>
-            <View style={tw`mb-6`}>
-              <TouchableOpacity
-                onPress={() => setSortOrder('asc')}
-                style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
-                  sortOrder === 'asc' ? 'bg-green-600/20' : 'bg-gray-700'
-                }`}
-              >
-                <IconSymbol 
-                  name={sortOrder === 'asc' ? 'checkmark.circle.fill' : 'circle'} 
-                  size={20} 
-                  color={sortOrder === 'asc' ? '#22c55e' : '#9ca3af'} 
-                />
-                <Text style={tw`text-white ml-3`}>Ascendente (A-Z)</Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity
-                onPress={() => setSortOrder('desc')}
-                style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
-                  sortOrder === 'desc' ? 'bg-green-600/20' : 'bg-gray-700'
-                }`}
-              >
-                <IconSymbol 
-                  name={sortOrder === 'desc' ? 'checkmark.circle.fill' : 'circle'} 
-                  size={20} 
-                  color={sortOrder === 'desc' ? '#22c55e' : '#9ca3af'} 
-                />
-                <Text style={tw`text-white ml-3`}>Descendente (Z-A)</Text>
-              </TouchableOpacity>
-            </View>
-            
-            <View style={tw`flex-row justify-end space-x-3`}>
-              <TouchableOpacity
-                onPress={handleSortCancel}
-                style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
-              >
-                <Text style={tw`text-white font-semibold`}>Cancelar</Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity
-                onPress={handleSortApply}
-                style={tw`bg-green-600 px-6 py-3 rounded-lg`}
-              >
-                <Text style={tw`text-white font-semibold`}>Aplicar</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Create Team Modal */}
-      <Modal
-        visible={isCreateTeamModalVisible}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={handleCreateTeamCancel}
-      >
-        <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-          <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-            <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
-              Crear Equipo
-            </Text>
-            
-            <Text style={tw`text-gray-300 mb-2`}>Nombre del equipo</Text>
-            <TextInput
-              value={teamName}
-              onChangeText={setTeamName}
-              placeholder="Ej: Equipo de Ciencias"
-              placeholderTextColor="#9ca3af"
-              style={tw`bg-gray-700 text-white rounded-lg px-4 py-3 mb-6`}
-              autoFocus={true}
-            />
-            
-            <View style={tw`flex-row justify-end space-x-3`}>
-              <TouchableOpacity
-                onPress={handleCreateTeamCancel}
-                style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
-              >
-                <Text style={tw`text-white font-semibold`}>Cancelar</Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity
-                onPress={handleCreateTeamSubmit}
-                disabled={createTeam.isPending}
-                style={tw`bg-green-600 px-6 py-3 rounded-lg`}
-              >
-                <Text style={tw`text-white font-semibold`}>
-                  {createTeam.isPending ? 'Creando...' : 'Crear'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Floating Action Button for Organization - Only show for admins and creators when in organization tab */}
-      {activeTab === 'organization' && (currentUserRole === 'ADMIN' || currentUserRole === 'CREATOR') && (
-        <TouchableOpacity
-          style={tw`absolute bottom-6 right-6 w-16 h-16 bg-green-600 rounded-full items-center justify-center shadow-lg`}
-          onPress={handleInvitePress}
+        {/* Edit Modal */}
+        <Modal
+          visible={isEditModalVisible}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={handleCancel}
         >
-          <IconSymbol name="plus" size={24} color="white" />
-        </TouchableOpacity>
-      )}
+          <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
+            <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
+              <Text
+                style={tw`text-white text-lg font-semibold mb-4 text-center`}
+              >
+                Editar Nombre
+              </Text>
+
+              <TextInput
+                value={newName}
+                onChangeText={setNewName}
+                placeholder="Nombre"
+                placeholderTextColor="#9ca3af"
+                style={tw`bg-gray-700 text-white rounded-lg px-4 py-3 mb-6`}
+                autoFocus={true}
+              />
+
+              <View style={tw`flex-row justify-end space-x-3`}>
+                <TouchableOpacity
+                  onPress={handleCancel}
+                  style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
+                >
+                  <Text style={tw`text-white font-semibold`}>Cancelar</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={handleOk}
+                  disabled={updateInstitution.isPending}
+                  style={tw`bg-green-600 px-6 py-3 rounded-lg`}
+                >
+                  <Text style={tw`text-black font-semibold`}>
+                    {updateInstitution.isPending ? "Guardando..." : "OK"}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Sorting Modal */}
+        <Modal
+          visible={isSortModalVisible}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={handleSortCancel}
+        >
+          <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
+            <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
+              <Text
+                style={tw`text-white text-lg font-semibold mb-4 text-center`}
+              >
+                Ordenar Miembros
+              </Text>
+
+              {/* Sort By Options */}
+              <Text style={tw`text-gray-300 mb-3`}>Ordenar por:</Text>
+              <View style={tw`mb-4`}>
+                <TouchableOpacity
+                  onPress={() => setSortBy("name")}
+                  style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
+                    sortBy === "name" ? "bg-green-600/20" : "bg-gray-700"
+                  }`}
+                >
+                  <IconSymbol
+                    name={
+                      sortBy === "name" ? "checkmark.circle.fill" : "circle"
+                    }
+                    size={20}
+                    color={sortBy === "name" ? "#22c55e" : "#9ca3af"}
+                  />
+                  <Text style={tw`text-white ml-3`}>Nombre</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => setSortBy("role")}
+                  style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
+                    sortBy === "role" ? "bg-green-600/20" : "bg-gray-700"
+                  }`}
+                >
+                  <IconSymbol
+                    name={
+                      sortBy === "role" ? "checkmark.circle.fill" : "circle"
+                    }
+                    size={20}
+                    color={sortBy === "role" ? "#22c55e" : "#9ca3af"}
+                  />
+                  <Text style={tw`text-white ml-3`}>Rol</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Sort Order Options */}
+              <Text style={tw`text-gray-300 mb-3`}>Orden:</Text>
+              <View style={tw`mb-6`}>
+                <TouchableOpacity
+                  onPress={() => setSortOrder("asc")}
+                  style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
+                    sortOrder === "asc" ? "bg-green-600/20" : "bg-gray-700"
+                  }`}
+                >
+                  <IconSymbol
+                    name={
+                      sortOrder === "asc" ? "checkmark.circle.fill" : "circle"
+                    }
+                    size={20}
+                    color={sortOrder === "asc" ? "#22c55e" : "#9ca3af"}
+                  />
+                  <Text style={tw`text-white ml-3`}>Ascendente (A-Z)</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => setSortOrder("desc")}
+                  style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
+                    sortOrder === "desc" ? "bg-green-600/20" : "bg-gray-700"
+                  }`}
+                >
+                  <IconSymbol
+                    name={
+                      sortOrder === "desc" ? "checkmark.circle.fill" : "circle"
+                    }
+                    size={20}
+                    color={sortOrder === "desc" ? "#22c55e" : "#9ca3af"}
+                  />
+                  <Text style={tw`text-white ml-3`}>Descendente (Z-A)</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={tw`flex-row justify-end space-x-3`}>
+                <TouchableOpacity
+                  onPress={handleSortCancel}
+                  style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
+                >
+                  <Text style={tw`text-white font-semibold`}>Cancelar</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={handleSortApply}
+                  style={tw`bg-green-600 px-6 py-3 rounded-lg`}
+                >
+                  <Text style={tw`text-white font-semibold`}>Aplicar</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Create Team Modal */}
+        <Modal
+          visible={isCreateTeamModalVisible}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={handleCreateTeamCancel}
+        >
+          <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
+            <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
+              <Text
+                style={tw`text-white text-lg font-semibold mb-4 text-center`}
+              >
+                Crear Equipo
+              </Text>
+
+              <Text style={tw`text-gray-300 mb-2`}>Nombre del equipo</Text>
+              <TextInput
+                value={teamName}
+                onChangeText={setTeamName}
+                placeholder="Ej: Equipo de Ciencias"
+                placeholderTextColor="#9ca3af"
+                style={tw`bg-gray-700 text-white rounded-lg px-4 py-3 mb-6`}
+                autoFocus={true}
+              />
+
+              <View style={tw`flex-row justify-end space-x-3`}>
+                <TouchableOpacity
+                  onPress={handleCreateTeamCancel}
+                  style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
+                >
+                  <Text style={tw`text-white font-semibold`}>Cancelar</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={handleCreateTeamSubmit}
+                  disabled={createTeam.isPending}
+                  style={tw`bg-green-600 px-6 py-3 rounded-lg`}
+                >
+                  <Text style={tw`text-white font-semibold`}>
+                    {createTeam.isPending ? "Creando..." : "Crear"}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
       </View>
     </SafeAreaView>
   );

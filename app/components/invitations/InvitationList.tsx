@@ -12,8 +12,8 @@ import InvitationCard from '../invitations/InvitationCard';
 
 interface InvitationListProps {
   invitations: InvitationDto[];
-  onAccept: (invitationId: number) => void;
-  onDecline: (invitationId: number) => void;
+  onAccept?: (invitationId: number) => void;
+  onDecline?: (invitationId: number) => void;
   onCancel?: (invitationId: number) => void;
   isLoading?: boolean;
   isProcessing?: boolean;
@@ -30,11 +30,11 @@ const InvitationList: React.FC<InvitationListProps> = ({
   error = null,
 }) => {
   const handleAccept = (id: number) => {
-    onAccept(id);
+    onAccept?.(id);
   };
 
   const handleDecline = (id: number) => {
-    onDecline(id);
+    onDecline?.(id);
   };
 
   const handleCancel = (id: number) => {
@@ -84,8 +84,8 @@ const InvitationList: React.FC<InvitationListProps> = ({
          renderItem={({ item }) => (
             <InvitationCard
               invitation={item}
-              onAccept={handleAccept}
-              onDecline={handleDecline}
+              onAccept={onAccept ? handleAccept : undefined}
+              onDecline={onDecline ? handleDecline : undefined}
               onCancel={onCancel ? handleCancel : undefined}
               isProcessing={isProcessing}
             />
