@@ -1,42 +1,38 @@
-import React from 'react';
-import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
-import { useCurrentUser } from '@/hooks/users.hooks';
-import { useUserInstitution } from '@/hooks/institutions.hooks';
-import { useUserTeams } from '@/hooks/teams.hooks';
-import { useInstitutionMember } from '@/hooks/institution-members.hooks';
-import { translateUserRole } from '@/utils/enumTranslations';
-import { formatISOToDMY } from '@/utils/dateUtils';
-import tw from 'twrnc';
-import SignOutButton from '@/components/auth/SignOutButton';
-import { StatusBar } from 'expo-status-bar';
-import {ThemedCard} from "@/components/shared/ThemedCard";
+import React from "react";
+import { View, Text, ScrollView, ActivityIndicator } from "react-native";
+import { MaterialIcons } from "@expo/vector-icons";
+import { useCurrentUser } from "@/hooks/users.hooks";
+import { useUserInstitution } from "@/hooks/institutions.hooks";
+import { useUserTeams } from "@/hooks/teams.hooks";
+import { useUserRole } from "@/hooks/institution-members.hooks";
+import { translateUserRole } from "@/utils/enumTranslations";
+import { formatISOToDMY } from "@/utils/dateUtils";
+import tw from "twrnc";
+import SignOutButton from "@/components/auth/SignOutButton";
+import { StatusBar } from "expo-status-bar";
+import { ThemedCard } from "@/components/shared/ThemedCard";
 
 export default function ProfileScreen() {
   const { data: user, isPending: isPendingUser } = useCurrentUser();
   const { institution, isPending: isPendingInstitution } = useUserInstitution();
   const { teams: userTeams, isPending: isPendingTeams } = useUserTeams();
-  const { data: member } = useInstitutionMember(
-    institution?.id ? institution.id : undefined,
-    user?.id ? user.id : undefined
-  );
-  const isAdmin = member?.role === 'ADMIN' || member?.role === 'CREATOR';
+
+  const { role, isLoading: isPendingRole } = useUserRole();
+  const isAdmin = role === "ADMIN" || role === "CREATOR";
 
   const getRoleIcon = (role?: string) => {
     switch (role) {
-      case 'CREATOR':
-        return 'create';
-      case 'ADMIN':
-        return 'sports';
-      case 'MEMBER':
+      case "CREATOR":
+        return "create";
+      case "ADMIN":
+        return "sports";
+      case "MEMBER":
       default:
-        return 'person';
+        return "person";
     }
   };
 
-
-
-  if (isPendingUser || !user) {
+  if (isPendingUser || isPendingRole || !user) {
     return (
       <View style={tw`flex-1 items-center justify-center bg-black`}>
         <ActivityIndicator size="large" color="#22c55e" />
@@ -58,7 +54,9 @@ export default function ProfileScreen() {
 
         {/* Profile Header - Fixed */}
         <View style={tw`items-center`}>
-          <View style={tw`w-24 h-24 bg-green-500/20 rounded-full items-center justify-center mb-4`}>
+          <View
+            style={tw`w-24 h-24 bg-green-500/20 rounded-full items-center justify-center mb-4`}
+          >
             <MaterialIcons name="account-circle" size={48} color="#22c55e" />
           </View>
 
@@ -66,7 +64,9 @@ export default function ProfileScreen() {
             {user.name}
           </Text>
 
-          <View style={tw`flex-row items-center bg-gray-900 px-3 py-1 rounded-full`}>
+          <View
+            style={tw`flex-row items-center bg-gray-900 px-3 py-1 rounded-full`}
+          >
             <MaterialIcons name="email" size={14} color="#9ca3af" />
             <Text style={tw`text-gray-400 text-sm ml-2`}>{user.email}</Text>
           </View>
@@ -94,13 +94,17 @@ export default function ProfileScreen() {
                   {institution.name}
                 </Text>
                 <View style={tw`flex-row items-center mb-2`}>
-                  <MaterialIcons name={getRoleIcon(member?.role)} size={16} color={isAdmin ? "#22c55e" : "#9ca3af"} />
+                  <MaterialIcons
+                    name={getRoleIcon(role)}
+                    size={16}
+                    color={isAdmin ? "#22c55e" : "#9ca3af"}
+                  />
                   <Text
                     style={tw`text-sm ml-2 font-medium ${
                       isAdmin ? "text-green-500" : "text-gray-400"
                     }`}
                   >
-                    {member?.role ? translateUserRole(member.role) : 'Miembro'}
+                    {role ? translateUserRole(role) : "Miembro"}
                   </Text>
                 </View>
               </>
@@ -122,13 +126,21 @@ export default function ProfileScreen() {
             {isPendingTeams ? (
               <ActivityIndicator size="small" color="#22c55e" />
             ) : userTeams && userTeams.length > 0 ? (
-              userTeams.filter((team): team is NonNullable<typeof team> => team !== null && team !== undefined).map((team, index) => (
-                <View key={team.id} style={tw`mb-3 last:mb-0 p-3 bg-gray-900/30 rounded-lg ${index > 0 ? 'mt-2' : ''}`}>
-                  <Text style={tw`text-gray-300 text-base font-medium`}>
-                    {team.name}
-                  </Text>
-                </View>
-              ))
+              userTeams
+                .filter(
+                  (team): team is NonNullable<typeof team> =>
+                    team !== null && team !== undefined,
+                )
+                .map((team, index) => (
+                  <View
+                    key={team.id}
+                    style={tw`mb-3 last:mb-0 p-3 bg-gray-900/30 rounded-lg ${index > 0 ? "mt-2" : ""}`}
+                  >
+                    <Text style={tw`text-gray-300 text-base font-medium`}>
+                      {team.name}
+                    </Text>
+                  </View>
+                ))
             ) : (
               <Text style={tw`text-gray-400 text-sm`}>
                 No perteneces a ningún equipo
@@ -140,7 +152,11 @@ export default function ProfileScreen() {
           <ThemedCard>
             <View style={tw`flex-row items-center mb-3`}>
               <View style={tw`bg-green-500/20 p-2 rounded-lg mr-3`}>
-                <MaterialIcons name="calendar-today" size={20} color="#22c55e" />
+                <MaterialIcons
+                  name="calendar-today"
+                  size={20}
+                  color="#22c55e"
+                />
               </View>
               <Text style={tw`text-white text-lg font-semibold`}>
                 Información Personal
@@ -152,7 +168,9 @@ export default function ProfileScreen() {
                 Fecha de nacimiento:
               </Text>
               <Text style={tw`text-gray-300 text-sm ml-2`}>
-                {user.birthDate ? formatISOToDMY(user.birthDate) : 'No especificada'}
+                {user.birthDate
+                  ? formatISOToDMY(user.birthDate)
+                  : "No especificada"}
               </Text>
             </View>
           </ThemedCard>
