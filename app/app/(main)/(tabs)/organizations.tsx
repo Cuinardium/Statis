@@ -39,9 +39,9 @@ export default function OrganizationsScreen() {
   
   // Sorting modal state
   const [isSortModalVisible, setIsSortModalVisible] = useState(false);
-  const [sortBy, setSortBy] = useState<'name' | 'role' | 'date'>('name');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
-  
+  const [sortBy, setSortBy] = useState<"name" | "role" | "date">("name");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+
   // Team creation modal state
   const [isCreateTeamModalVisible, setIsCreateTeamModalVisible] = useState(false);
   const [teamName, setTeamName] = useState('');
@@ -261,20 +261,19 @@ export default function OrganizationsScreen() {
     
     return [...members].sort((a, b) => {
       let comparison = 0;
-      
-      if (sortBy === 'name') {
+
+      if (sortBy === "name") {
         // We'll need to get user names for sorting by name
         // For now, sort by userId as a placeholder
         comparison = a.userId - b.userId;
-      } else if (sortBy === 'role') {
-        const roleOrder = { 'CREATOR': 0, 'ADMIN': 1, 'MEMBER': 2 };
-        comparison = roleOrder[a.role as keyof typeof roleOrder] - roleOrder[b.role as keyof typeof roleOrder];
-      } else if (sortBy === 'date') {
-        // Sort by userId as a proxy for date (assuming higher userId = more recent)
-        comparison = a.userId - b.userId;
+      } else if (sortBy === "role") {
+        const roleOrder = { CREATOR: 0, ADMIN: 1, MEMBER: 2 };
+        comparison =
+          roleOrder[a.role as keyof typeof roleOrder] -
+          roleOrder[b.role as keyof typeof roleOrder];
       }
-      
-      return sortOrder === 'asc' ? comparison : -comparison;
+
+      return sortOrder === "asc" ? comparison : -comparison;
     });
   }, [members, sortBy, sortOrder]);
 
