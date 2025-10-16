@@ -40,8 +40,9 @@ export default function OrganizationsScreen() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
 
   // Team creation modal state
-  const [isCreateTeamModalVisible, setIsCreateTeamModalVisible] = useState(false);
-  const [teamName, setTeamName] = useState('');
+  const [isCreateTeamModalVisible, setIsCreateTeamModalVisible] =
+    useState(false);
+  const [teamName, setTeamName] = useState("");
 
   // Fetch institution members
   const {
@@ -51,63 +52,55 @@ export default function OrganizationsScreen() {
   } = useInstitutionMembers(institutionId || 0);
 
   // Fetch institution teams
-  const { data: teams, isLoading: isLoadingTeams, error: teamsError } = useTeamsByInstitution(
-    institutionId || 0
-  );
+  const {
+    data: teams,
+    isLoading: isLoadingTeams,
+    error: teamsError,
+  } = useTeamsByInstitution(institutionId || 0);
 
   // Get current user data to determine their role
   const { data: currentUser } = useCurrentUser();
-  
-  // Find current user's role in the institution
-  const currentUserMember = members?.find(member => member.userId === currentUser?.id);
-  const currentUserRole = currentUserMember?.role;
+  const { role: currentUserRole } = useUserRole();
 
   const updateInstitution = useUpdateInstitution(
     () => {
       setIsEditModalVisible(false);
-      setNewName('');
-      Alert.alert('Éxito', 'Nombre de la institución actualizado');
+      setNewName("");
+      Alert.alert("Éxito", "Nombre de la institución actualizado");
     },
     (error) => {
-      Alert.alert('Error', error.message || 'No se pudo actualizar el nombre');
-    }
-  );
-
-  // Invitation handlers
-  const acceptInvitation = useAcceptInvitation(
-    () => {
-      Alert.alert('Éxito', 'Invitación aceptada');
+      Alert.alert("Error", error.message || "No se pudo actualizar el nombre");
     },
   );
 
   const createTeam = useCreateTeam(
     () => {
       setIsCreateTeamModalVisible(false);
-      setTeamName('');
-      Alert.alert('Éxito', 'Equipo creado');
+      setTeamName("");
+      Alert.alert("Éxito", "Equipo creado");
     },
     (error) => {
-      Alert.alert('Error', error.message || 'No se pudo crear el equipo');
-    }
+      Alert.alert("Error", error.message || "No se pudo crear el equipo");
+    },
   );
 
   const handleEditPress = () => {
-    setNewName(institution?.name || '');
+    setNewName(institution?.name || "");
     setIsEditModalVisible(true);
   };
 
   const handleCancel = () => {
     setIsEditModalVisible(false);
-    setNewName('');
+    setNewName("");
   };
 
   const handleOk = () => {
     if (!newName.trim()) {
-      Alert.alert('Error', 'El nombre no puede estar vacío');
+      Alert.alert("Error", "El nombre no puede estar vacío");
       return;
     }
     if (!institutionId) {
-      Alert.alert('Error', 'No se encontró la institución');
+      Alert.alert("Error", "No se encontró la institución");
       return;
     }
     updateInstitution.mutate({ institutionId, data: { name: newName.trim() } });
@@ -129,43 +122,45 @@ export default function OrganizationsScreen() {
   // Team handlers
   const handleTeamPress = (teamId: number) => {
     if (!institutionId) {
-      Alert.alert('Error', 'No se encontró la institución');
+      Alert.alert("Error", "No se encontró la institución");
       return;
     }
-    router.push(`/team-details?institutionId=${institutionId}&teamId=${teamId}`);
+    router.push(
+      `/institution/team-details?institutionId=${institutionId}&teamId=${teamId}`,
+    );
   };
 
   const handleCreateTeamPress = () => {
-    setTeamName('');
+    setTeamName("");
     setIsCreateTeamModalVisible(true);
   };
 
   const handleCreateTeamCancel = () => {
     setIsCreateTeamModalVisible(false);
-    setTeamName('');
+    setTeamName("");
   };
 
   const handleCreateTeamSubmit = () => {
     if (!teamName.trim()) {
-      Alert.alert('Error', 'El nombre del equipo es requerido');
-      return;
-    }
-    
-    if (!institutionId) {
-      Alert.alert('Error', 'No se encontró la institución');
+      Alert.alert("Error", "El nombre del equipo es requerido");
       return;
     }
 
-    createTeam.mutate({ 
-      name: teamName.trim(), 
-      institutionId 
+    if (!institutionId) {
+      Alert.alert("Error", "No se encontró la institución");
+      return;
+    }
+
+    createTeam.mutate({
+      name: teamName.trim(),
+      institutionId,
     });
   };
 
   // Sort members based on current sort settings
   const sortedMembers = React.useMemo(() => {
     if (!members) return [];
-    
+
     return [...members].sort((a, b) => {
       let comparison = 0;
 
@@ -190,7 +185,7 @@ export default function OrganizationsScreen() {
         {/* Organization Name Header */}
         <View style={tw`flex-row items-center mb-6`}>
           <Text style={tw`text-white text-2xl font-bold mr-3`}>
-            {institution?.name || 'Cargando...'}
+            {institution?.name || "Cargando..."}
           </Text>
           <TouchableOpacity onPress={handleEditPress}>
             <IconSymbol name="pencil" size={24} color="#22c55e" />
@@ -204,43 +199,41 @@ export default function OrganizationsScreen() {
         <View style={tw`mb-6`}>
           <View style={tw`flex-row items-center`}>
             <TouchableOpacity
-              onPress={() => setActiveTab('organization')}
+              onPress={() => setActiveTab("organization")}
               style={tw`flex-1 items-center`}
             >
               <Text style={tw`text-white text-lg font-medium`}>
                 Organización
               </Text>
             </TouchableOpacity>
-            
+
             {/* Vertical Divider */}
             <View style={tw`h-12 w-px bg-gray-600 mx-4`} />
-            
+
             <TouchableOpacity
-              onPress={() => setActiveTab('equipo')}
+              onPress={() => setActiveTab("equipo")}
               style={tw`flex-1 items-center`}
             >
-              <Text style={tw`text-white text-lg font-medium`}>
-                Equipo
-              </Text>
+              <Text style={tw`text-white text-lg font-medium`}>Equipo</Text>
             </TouchableOpacity>
           </View>
-          
+
           {/* Underlines */}
           <View style={tw`flex-row`}>
             <View style={tw`flex-1`}>
               <View style={tw`h-0.5 w-full mt-2`}>
-                {activeTab === 'organization' && (
+                {activeTab === "organization" && (
                   <View style={tw`h-0.5 bg-green-500 w-full`} />
                 )}
               </View>
             </View>
-            
+
             {/* Spacer for vertical divider */}
             <View style={tw`w-px mx-4`} />
-            
+
             <View style={tw`flex-1`}>
               <View style={tw`h-0.5 w-full mt-2`}>
-                {activeTab === 'equipo' && (
+                {activeTab === "equipo" && (
                   <View style={tw`h-0.5 bg-green-500 w-full`} />
                 )}
               </View>
@@ -250,7 +243,7 @@ export default function OrganizationsScreen() {
 
         {/* Tab Content */}
         <View style={tw`flex-1`}>
-          {activeTab === 'organization' ? (
+          {activeTab === "organization" ? (
             <View style={tw`flex-1`}>
               {/* Members Title with Sort and Invitations Link */}
               <View style={tw`flex-row items-center justify-between mb-4`}>
@@ -281,7 +274,7 @@ export default function OrganizationsScreen() {
                   </TouchableOpacity>
                 </View>
               </View>
-              
+
               {/* Members List */}
               {isLoadingMembers ? (
                 <View style={tw`flex-1 justify-center items-center`}>
@@ -324,8 +317,10 @@ export default function OrganizationsScreen() {
           ) : (
             <View style={tw`flex-1`}>
               {/* Teams Title */}
-              <Text style={tw`text-white text-xl font-bold mb-4 underline`}>Equipos</Text>
-              
+              <Text style={tw`text-white text-xl font-bold mb-4 underline`}>
+                Equipos
+              </Text>
+
               {/* Teams List */}
               {isLoadingTeams ? (
                 <View style={tw`flex-1 justify-center items-center`}>
@@ -356,7 +351,11 @@ export default function OrganizationsScreen() {
                             ID: {item.id}
                           </Text>
                         </View>
-                        <IconSymbol name="chevron.right" size={20} color="#9ca3af" />
+                        <IconSymbol
+                          name="chevron.right"
+                          size={20}
+                          color="#9ca3af"
+                        />
                       </View>
                     </TouchableOpacity>
                   )}
