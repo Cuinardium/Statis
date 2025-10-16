@@ -17,9 +17,10 @@ export function useCreateTeam(onSuccess?: () => void, onError?: (error: Error) =
     mutationKey: MUTATION_KEYS.createTeam,
     mutationFn: ({ institutionId, name }: { institutionId: number; name: string }) =>
       TeamsService.createTeam(institutionId, { name }),
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       // Invalidate teams cache to refresh the list
-      queryClient.invalidateQueries({ queryKey: ["teams"] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.currentUser });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.teams(variables.institutionId) });
       // Call the custom success callback if provided
       onSuccess?.();
     },
@@ -53,9 +54,9 @@ export function useUpdateTeam(onSuccess?: () => void, onError?: (error: Error) =
       teamId: number;
       data: { name: string };
     }) => TeamsService.updateTeam(institutionId, teamId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["teams"] }); // Keep partial for now
-      queryClient.invalidateQueries({ queryKey: ["team"] }); // Keep partial for now
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.teams(variables.institutionId) });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.team(variables.institutionId, variables.teamId) });
       // Call the custom success callback if provided
       onSuccess?.();
     },
@@ -78,9 +79,10 @@ export function useDeleteTeam(onSuccess?: () => void, onError?: (error: Error) =
       institutionId: number;
       teamId: number;
     }) => TeamsService.deleteTeam(institutionId, teamId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["teams"] });
-      queryClient.invalidateQueries({ queryKey: ["team"] });
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.currentUser });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.teams(variables.institutionId) });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.team(variables.institutionId, variables.teamId) });
       // Call the custom success callback if provided
       onSuccess?.();
     },
