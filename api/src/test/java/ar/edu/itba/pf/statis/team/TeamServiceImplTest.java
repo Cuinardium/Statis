@@ -255,9 +255,9 @@ public class TeamServiceImplTest {
         Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(team));
 
         UpdateTeamRequest request = new UpdateTeamRequest();
-        request.setName(TEST_TEAM_NAME);
+        request.setName(TEST_TEAM_NAME_2);
 
-        Mockito.when(teamRepository.existsByNameAndInstitutionId(TEST_TEAM_NAME, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(teamRepository.existsByNameAndInstitutionId(TEST_TEAM_NAME_2, TEST_INSTITUTION_ID)).thenReturn(true);
 
         Assertions.assertThrows(TeamAlreadyExistsException.class,
                 () -> ts.updateTeam(TEST_INSTITUTION_ID, TEST_TEAM_ID, request, TEST_USER_ID));
@@ -284,6 +284,27 @@ public class TeamServiceImplTest {
         Team updatedTeam = ts.updateTeam(TEST_INSTITUTION_ID, TEST_TEAM_ID, request, TEST_USER_ID);
 
         Assertions.assertEquals("New Team Name", updatedTeam.getName());
+    }
+
+    @Test
+    public void updateTeam_shouldUpdateTeam_whenNameIsTheSame() {
+        Mockito.when(accessControlService.isMember(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+        Mockito.when(accessControlService.isAdmin(TEST_USER_ID, TEST_INSTITUTION_ID)).thenReturn(true);
+
+        Institution institution = new Institution(TEST_INSTITUTION_NAME);
+        institution.setId(TEST_INSTITUTION_ID);
+        Team team = new Team(TEST_TEAM_NAME, institution);
+
+        Mockito.when(teamRepository.findById(TEST_TEAM_ID)).thenReturn(Optional.of(team));
+
+        UpdateTeamRequest request = new UpdateTeamRequest();
+        request.setName(TEST_TEAM_NAME);
+
+        Mockito.when(teamRepository.save(Mockito.any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Team updatedTeam = ts.updateTeam(TEST_INSTITUTION_ID, TEST_TEAM_ID, request, TEST_USER_ID);
+
+        Assertions.assertEquals(TEST_TEAM_NAME, updatedTeam.getName());
     }
 
     // ========== DELETE TEAM ==========
