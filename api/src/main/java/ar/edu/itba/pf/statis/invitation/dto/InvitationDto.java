@@ -19,6 +19,7 @@ public class InvitationDto {
 
     private long id;
     private long inviteeId;
+    private String inviteeEmail;
     private long institutionId;
     private InvitationStatus status;
     private String institutionName;
@@ -35,6 +36,7 @@ public class InvitationDto {
         return new InvitationDto(
                 invitation.getId(),
                 invitation.getInvitedUser().getId(),
+                invitation.getInvitedUser().getEmail(),
                 invitation.getInstitution().getId(),
                 invitation.getStatus(),
                 invitation.getInstitution().getName(),

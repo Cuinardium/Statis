@@ -13,6 +13,7 @@ export const updateInvitationRequestSchema = z.object({
 export const invitationDtoSchema = z.object({
   id: z.number(),
   inviteeId: z.number(),
+  inviteeEmail: z.string(),
   institutionId: z.number(),
   status: invitationStatusSchema,
   institutionName: z.string(),

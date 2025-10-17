@@ -82,6 +82,7 @@ export default function ManageInvitations() {
             <InvitationList
               invitations={pendingInvitations}
               onCancel={(invitationId) => deleteInvitation.mutate(invitationId)}
+              textToShow={"inviteeEmail"}
               isProcessing={deleteInvitation.isPending}
             />
           ) : (

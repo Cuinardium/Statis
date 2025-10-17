@@ -9,6 +9,7 @@ interface InvitationCardProps {
   onAccept?: (id: number) => void;
   onDecline?: (id: number) => void;
   onCancel?: (id: number) => void;
+  textToShow: "inviteeEmail" | "institutionName";
   isProcessing: boolean;
 }
 
@@ -17,15 +18,21 @@ const InvitationCard: React.FC<InvitationCardProps> = ({
   onAccept,
   onDecline,
   onCancel,
+  textToShow,
   isProcessing,
 }) => {
+  const text =
+    textToShow === "inviteeEmail"
+      ? invitation.inviteeEmail
+      : textToShow === "institutionName"
+        ? invitation.institutionName
+        : invitation.id;
+
   return (
     <View
       style={tw`bg-gray-900/70 p-5 rounded-xl mb-4 border border-gray-700/50 flex-row items-center justify-between`}
     >
-      <Text style={tw`text-white text-lg font-semibold flex-1`}>
-        {invitation.institutionName}
-      </Text>
+      <Text style={tw`text-white text-lg font-semibold flex-1`}>{text}</Text>
 
       <View style={tw`flex-row items-center`}>
         {onDecline && (
