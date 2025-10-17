@@ -149,9 +149,6 @@ export default function TeamDetailsScreen() {
                 institutionId={parseInt(institutionId || "0")}
                 currentUserRole={currentUserRole}
                 currentUserId={currentUser?.id}
-                onMemberDeleted={() => {
-                  // The list will automatically refresh due to query invalidation
-                }}
               />
             )}
             showsVerticalScrollIndicator={false}

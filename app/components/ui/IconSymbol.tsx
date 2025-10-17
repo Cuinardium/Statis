@@ -31,7 +31,8 @@ const MAPPING = {
   'line.3.horizontal.decrease': 'filter-list',
   'checkmark.circle':'check-circle-outline',
   'minus.circle':'remove-circle-outline',
-  'arrow.right':'arrow-forward'
+  'arrow.right':'arrow-forward',
+  'hands.and.sparkles' : 'front-hand'
 } as IconMapping;
 
 /**

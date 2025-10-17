@@ -4,17 +4,15 @@ import {
   Text,
   TouchableOpacity,
   Modal,
-  TextInput,
   Alert,
   ActivityIndicator,
 } from "react-native";
 import tw from "twrnc";
-import {
-  useUpdateTeamMember,
-  useDeleteTeamMember,
-} from "@/hooks/team-members.hooks";
+import { useDeleteTeamMember } from "@/hooks/team-members.hooks";
 import { useUser } from "@/hooks/users.hooks";
 import { IconSymbol } from "@/components/ui/IconSymbol";
+import { EditTeamMemberModal } from "./EditTeamMemberModal";
+import { TeamRole } from "@/api/types";
 
 // Team member item component
 export const TeamMemberItem = ({
@@ -23,41 +21,24 @@ export const TeamMemberItem = ({
   teamRole,
   teamId,
   institutionId,
-  onMemberDeleted,
   currentUserRole,
   currentUserId,
 }: {
   userId: number;
   shirtNumber: number;
-  teamRole: string;
+  teamRole: TeamRole;
   teamId: number;
   institutionId: number;
-  onMemberDeleted: () => void;
   currentUserRole?: string;
   currentUserId?: number;
 }) => {
   const { data: user, isLoading } = useUser(userId);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [newPlayerNumber, setNewPlayerNumber] = useState(
-    shirtNumber.toString(),
-  );
-  const [newRole, setNewRole] = useState(teamRole);
-
-  const updateMember = useUpdateTeamMember(
-    () => {
-      setShowEditModal(false);
-      Alert.alert("Éxito", "Miembro del equipo actualizado");
-    },
-    (error) => {
-      Alert.alert("Error", error.message || "No se pudo actualizar el miembro");
-    },
-  );
 
   const deleteMember = useDeleteTeamMember(
     () => {
       setShowDeleteModal(false);
-      onMemberDeleted();
       Alert.alert("Éxito", "Miembro eliminado del equipo");
     },
     (error) => {
@@ -102,23 +83,6 @@ export const TeamMemberItem = ({
       default:
         return "#9ca3af"; // light gray
     }
-  };
-
-  const handleUpdate = () => {
-    const playerNum = parseInt(newPlayerNumber);
-    if (isNaN(playerNum) || playerNum < 1) {
-      Alert.alert("Error", "El número debe ser un entero positivo");
-      return;
-    }
-
-    updateMember.mutate({
-      institutionId,
-      teamId,
-      memberId: userId,
-      data: {
-        shirtNumber: playerNum,
-      },
-    });
   };
 
   const handleDelete = () => {
@@ -188,87 +152,59 @@ export const TeamMemberItem = ({
       </View>
 
       {/* Edit Modal */}
-      <Modal
-        visible={showEditModal}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setShowEditModal(false)}
-      >
-        <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-          <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-            <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
-              Editar Miembro
-            </Text>
-
-            <Text style={tw`text-gray-300 mb-2`}>Número de jugador</Text>
-            <TextInput
-              value={newPlayerNumber}
-              onChangeText={setNewPlayerNumber}
-              placeholder="Número"
-              placeholderTextColor="#9ca3af"
-              keyboardType="numeric"
-              style={tw`bg-gray-700 text-white rounded-lg px-4 py-3 mb-6`}
-            />
-
-            <View style={tw`flex-row justify-end space-x-3`}>
-              <TouchableOpacity
-                onPress={() => setShowEditModal(false)}
-                style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
-              >
-                <Text style={tw`text-white font-semibold`}>Cancelar</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={handleUpdate}
-                disabled={updateMember.isPending}
-                style={tw`bg-green-600 px-6 py-3 rounded-lg`}
-              >
-                <Text style={tw`text-white font-semibold`}>
-                  {updateMember.isPending ? "Actualizando..." : "Actualizar"}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      {showEditButton && (
+        <EditTeamMemberModal
+          visible={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          shirtNumber={shirtNumber}
+          institutionId={institutionId}
+          teamId={teamId}
+          userId={userId}
+          teamRole={teamRole}
+        />
+      )}
 
       {/* Delete Confirmation Modal */}
-      <Modal
-        visible={showDeleteModal}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setShowDeleteModal(false)}
-      >
-        <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-          <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-            <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
-              ¿Estás seguro?
-            </Text>
-            <Text style={tw`text-gray-300 text-center mb-6`}>
-              Esta acción eliminará permanentemente a {user.name} del equipo.
-            </Text>
-
-            <View style={tw`flex-row justify-end space-x-3`}>
-              <TouchableOpacity
-                onPress={() => setShowDeleteModal(false)}
-                style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
+      {showDeleteButton && (
+        <Modal
+          visible={showDeleteModal}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={() => setShowDeleteModal(false)}
+        >
+          <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
+            <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
+              <Text
+                style={tw`text-white text-lg font-semibold mb-4 text-center`}
               >
-                <Text style={tw`text-white font-semibold`}>Cancelar</Text>
-              </TouchableOpacity>
+                ¿Estás seguro?
+              </Text>
+              <Text style={tw`text-gray-300 text-center mb-6`}>
+                Esta acción eliminará permanentemente a {user.name} del equipo.
+              </Text>
 
-              <TouchableOpacity
-                onPress={handleDelete}
-                disabled={deleteMember.isPending}
-                style={tw`bg-red-600 px-6 py-3 rounded-lg`}
-              >
-                <Text style={tw`text-white font-semibold`}>
-                  {deleteMember.isPending ? "Eliminando..." : "Eliminar"}
-                </Text>
-              </TouchableOpacity>
+              <View style={tw`flex-row justify-end space-x-3`}>
+                <TouchableOpacity
+                  onPress={() => setShowDeleteModal(false)}
+                  style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
+                >
+                  <Text style={tw`text-white font-semibold`}>Cancelar</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={handleDelete}
+                  disabled={deleteMember.isPending}
+                  style={tw`bg-red-600 px-6 py-3 rounded-lg`}
+                >
+                  <Text style={tw`text-white font-semibold`}>
+                    {deleteMember.isPending ? "Eliminando..." : "Eliminar"}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
+      )}
     </>
   );
 };

@@ -39,13 +39,24 @@ export const AddMemberItem = ({
         </Text>
       </View>
       {!isOnTeam && (
-        <TouchableOpacity
-          onPress={() => !isOnTeam && onAddMember(member.userId, "PLAYER")}
-          style={tw`rounded-lg bg-gray-700 ${isOnTeam ? "opacity-50" : ""}`}
-          disabled={isOnTeam}
-        >
-          <IconSymbol name="plus" size={20} color="#22c55e" />
-        </TouchableOpacity>
+        <View style={tw`flex-row items-center`}>
+          <TouchableOpacity
+            onPress={() => onAddMember(member.userId, "PLAYER")}
+            style={tw`w-7 h-7 bg-green-600 rounded-full items-center justify-center mx-1`}
+            accessibilityLabel="Agregar como jugador"
+            disabled={isOnTeam}
+          >
+            <IconSymbol name="figure.handball.circle.fill" size={16} color="#fff" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => onAddMember(member.userId, "GOALKEEPER")}
+            style={tw`w-7 h-7 bg-blue-600 rounded-full items-center justify-center mx-1`}
+            accessibilityLabel="Agregar como arquero"
+            disabled={isOnTeam}
+          >
+            <IconSymbol name="hands.and.sparkles" size={16} color="#fff" />
+          </TouchableOpacity>
+        </View>
       )}
     </View>
   );

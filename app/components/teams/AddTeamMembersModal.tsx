@@ -11,6 +11,7 @@ import tw from "twrnc";
 import { useAddTeamMember } from "@/hooks/team-members.hooks";
 import { AddMemberItem } from "@/components/teams/AddMemberItem";
 import { ThemedText } from "../shared/ThemedText";
+import { IconSymbol } from "@/components/ui/IconSymbol";
 import { InstitutionMemberDto, TeamMemberDto, TeamRole } from "@/api/types";
 
 interface AddTeamMembersModalProps {
@@ -88,25 +89,56 @@ export const AddTeamMembersModal: React.FC<AddTeamMembersModalProps> = ({
           </ThemedText>
 
           {membersToAdd.length > 0 ? (
-            <FlatList
-              data={membersToAdd}
-              keyExtractor={(item) => item.userId.toString()}
-              renderItem={({ item }) => {
-                const isOnTeam =
-                  teamMembers?.some(
-                    (teamMember) => teamMember.userId === item.userId,
-                  ) || false;
-                return (
-                  <AddMemberItem
-                    member={item}
-                    onAddMember={(memberId, role) => handleAddMember(memberId, teamMembers ?? [], role)}
-                    isOnTeam={isOnTeam}
-                  />
-                );
-              }}
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={tw`pb-4`}
-            />
+            <>
+              <View style={tw`mb-2`}>
+                <ThemedText style={tw`text-xs text-gray-300 text-center mb-2`}>
+                  Seleccione el rol que quiere asignar al miembro:
+                </ThemedText>
+                <View style={tw`flex-row items-center justify-center mb-2`}>
+                  <View style={tw`flex-row items-center mx-2`}>
+                    <IconSymbol
+                      name="figure.handball.circle.fill"
+                      size={16}
+                      color="#22c55e"
+                    />
+                    <ThemedText style={tw`ml-1 text-green-400 text-xs`}>
+                      Jugador
+                    </ThemedText>
+                  </View>
+                  <View style={tw`flex-row items-center mx-2`}>
+                    <IconSymbol
+                      name="hands.and.sparkles"
+                      size={16}
+                      color="#3b82f6"
+                    />
+                    <ThemedText style={tw`ml-1 text-blue-400 text-xs`}>
+                      Arquero
+                    </ThemedText>
+                  </View>
+                </View>
+              </View>
+              <FlatList
+                data={membersToAdd}
+                keyExtractor={(item) => item.userId.toString()}
+                renderItem={({ item }) => {
+                  const isOnTeam =
+                    teamMembers?.some(
+                      (teamMember) => teamMember.userId === item.userId,
+                    ) || false;
+                  return (
+                    <AddMemberItem
+                      member={item}
+                      onAddMember={(memberId, role) =>
+                        handleAddMember(memberId, teamMembers ?? [], role)
+                      }
+                      isOnTeam={isOnTeam}
+                    />
+                  );
+                }}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={tw`pb-4`}
+              />
+            </>
           ) : (
             <ThemedText style={tw`text-center`}>
               No hay miembros para agregar
