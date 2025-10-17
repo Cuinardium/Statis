@@ -80,6 +80,31 @@ export class MatchesService {
   }
 
   /**
+   * Get all matches for an institution (across all teams)
+   */
+  static async getMatchesByInstitution(
+      institutionId: number,
+      teamIds: number[],
+      params?: MatchFilterParams
+  ): Promise<MatchDto[]> {
+    if (!teamIds || teamIds.length === 0) {
+      return [];
+    }
+
+    const allMatches: MatchDto[][] = await Promise.all(
+        teamIds.map((teamId) =>
+            MatchesService.getMatchesByTeam(institutionId, teamId, params)
+        )
+    );
+
+    // Flatten and sort by datetime
+    return allMatches
+        .flat()
+        .sort((a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime());
+  }
+
+
+  /**
    * Get matches by team
    * GET /institutions/{institutionId}/teams/{teamId}/matches
    */
