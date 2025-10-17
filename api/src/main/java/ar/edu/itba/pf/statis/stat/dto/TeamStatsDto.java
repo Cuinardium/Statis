@@ -28,4 +28,5 @@ public class TeamStatsDto {
     // Shared stats
     private Integer matchesPlayed;
     private List<FoulCount> foulCount;
+    private Double turnoverPerMatch;
 }

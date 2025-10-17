@@ -27,4 +27,5 @@ public class MatchStatsDto {
 
     // Shared stats
     private List<FoulCount> foulCount;
+    private List<TurnoverCount> turnovers;
 }

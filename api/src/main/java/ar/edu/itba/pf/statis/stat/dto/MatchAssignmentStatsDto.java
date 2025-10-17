@@ -1,11 +1,10 @@
 package ar.edu.itba.pf.statis.stat.dto;
 
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.util.List;
 
 @Setter
 @Getter
@@ -23,6 +22,6 @@ public class MatchAssignmentStatsDto {
     private List<GoalkeeperSavesPerShotResult> goalkeeperSavesPerShotResult;
 
     // Shared stats
-    private Integer timePlayed;
     private List<FoulCount> foulCount;
+    private List<TurnoverCount> turnovers;
 }

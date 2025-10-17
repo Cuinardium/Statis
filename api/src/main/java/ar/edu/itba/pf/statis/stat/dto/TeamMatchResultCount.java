@@ -13,4 +13,5 @@ public class TeamMatchResultCount {
     private Long wins;
     private Long losses;
     private Long draws;
+    private Long matchesPlayed;
 }
