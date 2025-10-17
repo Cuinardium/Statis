@@ -104,7 +104,6 @@ export default function Login() {
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
-              placeholder="Ingresa tu contraseña"
               editable={!isSubmitting}
               returnKeyType="go"
               onSubmitEditing={handleSubmit(onSubmit)}

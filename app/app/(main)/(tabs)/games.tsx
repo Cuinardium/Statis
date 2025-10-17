@@ -1,4 +1,5 @@
 import React from 'react';
+import { useRouter } from "expo-router";
 import {View, Text, Pressable} from 'react-native';
 import tw from 'twrnc';
 import { StatusBar } from 'expo-status-bar';
@@ -6,6 +7,8 @@ import {IconSymbol} from "@/components/ui/IconSymbol";
 import ThemedGameRow from "@/components/shared/ThemedGameRow";
 
 export default function GamesScreen() {
+    const router = useRouter();
+
     return (
     <View style={tw`flex-1 bg-black`}>
         <StatusBar style="light"/>
@@ -37,13 +40,14 @@ export default function GamesScreen() {
             </Pressable>
         </View>
 
-        <ThemedGameRow title={"Goethe vs Boca"} active={true}/>
-        <ThemedGameRow title={"Goethe vs Mitre"} active={false}/>
-
+        <View style={tw`px-6`}>
+            <ThemedGameRow title={"Goethe vs Boca"} active={true}/>
+            <ThemedGameRow title={"Goethe vs Mitre"} active={false}/>
+        </View>
 
         {/* TODO: add action on Floating Action Button */}
         <Pressable
-            onPress={() => console.log("FAB pressed")}
+            onPress={() => router.push("match/create-match")}
             style={tw`absolute bottom-6 right-6 bg-gray-800 rounded-full p-4 shadow-lg`}
         >
             <IconSymbol name="plus" size={28} color="white" />

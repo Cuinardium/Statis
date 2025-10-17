@@ -64,6 +64,10 @@ export default function TabLayout() {
               ),
           }}
         />
+        <Tabs.Screen
+            name="match/create-match"
+            options={{href: null}}      // prevents it from showing in the tab-bar
+        />
       </Tabs>
     </WithinstitutionOnly>
   );
