@@ -358,32 +358,6 @@ class MatchIntegrationTest extends IntegrationTestBase {
         }
 
         @Test
-        void shouldReturn400_whenDateIsInPast() {
-            var scenario = factory.newScenario()
-                    .createUser("admin")
-                    .createInstitution("Test Institution")
-                    .addMember("admin", InstitutionRole.ADMIN)
-                    .createTeam("Test Team")
-                    .build();
-
-            String token = tokenHelper.issueAccessToken("admin");
-            long institutionId = scenario.institution().getId();
-            long teamId = scenario.teams().getFirst().getId();
-
-            String jsonRequest = """
-                {
-                    "opponent": "Test Opponent",
-                    "datetime": "%s",
-                    "location": "Test Location"
-                }
-                """.formatted(PAST_DATETIME.toString());
-
-            var response = matchClient.postMatchRaw(token, institutionId, teamId, jsonRequest);
-
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        }
-
-        @Test
         void shouldReturn404_whenTeamNotFound() {
             var scenario = factory.newScenario()
                     .createUser("admin")

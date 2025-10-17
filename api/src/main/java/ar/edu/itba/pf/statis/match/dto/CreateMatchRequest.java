@@ -20,7 +20,6 @@ public class CreateMatchRequest {
     private String opponent;
 
     @NotNull(message = "Match datetime is required")
-    @Future(message = "Match datetime must be in the future")
     private LocalDateTime datetime;
 
     @NotBlank(message = "Location cannot be blank")
