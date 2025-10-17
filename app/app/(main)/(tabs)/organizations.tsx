@@ -12,10 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import tw from "twrnc";
-import {
-  useUserInstitution,
-  useUpdateInstitution,
-} from "@/hooks/institutions.hooks";
+import { useUserInstitution } from "@/hooks/institutions.hooks";
 import {
   useInstitutionMembers,
   useUserRole,
@@ -24,12 +21,12 @@ import { useCurrentUser } from "@/hooks/users.hooks";
 import { useTeamsByInstitution, useCreateTeam } from "@/hooks/teams.hooks";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import { MemberItem } from "@/components/institutions/MemberItem";
+import { EditInstitutionModal } from "@/components/institutions/EditInstitutionModal";
 
 export default function OrganizationsScreen() {
   const router = useRouter();
   const { institution, institutionId } = useUserInstitution();
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
-  const [newName, setNewName] = useState("");
   const [activeTab, setActiveTab] = useState<"organization" | "equipo">(
     "organization",
   );
@@ -62,17 +59,6 @@ export default function OrganizationsScreen() {
   const { data: currentUser } = useCurrentUser();
   const { role: currentUserRole } = useUserRole();
 
-  const updateInstitution = useUpdateInstitution(
-    () => {
-      setIsEditModalVisible(false);
-      setNewName("");
-      Alert.alert("Éxito", "Nombre de la institución actualizado");
-    },
-    (error) => {
-      Alert.alert("Error", error.message || "No se pudo actualizar el nombre");
-    },
-  );
-
   const createTeam = useCreateTeam(
     () => {
       setIsCreateTeamModalVisible(false);
@@ -85,25 +71,7 @@ export default function OrganizationsScreen() {
   );
 
   const handleEditPress = () => {
-    setNewName(institution?.name || "");
     setIsEditModalVisible(true);
-  };
-
-  const handleCancel = () => {
-    setIsEditModalVisible(false);
-    setNewName("");
-  };
-
-  const handleOk = () => {
-    if (!newName.trim()) {
-      Alert.alert("Error", "El nombre no puede estar vacío");
-      return;
-    }
-    if (!institutionId) {
-      Alert.alert("Error", "No se encontró la institución");
-      return;
-    }
-    updateInstitution.mutate({ institutionId, data: { name: newName.trim() } });
   };
 
   // Sorting handlers
@@ -187,9 +155,11 @@ export default function OrganizationsScreen() {
           <Text style={tw`text-white text-2xl font-bold mr-3`}>
             {institution?.name || "Cargando..."}
           </Text>
-          <TouchableOpacity onPress={handleEditPress}>
-            <IconSymbol name="pencil" size={24} color="#22c55e" />
-          </TouchableOpacity>
+          {(currentUserRole === "ADMIN" || currentUserRole === "CREATOR") && (
+            <TouchableOpacity onPress={handleEditPress}>
+              <IconSymbol name="pencil" size={24} color="#22c55e" />
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Divider */}
@@ -385,50 +355,15 @@ export default function OrganizationsScreen() {
           )}
 
         {/* Edit Modal */}
-        <Modal
-          visible={isEditModalVisible}
-          transparent={true}
-          animationType="fade"
-          onRequestClose={handleCancel}
-        >
-          <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-            <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-              <Text
-                style={tw`text-white text-lg font-semibold mb-4 text-center`}
-              >
-                Editar Nombre
-              </Text>
-
-              <TextInput
-                value={newName}
-                onChangeText={setNewName}
-                placeholder="Nombre"
-                placeholderTextColor="#9ca3af"
-                style={tw`bg-gray-700 text-white rounded-lg px-4 py-3 mb-6`}
-                autoFocus={true}
-              />
-
-              <View style={tw`flex-row justify-end space-x-3`}>
-                <TouchableOpacity
-                  onPress={handleCancel}
-                  style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
-                >
-                  <Text style={tw`text-white font-semibold`}>Cancelar</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleOk}
-                  disabled={updateInstitution.isPending}
-                  style={tw`bg-green-600 px-6 py-3 rounded-lg`}
-                >
-                  <Text style={tw`text-black font-semibold`}>
-                    {updateInstitution.isPending ? "Guardando..." : "OK"}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
+        {currentUserRole === "ADMIN" ||
+          (currentUserRole === "CREATOR" && (
+            <EditInstitutionModal
+              visible={isEditModalVisible}
+              institutionId={institutionId}
+              currentName={institution?.name || ""}
+              onClose={() => setIsEditModalVisible(false)}
+            />
+          ))}
 
         {/* Sorting Modal */}
         <Modal
