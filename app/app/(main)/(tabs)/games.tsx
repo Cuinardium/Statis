@@ -5,9 +5,11 @@ import tw from 'twrnc';
 import { StatusBar } from 'expo-status-bar';
 import {IconSymbol} from "@/components/ui/IconSymbol";
 import ThemedGameRow from "@/components/shared/ThemedGameRow";
+import {useUserRole} from "@/hooks/institution-members.hooks";
 
 export default function GamesScreen() {
     const router = useRouter();
+    const {role, isLoading} = useUserRole();
 
     return (
     <View style={tw`flex-1 bg-black`}>
@@ -45,13 +47,14 @@ export default function GamesScreen() {
             <ThemedGameRow title={"Goethe vs Mitre"} active={false}/>
         </View>
 
-        {/* TODO: add action on Floating Action Button */}
+        { !isLoading && (role === "ADMIN" || role === "CREATOR") &&
         <Pressable
-            onPress={() => router.push("match/create-match")}
+            onPress={() => router.push("/match/create-match")}
             style={tw`absolute bottom-6 right-6 bg-gray-800 rounded-full p-4 shadow-lg`}
         >
             <IconSymbol name="plus" size={28} color="white" />
         </Pressable>
+        }
 
     </View>
     );
