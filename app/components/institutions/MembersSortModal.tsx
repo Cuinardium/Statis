@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Modal } from "react-native";
 import tw from "twrnc";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 
-export type SortBy = "name" | "role" | "date";
+export type SortBy = "name" | "role";
 export type SortOrder = "asc" | "desc";
 
 interface MembersSortModalProps {
@@ -34,9 +34,7 @@ export const MembersSortModal: React.FC<MembersSortModalProps> = ({
     >
       <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
         <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-          <Text
-            style={tw`text-white text-lg font-semibold mb-4 text-center`}
-          >
+          <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
             Ordenar Miembros
           </Text>
 
@@ -50,9 +48,7 @@ export const MembersSortModal: React.FC<MembersSortModalProps> = ({
               }`}
             >
               <IconSymbol
-                name={
-                  sortBy === "name" ? "checkmark.circle.fill" : "circle"
-                }
+                name={sortBy === "name" ? "checkmark.circle.fill" : "circle"}
                 size={20}
                 color={sortBy === "name" ? "#22c55e" : "#9ca3af"}
               />
@@ -66,9 +62,7 @@ export const MembersSortModal: React.FC<MembersSortModalProps> = ({
               }`}
             >
               <IconSymbol
-                name={
-                  sortBy === "role" ? "checkmark.circle.fill" : "circle"
-                }
+                name={sortBy === "role" ? "checkmark.circle.fill" : "circle"}
                 size={20}
                 color={sortBy === "role" ? "#22c55e" : "#9ca3af"}
               />
@@ -86,9 +80,7 @@ export const MembersSortModal: React.FC<MembersSortModalProps> = ({
               }`}
             >
               <IconSymbol
-                name={
-                  sortOrder === "asc" ? "checkmark.circle.fill" : "circle"
-                }
+                name={sortOrder === "asc" ? "checkmark.circle.fill" : "circle"}
                 size={20}
                 color={sortOrder === "asc" ? "#22c55e" : "#9ca3af"}
               />
@@ -102,9 +94,7 @@ export const MembersSortModal: React.FC<MembersSortModalProps> = ({
               }`}
             >
               <IconSymbol
-                name={
-                  sortOrder === "desc" ? "checkmark.circle.fill" : "circle"
-                }
+                name={sortOrder === "desc" ? "checkmark.circle.fill" : "circle"}
                 size={20}
                 color={sortOrder === "desc" ? "#22c55e" : "#9ca3af"}
               />
