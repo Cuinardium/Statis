@@ -3,8 +3,6 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Modal,
-  TextInput,
   Alert,
   FlatList,
   ActivityIndicator,
@@ -18,28 +16,32 @@ import {
   useUserRole,
 } from "@/hooks/institution-members.hooks";
 import { useCurrentUser } from "@/hooks/users.hooks";
-import { useTeamsByInstitution, useCreateTeam } from "@/hooks/teams.hooks";
+import { useTeamsByInstitution } from "@/hooks/teams.hooks";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import { MemberItem } from "@/components/institutions/MemberItem";
 import { EditInstitutionModal } from "@/components/institutions/EditInstitutionModal";
+import {
+  MembersSortModal,
+  SortBy,
+  SortOrder,
+} from "@/components/institutions/MembersSortModal";
+import { CreateTeamModal } from "@/components/teams/CreateTeamModal";
 
 export default function OrganizationsScreen() {
   const router = useRouter();
   const { institution, institutionId } = useUserInstitution();
-  const [isEditModalVisible, setIsEditModalVisible] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [activeTab, setActiveTab] = useState<"organization" | "equipo">(
     "organization",
   );
 
   // Sorting modal state
-  const [isSortModalVisible, setIsSortModalVisible] = useState(false);
-  const [sortBy, setSortBy] = useState<"name" | "role" | "date">("name");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [showSortModal, setShowSortModal] = useState(false);
+  const [sortBy, setSortBy] = useState<SortBy>("name");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
 
   // Team creation modal state
-  const [isCreateTeamModalVisible, setIsCreateTeamModalVisible] =
-    useState(false);
-  const [teamName, setTeamName] = useState("");
+  const [showCreateTeamModal, setShowCreateTeamModal] = useState(false);
 
   // Fetch institution members
   const {
@@ -59,32 +61,13 @@ export default function OrganizationsScreen() {
   const { data: currentUser } = useCurrentUser();
   const { role: currentUserRole } = useUserRole();
 
-  const createTeam = useCreateTeam(
-    () => {
-      setIsCreateTeamModalVisible(false);
-      setTeamName("");
-      Alert.alert("Éxito", "Equipo creado");
-    },
-    (error) => {
-      Alert.alert("Error", error.message || "No se pudo crear el equipo");
-    },
-  );
-
   const handleEditPress = () => {
-    setIsEditModalVisible(true);
+    setShowEditModal(true);
   };
 
   // Sorting handlers
   const handleSortPress = () => {
-    setIsSortModalVisible(true);
-  };
-
-  const handleSortCancel = () => {
-    setIsSortModalVisible(false);
-  };
-
-  const handleSortApply = () => {
-    setIsSortModalVisible(false);
+    setShowSortModal(true);
   };
 
   // Team handlers
@@ -99,30 +82,7 @@ export default function OrganizationsScreen() {
   };
 
   const handleCreateTeamPress = () => {
-    setTeamName("");
-    setIsCreateTeamModalVisible(true);
-  };
-
-  const handleCreateTeamCancel = () => {
-    setIsCreateTeamModalVisible(false);
-    setTeamName("");
-  };
-
-  const handleCreateTeamSubmit = () => {
-    if (!teamName.trim()) {
-      Alert.alert("Error", "El nombre del equipo es requerido");
-      return;
-    }
-
-    if (!institutionId) {
-      Alert.alert("Error", "No se encontró la institución");
-      return;
-    }
-
-    createTeam.mutate({
-      name: teamName.trim(),
-      institutionId,
-    });
+    setShowCreateTeamModal(true);
   };
 
   // Sort members based on current sort settings
@@ -358,165 +318,32 @@ export default function OrganizationsScreen() {
         {currentUserRole === "ADMIN" ||
           (currentUserRole === "CREATOR" && (
             <EditInstitutionModal
-              visible={isEditModalVisible}
+              visible={showEditModal}
               institutionId={institutionId}
               currentName={institution?.name || ""}
-              onClose={() => setIsEditModalVisible(false)}
+              onClose={() => setShowEditModal(false)}
             />
           ))}
 
         {/* Sorting Modal */}
-        <Modal
-          visible={isSortModalVisible}
-          transparent={true}
-          animationType="fade"
-          onRequestClose={handleSortCancel}
-        >
-          <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-            <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-              <Text
-                style={tw`text-white text-lg font-semibold mb-4 text-center`}
-              >
-                Ordenar Miembros
-              </Text>
-
-              {/* Sort By Options */}
-              <Text style={tw`text-gray-300 mb-3`}>Ordenar por:</Text>
-              <View style={tw`mb-4`}>
-                <TouchableOpacity
-                  onPress={() => setSortBy("name")}
-                  style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
-                    sortBy === "name" ? "bg-green-600/20" : "bg-gray-700"
-                  }`}
-                >
-                  <IconSymbol
-                    name={
-                      sortBy === "name" ? "checkmark.circle.fill" : "circle"
-                    }
-                    size={20}
-                    color={sortBy === "name" ? "#22c55e" : "#9ca3af"}
-                  />
-                  <Text style={tw`text-white ml-3`}>Nombre</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => setSortBy("role")}
-                  style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
-                    sortBy === "role" ? "bg-green-600/20" : "bg-gray-700"
-                  }`}
-                >
-                  <IconSymbol
-                    name={
-                      sortBy === "role" ? "checkmark.circle.fill" : "circle"
-                    }
-                    size={20}
-                    color={sortBy === "role" ? "#22c55e" : "#9ca3af"}
-                  />
-                  <Text style={tw`text-white ml-3`}>Rol</Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* Sort Order Options */}
-              <Text style={tw`text-gray-300 mb-3`}>Orden:</Text>
-              <View style={tw`mb-6`}>
-                <TouchableOpacity
-                  onPress={() => setSortOrder("asc")}
-                  style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
-                    sortOrder === "asc" ? "bg-green-600/20" : "bg-gray-700"
-                  }`}
-                >
-                  <IconSymbol
-                    name={
-                      sortOrder === "asc" ? "checkmark.circle.fill" : "circle"
-                    }
-                    size={20}
-                    color={sortOrder === "asc" ? "#22c55e" : "#9ca3af"}
-                  />
-                  <Text style={tw`text-white ml-3`}>Ascendente (A-Z)</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => setSortOrder("desc")}
-                  style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
-                    sortOrder === "desc" ? "bg-green-600/20" : "bg-gray-700"
-                  }`}
-                >
-                  <IconSymbol
-                    name={
-                      sortOrder === "desc" ? "checkmark.circle.fill" : "circle"
-                    }
-                    size={20}
-                    color={sortOrder === "desc" ? "#22c55e" : "#9ca3af"}
-                  />
-                  <Text style={tw`text-white ml-3`}>Descendente (Z-A)</Text>
-                </TouchableOpacity>
-              </View>
-
-              <View style={tw`flex-row justify-end space-x-3`}>
-                <TouchableOpacity
-                  onPress={handleSortCancel}
-                  style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
-                >
-                  <Text style={tw`text-white font-semibold`}>Cancelar</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleSortApply}
-                  style={tw`bg-green-600 px-6 py-3 rounded-lg`}
-                >
-                  <Text style={tw`text-white font-semibold`}>Aplicar</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
+        <MembersSortModal
+          visible={showSortModal}
+          sortBy={sortBy}
+          sortOrder={sortOrder}
+          onSortByChange={setSortBy}
+          onSortOrderChange={setSortOrder}
+          onApply={() => setShowSortModal(false)}
+          onCancel={() => setShowSortModal(false)}
+        />
 
         {/* Create Team Modal */}
-        <Modal
-          visible={isCreateTeamModalVisible}
-          transparent={true}
-          animationType="fade"
-          onRequestClose={handleCreateTeamCancel}
-        >
-          <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-            <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-              <Text
-                style={tw`text-white text-lg font-semibold mb-4 text-center`}
-              >
-                Crear Equipo
-              </Text>
-
-              <Text style={tw`text-gray-300 mb-2`}>Nombre del equipo</Text>
-              <TextInput
-                value={teamName}
-                onChangeText={setTeamName}
-                placeholder="Ej: Equipo de Ciencias"
-                placeholderTextColor="#9ca3af"
-                style={tw`bg-gray-700 text-white rounded-lg px-4 py-3 mb-6`}
-                autoFocus={true}
-              />
-
-              <View style={tw`flex-row justify-end space-x-3`}>
-                <TouchableOpacity
-                  onPress={handleCreateTeamCancel}
-                  style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
-                >
-                  <Text style={tw`text-white font-semibold`}>Cancelar</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleCreateTeamSubmit}
-                  disabled={createTeam.isPending}
-                  style={tw`bg-green-600 px-6 py-3 rounded-lg`}
-                >
-                  <Text style={tw`text-white font-semibold`}>
-                    {createTeam.isPending ? "Creando..." : "Crear"}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
+        {(currentUserRole === "CREATOR" || currentUserRole === "ADMIN") && (
+          <CreateTeamModal
+            visible={showCreateTeamModal}
+            institutionId={institutionId}
+            onClose={() => setShowCreateTeamModal(false)}
+          />
+        )}
       </View>
     </SafeAreaView>
   );
