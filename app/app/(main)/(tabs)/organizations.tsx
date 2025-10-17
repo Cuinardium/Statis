@@ -228,9 +228,6 @@ export default function OrganizationsScreen() {
                       institutionId={institutionId || 0}
                       currentUserRole={currentUserRole}
                       currentUserId={currentUser?.id}
-                      onMemberDeleted={() => {
-                        // The list will automatically refresh due to query invalidation
-                      }}
                     />
                   )}
                   showsVerticalScrollIndicator={false}

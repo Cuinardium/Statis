@@ -20,14 +20,12 @@ export const MemberItem = ({
   userId,
   role,
   institutionId,
-  onMemberDeleted,
   currentUserRole,
   currentUserId,
 }: {
   userId: number;
   role: string;
   institutionId: number;
-  onMemberDeleted: () => void;
   currentUserRole?: string;
   currentUserId?: number;
 }) => {
@@ -40,15 +38,21 @@ export const MemberItem = ({
       setShowPromoteModal(false);
       Alert.alert("Éxito", "Rol del miembro actualizado");
     },
-    (error) => {
-      Alert.alert("Error", error.message || "No se pudo actualizar el rol");
+    (error: any) => {
+      if (error.response?.status === 409) {
+        Alert.alert(
+          "Error",
+          "El miembro es parte de un equipo, debe eliminarlo de sus equipos antes de promoverlo",
+        );
+      } else {
+        Alert.alert("Error", error.message || "No se pudo actualizar el rol");
+      }
     },
   );
 
   const deleteMember = useDeleteInstitutionMember(
     () => {
       setShowDeleteModal(false);
-      onMemberDeleted();
       Alert.alert("Éxito", "Miembro eliminado");
     },
     (error) => {
@@ -116,6 +120,7 @@ export const MemberItem = ({
   const isCurrentUser = userId === currentUserId;
   const canPromote = () => {
     if (isCurrentUser) return false; // Can't promote/demote yourself
+    if (role === "ADMIN") return false; // Cant promote an admin
     if (currentUserRole === "CREATOR") return true; // Creator can promote/demote anyone
     if (currentUserRole === "ADMIN" && role === "MEMBER") return true; // Admin can only promote members
     return false;
@@ -123,6 +128,7 @@ export const MemberItem = ({
 
   const canDemote = () => {
     if (isCurrentUser) return false; // Can't promote/demote yourself
+    if (role === "MEMBER") return false; // Cant demote a member
     if (currentUserRole === "CREATOR") return true; // Creator can promote/demote anyone
     if (currentUserRole === "ADMIN" && role === "ADMIN") return false; // Admin can't demote other admins
     return false;
