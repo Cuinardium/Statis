@@ -7,7 +7,7 @@ import {IconSymbol} from "@/components/ui/IconSymbol";
 import ThemedGameRow from "@/components/shared/ThemedGameRow";
 import {useUserRole} from "@/hooks/institution-members.hooks";
 
-export default function GamesScreen() {
+export default function MatchesScreen() {
     const router = useRouter();
     const {role, isLoading} = useUserRole();
 

@@ -56,7 +56,7 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
-          name="games"
+          name="matches"
           options={{
               title:'Partidos',
               tabBarIcon: ({ color }) => (
