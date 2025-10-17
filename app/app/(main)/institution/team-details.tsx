@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   Modal,
-  TextInput,
   Alert,
   FlatList,
   ActivityIndicator,
@@ -12,13 +11,14 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import tw from "twrnc";
-import { useTeam, useUpdateTeam } from "@/hooks/teams.hooks";
+import { useTeam } from "@/hooks/teams.hooks";
 import { useAddTeamMember, useTeamMembers } from "@/hooks/team-members.hooks";
 import { useInstitutionMembers } from "@/hooks/institution-members.hooks";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import { AddMemberItem } from "@/components/teams/AddMemberItem";
 import { useCurrentUser } from "@/hooks/users.hooks";
 import { TeamMemberItem } from "@/components/teams/TeamMemberItem";
+import { EditTeamNameModal } from "@/components/teams/EditTeamNameModal";
 
 export default function TeamDetailsScreen() {
   const router = useRouter();
@@ -28,7 +28,6 @@ export default function TeamDetailsScreen() {
   }>();
 
   const [isEditNameModalVisible, setIsEditNameModalVisible] = useState(false);
-  const [newTeamName, setNewTeamName] = useState("");
   const [isAddMembersModalVisible, setIsAddMembersModalVisible] =
     useState(false);
 
@@ -54,17 +53,6 @@ export default function TeamDetailsScreen() {
   // Get current user data
   const { data: currentUser } = useCurrentUser();
 
-  const updateTeam = useUpdateTeam(
-    () => {
-      setIsEditNameModalVisible(false);
-      setNewTeamName("");
-      Alert.alert("Éxito", "Nombre del equipo actualizado");
-    },
-    (error) => {
-      Alert.alert("Error", error.message || "No se pudo actualizar el nombre");
-    },
-  );
-
   const addTeamMember = useAddTeamMember(
     () => {
       Alert.alert("Éxito", "Miembro agregado al equipo");
@@ -75,29 +63,7 @@ export default function TeamDetailsScreen() {
   );
 
   const handleEditNamePress = () => {
-    setNewTeamName(team?.name || "");
     setIsEditNameModalVisible(true);
-  };
-
-  const handleEditNameCancel = () => {
-    setIsEditNameModalVisible(false);
-    setNewTeamName("");
-  };
-
-  const handleEditNameSubmit = () => {
-    if (!newTeamName.trim()) {
-      Alert.alert("Error", "El nombre no puede estar vacío");
-      return;
-    }
-    if (!institutionId || !teamId) {
-      Alert.alert("Error", "No se encontró el equipo");
-      return;
-    }
-    updateTeam.mutate({
-      institutionId: parseInt(institutionId),
-      teamId: parseInt(teamId),
-      data: { name: newTeamName.trim() },
-    });
   };
 
   const handleAddMembersPress = () => {
@@ -241,50 +207,13 @@ export default function TeamDetailsScreen() {
         )}
 
         {/* Edit Team Name Modal */}
-        <Modal
+        <EditTeamNameModal
           visible={isEditNameModalVisible}
-          transparent={true}
-          animationType="fade"
-          onRequestClose={handleEditNameCancel}
-        >
-          <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-            <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-              <Text
-                style={tw`text-white text-lg font-semibold mb-4 text-center`}
-              >
-                Editar Nombre del Equipo
-              </Text>
-
-              <TextInput
-                value={newTeamName}
-                onChangeText={setNewTeamName}
-                placeholder="Nombre del equipo"
-                placeholderTextColor="#9ca3af"
-                style={tw`bg-gray-700 text-white rounded-lg px-4 py-3 mb-6`}
-                autoFocus={true}
-              />
-
-              <View style={tw`flex-row justify-end space-x-3`}>
-                <TouchableOpacity
-                  onPress={handleEditNameCancel}
-                  style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
-                >
-                  <Text style={tw`text-white font-semibold`}>Cancelar</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleEditNameSubmit}
-                  disabled={updateTeam.isPending}
-                  style={tw`bg-green-600 px-6 py-3 rounded-lg`}
-                >
-                  <Text style={tw`text-white font-semibold`}>
-                    {updateTeam.isPending ? "Guardando..." : "Guardar"}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
+          institutionId={parseInt(institutionId || "0")}
+          teamId={parseInt(teamId || "0")}
+          currentName={team?.name || ""}
+          onClose={() => setIsEditNameModalVisible(false)}
+        />
 
         {/* Add Members Modal */}
         <Modal
