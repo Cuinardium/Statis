@@ -3,8 +3,6 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Modal,
-  Alert,
   FlatList,
   ActivityIndicator,
 } from "react-native";
@@ -12,13 +10,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import tw from "twrnc";
 import { useTeam } from "@/hooks/teams.hooks";
-import { useAddTeamMember, useTeamMembers } from "@/hooks/team-members.hooks";
+import { useTeamMembers } from "@/hooks/team-members.hooks";
 import { useInstitutionMembers } from "@/hooks/institution-members.hooks";
 import { IconSymbol } from "@/components/ui/IconSymbol";
-import { AddMemberItem } from "@/components/teams/AddMemberItem";
 import { useCurrentUser } from "@/hooks/users.hooks";
 import { TeamMemberItem } from "@/components/teams/TeamMemberItem";
 import { EditTeamNameModal } from "@/components/teams/EditTeamNameModal";
+import { AddTeamMembersModal } from "@/components/teams/AddTeamMembersModal";
 
 export default function TeamDetailsScreen() {
   const router = useRouter();
@@ -53,41 +51,12 @@ export default function TeamDetailsScreen() {
   // Get current user data
   const { data: currentUser } = useCurrentUser();
 
-  const addTeamMember = useAddTeamMember(
-    () => {
-      Alert.alert("Éxito", "Miembro agregado al equipo");
-    },
-    (error) => {
-      Alert.alert("Error", error.message || "No se pudo agregar el miembro");
-    },
-  );
-
   const handleEditNamePress = () => {
     setIsEditNameModalVisible(true);
   };
 
   const handleAddMembersPress = () => {
     setIsAddMembersModalVisible(true);
-  };
-
-  const handleAddMembersCancel = () => {
-    setIsAddMembersModalVisible(false);
-  };
-
-  const handleAddMember = (userId: number) => {
-    if (!institutionId || !teamId) {
-      Alert.alert("Error", "No se encontró el equipo");
-      return;
-    }
-    addTeamMember.mutate({
-      institutionId: parseInt(institutionId),
-      teamId: parseInt(teamId),
-      data: {
-        userId,
-        shirtNumber: 1, // Default shirt number, can be changed later
-        role: "PLAYER" as const,
-      },
-    });
   };
 
   // Get current user's role in the institution
@@ -207,66 +176,27 @@ export default function TeamDetailsScreen() {
         )}
 
         {/* Edit Team Name Modal */}
-        <EditTeamNameModal
-          visible={isEditNameModalVisible}
-          institutionId={parseInt(institutionId || "0")}
-          teamId={parseInt(teamId || "0")}
-          currentName={team?.name || ""}
-          onClose={() => setIsEditNameModalVisible(false)}
-        />
+        {(currentUserRole === "ADMIN" || currentUserRole === "CREATOR") && (
+          <EditTeamNameModal
+            visible={isEditNameModalVisible}
+            institutionId={parseInt(institutionId || "0")}
+            teamId={parseInt(teamId || "0")}
+            currentName={team?.name || ""}
+            onClose={() => setIsEditNameModalVisible(false)}
+          />
+        )}
 
         {/* Add Members Modal */}
-        <Modal
-          visible={isAddMembersModalVisible}
-          transparent={true}
-          animationType="fade"
-          onRequestClose={handleAddMembersCancel}
-        >
-          <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-            <View
-              style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-md max-h-96`}
-            >
-              <Text
-                style={tw`text-white text-lg font-semibold mb-4 text-center`}
-              >
-                Agregar Miembros
-              </Text>
-
-              <FlatList
-                data={
-                  institutionMembers?.filter(
-                    (member) => member.role !== "CREATOR",
-                  ) || []
-                }
-                keyExtractor={(item) => item.userId.toString()}
-                renderItem={({ item }) => {
-                  const isOnTeam =
-                    teamMembers?.some(
-                      (teamMember) => teamMember.userId === item.userId,
-                    ) || false;
-                  return (
-                    <AddMemberItem
-                      member={item}
-                      onAddMember={handleAddMember}
-                      isOnTeam={isOnTeam}
-                    />
-                  );
-                }}
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={tw`pb-4`}
-              />
-
-              <TouchableOpacity
-                onPress={handleAddMembersCancel}
-                style={tw`bg-gray-600 px-6 py-3 rounded-lg mt-4`}
-              >
-                <Text style={tw`text-white font-semibold text-center`}>
-                  Cerrar
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
+        {(currentUserRole === "ADMIN" || currentUserRole === "CREATOR") && (
+          <AddTeamMembersModal
+            visible={isAddMembersModalVisible}
+            institutionId={parseInt(institutionId || "0")}
+            teamId={parseInt(teamId || "0")}
+            institutionMembers={institutionMembers}
+            teamMembers={teamMembers}
+            onClose={() => setIsAddMembersModalVisible(false)}
+          />
+        )}
       </View>
     </SafeAreaView>
   );
