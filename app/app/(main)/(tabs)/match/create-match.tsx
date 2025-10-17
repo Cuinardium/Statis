@@ -4,22 +4,105 @@ import {ThemedView} from "@/components/shared/ThemedView";
 import {ThemedText} from "@/components/shared/ThemedText";
 import ThemedButton from "@/components/shared/ThemedButton";
 import ThemedTextInput from "@/components/shared/ThemedTextInput";
-import DatePickerInput from "@/components/ui/DatePickerInput";
-import { useRouter } from "expo-router";
+import {useRouter} from "expo-router";
 import {Text} from "react-native";
+import {useCreateMatch} from "@/hooks/matches.hooks";
+import ThemedDropdown from "@/components/shared/ThemedDropdown";
+import {useUserInstitution} from "@/hooks/institutions.hooks";
+import {useUserTeams} from "@/hooks/teams.hooks";
+import ThemedDateTimePicker from "@/components/shared/ThemedDateTimePicker";
 
 export default function CreateMatchScreen() {
 
     const router = useRouter();
 
+    const {institutionId, isPending: isPendingInstitution, error: errorInstitution} = useUserInstitution();
+
+    const {teams, isPending: isPendingTeams, error: errorTeams} = useUserTeams();
+
+    const [team, setTeam] = useState<string>();
     const [location, setLocation] = useState<string>();
     const [opponent, setOpponent] = useState<string>();
-    const [date, setDate] = useState<string>();
+    const [date, setDate] = useState<Date>();
+
+    const [errors, setErrors] = useState<Record<string, string>>({});
+
+    const {mutate: createMatch, isPending: isPendingCreateMatch} = useCreateMatch(
+        () => {
+            console.log("Match created successfully!");
+            // reset fields
+            setTeam(undefined);
+            setOpponent(undefined);
+            setDate(undefined);
+            setLocation(undefined);
+            router.back(); // go back after creating match
+        },
+        (error) => {
+            console.error("Error creating match:", error);
+        }
+    );
+
+    if(isPendingTeams || isPendingInstitution) {
+        // TODO: Loading screen
+        return <Text> Cargando... </Text>
+    }
+
+    const teamNames = teams.filter((t) => !!t).map((t) => t.name);
+
+    const validateFields = () => {
+        const newErrors: Record<string, string> = {};
+
+        if (!team) {
+            newErrors.team = "Debes seleccionar un equipo.";
+        }
+
+        if (!opponent?.trim()) {
+            newErrors.opponent = "El oponente no puede estar vacío.";
+        } else if (opponent.length > 100)
+            newErrors.opponent = "El nombre del oponente no puede tener más de 100 caracteres.";
+
+        if (!location?.trim()) {
+            newErrors.location = "La ubicación no puede estar vacía.";
+        } else if (location.length > 200) {
+            newErrors.location = "La ubicación no puede tener más de 200 caracteres.";
+        }
+
+        if (!date) {
+            newErrors.date = "Debe seleccionar una fecha y hora.";
+        }
+
+        setErrors(newErrors);
+
+        return Object.keys(newErrors).length === 0;
+    };
 
     const handleSubmit = () => {
-        console.log("Create Match");
-        router.back();
-    }
+        if(!validateFields()) {
+            console.warn("Validation failed:", errors);
+            return;
+        }
+
+        const selectedTeam = teams.find((t) => !!t && t.name === team);
+
+
+        if(!opponent || !location || !institutionId || !selectedTeam?.id || !date) {
+            // This should be validated already in validateFields though
+            console.warn(`One field is null InstitutionId: ${institutionId}, Team: ${selectedTeam?.id}, Opponent: ${opponent}, Date: ${date}, Location: ${location}`);
+            return;
+        }
+
+        console.log(institutionId, selectedTeam.id, opponent, date.toISOString(), location);
+
+        createMatch({
+            institutionId,
+            teamId: selectedTeam.id,
+            data: {
+                opponent,
+                datetime: date.toISOString(),
+                location,
+            },
+        });
+    };
 
     return (
         <ThemedView style={tw`flex-1 px-6`}>
@@ -28,42 +111,50 @@ export default function CreateMatchScreen() {
                 Crear Partido
             </ThemedText>
 
-            <Text style={tw`text-white text-sm font-medium pl-2 mb-2`}>
-                Ubicacion
-            </Text>
-            <ThemedTextInput
-                leftIcon={"location-on"}
-                value={location}
-                onChangeText={setLocation}
-                placeholder="SAGVB"
-                autoFocus={true}
-                containerStyle={tw`mb-4`}
+            <ThemedDropdown
+                leftIcon="groups"
+                label="Equipo"
+                options={teamNames}
+                value={team}
+                onChange={setTeam}
             />
+            {errors.team && <Text style={tw`text-red-400 text-sm ml-2 mt-2`}>{errors.team}</Text>}
 
-            <Text style={tw`text-white text-sm font-medium pl-2 mb-2`}>
-                Oponente
-            </Text>
             <ThemedTextInput
+                label={"Oponente"}
+                labelStyle={tw`mt-4`}
                 leftIcon={"sports-handball"}
                 value={opponent}
                 onChangeText={setOpponent}
                 placeholder="SAGVB"
-                containerStyle={tw`mb-4`}
             />
+            {errors.opponent && <Text style={tw`text-red-400 text-sm ml-2 mt-2`}>{errors.opponent}</Text>}
 
-            <Text style={tw`text-white text-sm font-medium pl-2 mb-2`}>
-                Fecha
-            </Text>
-            <DatePickerInput
+
+
+            <ThemedDateTimePicker
+                label={"Fecha"}
+                labelStyle={tw`mt-4`}
                 value={date}
                 onChange={setDate}
-                placeholder="Seleccione una fecha para el partido"
             />
+            {errors.date && <Text style={tw`text-red-400 text-sm ml-2 mt-2`}>{errors.date}</Text>}
 
 
-            <ThemedButton onPress={handleSubmit} style={tw`w-full`}>
+            <ThemedTextInput
+                label={"Ubicación"}
+                labelStyle={tw`mt-4`}
+                leftIcon={"location-on"}
+                value={location}
+                onChangeText={setLocation}
+                placeholder="SAGVB"
+            />
+            {errors.location && <Text style={tw`text-red-400 text-sm ml-2 mt-2`}>{errors.location}</Text>}
+
+
+            <ThemedButton onPress={handleSubmit} disabled={isPendingCreateMatch} style={tw`w-full mt-4`}>
                 <ThemedText type={"defaultSemiBold"} style={tw`text-white text-center`}>
-                    Crear Partido
+                    {isPendingCreateMatch ? "Creando..." : "Crear Partido"}
                 </ThemedText>
             </ThemedButton>
         </ThemedView>

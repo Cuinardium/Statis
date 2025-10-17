@@ -1,9 +1,9 @@
 import {
     GestureResponderEvent,
     Pressable,
-    StyleProp,
+    StyleProp, Text,
     TextInput,
-    TextInputProps,
+    TextInputProps, TextStyle,
     useColorScheme,
     View,
     ViewStyle
@@ -14,17 +14,24 @@ import React from "react";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 export interface ThemedTextInputProps extends TextInputProps {
+    label?: string
+    labelStyle?: StyleProp<TextStyle>
     leftIcon?: keyof typeof MaterialIcons.glyphMap;
     rightIcon?: keyof typeof MaterialIcons.glyphMap;
     onPressRightIcon?: ((event: GestureResponderEvent) => void);
     containerStyle?: StyleProp<ViewStyle>;
 }
 
-export default function ThemedTextInput({ style, leftIcon, rightIcon, onPressRightIcon, containerStyle, ...props }: ThemedTextInputProps) {
+export default function ThemedTextInput({ style, label, labelStyle, leftIcon, rightIcon, onPressRightIcon, containerStyle, ...props }: ThemedTextInputProps) {
     const colorScheme = useColorScheme()
     const theme = Colors[colorScheme ?? "dark"];
 
     return (
+        <View>
+            {label && <Text style={[tw`text-white text-sm font-medium pl-2 mb-2`, labelStyle]}>
+                {label}
+            </Text>
+            }
         <View style={
             [
                 {
@@ -54,5 +61,6 @@ export default function ThemedTextInput({ style, leftIcon, rightIcon, onPressRig
                 {rightIcon && <MaterialIcons name={rightIcon} size={18} color={theme.icon} />}
             </Pressable>
         </View>
-    )
+        </View>
+    );
 }

@@ -9,6 +9,7 @@ export const Colors = {
     inputText: '#1e1e1e',
     inputBorder: '#364153',
     inputBackground: 'rgba(16, 24, 40, 0.5)',
+    modalBackground: '#101828',
     placeholderTextColor: '#6b7280',        // for inputs
     background: '#fff',                     // app background
     primary: '#00a63e',
@@ -17,13 +18,14 @@ export const Colors = {
     icon: '#687076',
     tabIconDefault: '#687076',
     tabIconSelected: '#00a63e',
-    error: '#fb2c36'
+    error: '#ff6467'
   },
   dark: {
     text: '#ECEDEE',
     inputText: '#ffffff',
     inputBorder: '#364153',
     inputBackground: 'rgba(16, 24, 40, 0.5)',
+    modalBackground: '#101828',
     placeholderTextColor: '#6b7280',
     background: '#000',
     primary: '#00a63e',
@@ -32,6 +34,6 @@ export const Colors = {
     icon: '#9ca3af',
     tabIconInactive: '#9ca3af',
     tabIconActive: '#00a63e',
-    error: '#fb2c36'
+    error: '#ff6467'
   },
 };
