@@ -493,6 +493,34 @@ class TeamIntegrationTest extends IntegrationTestBase {
         }
 
         @Test
+        void shouldReturn200_andDoNothing_whenNameIsTheSame() {
+            var scenario =
+                    factory.newScenario()
+                            .createUser("sub-admin")
+                            .createInstitution("Chacarita")
+                            .addMember("sub-admin", InstitutionRole.ADMIN)
+                            .createTeam("Primera")
+                            .build();
+
+            String token = tokenHelper.issueAccessToken("sub-admin");
+            long instId = scenario.institution().getId();
+            long teamId = scenario.teams().getFirst().getId();
+
+            var req = new UpdateTeamRequest("Primera");
+
+            var response = teamClient.putTeam(token, instId, teamId, req);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getBody()).isNotNull();
+            assertThat(response.getBody().getName()).isEqualTo("Primera");
+            assertThat(response.getBody().getId()).isEqualTo(teamId);
+
+            var team = teamRepository.findById(teamId);
+            assertThat(team).isPresent();
+            assertThat(team.get().getName()).isEqualTo("Primera");
+        }
+
+        @Test
         void shouldReturn403_whenUserIsNotAdmin() {
             var scenario =
                     factory.newScenario()

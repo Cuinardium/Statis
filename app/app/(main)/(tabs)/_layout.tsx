@@ -56,13 +56,17 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
-          name="games"
+          name="matches"
           options={{
               title:'Partidos',
               tabBarIcon: ({ color }) => (
                   <IconSymbol size={28} name="figure.handball.circle.fill" color={color} />
               ),
           }}
+        />
+        <Tabs.Screen
+            name="match/create-match"
+            options={{href: null}}      // prevents it from showing in the tab-bar
         />
       </Tabs>
     </WithinstitutionOnly>

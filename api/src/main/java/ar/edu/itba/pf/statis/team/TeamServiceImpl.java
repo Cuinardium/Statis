@@ -40,7 +40,8 @@ public class TeamServiceImpl implements TeamService {
 
     @Override
     @Transactional
-    public Team createTeam(long institutionId, CreateTeamRequest createTeamRequest, long requesterId) {
+    public Team createTeam(
+            long institutionId, CreateTeamRequest createTeamRequest, long requesterId) {
         Institution institution = institutionService
                 .getInstitutionById(institutionId, requesterId)
                 .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
@@ -63,7 +64,8 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
-    public Slice<Team> findTeams(long institutionId, TeamQuery query, Pageable pageable, long requesterId) {
+    public Slice<Team> findTeams(
+            long institutionId, TeamQuery query, Pageable pageable, long requesterId) {
         if (!accessControlService.isMember(requesterId, institutionId)) {
             throw new InstitutionNotFoundException(institutionId);
         }
@@ -113,11 +115,16 @@ public class TeamServiceImpl implements TeamService {
     @Override
     @Transactional
     public Team updateTeam(
-            long institutionId, long teamId, UpdateTeamRequest updateTeamRequest, long requesterId) {
+            long institutionId,
+            long teamId,
+            UpdateTeamRequest updateTeamRequest,
+            long requesterId) {
 
         Team team = getTeamForId(institutionId, teamId, requesterId);
         String name = updateTeamRequest.getName();
-        if (teamRepository.existsByNameAndInstitutionId(name, institutionId)) {
+
+        if (!name.equals(team.getName())
+                && teamRepository.existsByNameAndInstitutionId(name, institutionId)) {
             throw new TeamAlreadyExistsException(name, institutionId);
         }
 

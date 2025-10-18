@@ -6,20 +6,34 @@
 export const Colors = {
   light: {
     text: '#11181C',
-    background: '#fff',
-    tint: '#22c55e',
+    inputText: '#1e1e1e',
+    inputBorder: '#364153',
+    inputBackground: 'rgba(16, 24, 40, 0.5)',
+    modalBackground: '#101828',
+    placeholderTextColor: '#6b7280',        // for inputs
+    background: '#fff',                     // app background
+    primary: '#00a63e',
+    tint:'#00a63e',
     card: 'rgba(224, 224, 224, 0.5)',
     icon: '#687076',
     tabIconDefault: '#687076',
-    tabIconSelected: '#22c55e',
+    tabIconSelected: '#00a63e',
+    error: '#ff6467'
   },
   dark: {
     text: '#ECEDEE',
-    background: '#151718',
-    tint: '#22c55e',
+    inputText: '#ffffff',
+    inputBorder: '#364153',
+    inputBackground: 'rgba(16, 24, 40, 0.5)',
+    modalBackground: '#101828',
+    placeholderTextColor: '#6b7280',
+    background: '#000',
+    primary: '#00a63e',
+    tint:'#00a63e',
     card: 'rgba(28, 36, 51, 0.5)',
     icon: '#9ca3af',
     tabIconInactive: '#9ca3af',
-    tabIconActive: '#22c55e',
+    tabIconActive: '#00a63e',
+    error: '#ff6467'
   },
 };
