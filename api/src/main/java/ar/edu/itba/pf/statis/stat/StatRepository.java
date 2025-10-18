@@ -326,8 +326,8 @@ public interface StatRepository extends JpaRepository<Event, Long> {
       WITH MatchScores AS (
           SELECT
               e.match_id,
-              SUM(CASE WHEN p.user_id IN (SELECT tm.user_id FROM team_members tm WHERE tm.team_id = m.team_id) THEN 1 ELSE 0 END) as team_score,
-              SUM(CASE WHEN p.user_id NOT IN (SELECT tm.user_id FROM team_members tm WHERE tm.team_id = m.team_id) THEN 1 ELSE 0 END) as opponent_score
+              SUM(CASE WHEN p.side = 'OURS' THEN 1 ELSE 0 END) as team_score,
+              SUM(CASE WHEN p.side = 'OPPONENT' THEN 1 ELSE 0 END) as opponent_score
           FROM match_events e
           JOIN event_participants p ON e.id = p.event_id
           JOIN matches m ON e.match_id = m.id
@@ -397,13 +397,14 @@ public interface StatRepository extends JpaRepository<Event, Long> {
       value =
           """
                   SELECT
-                      CAST(COALESCE(SUM(CASE WHEN p.side = 'HOME' THEN 1 ELSE 0 END), 0) as INTEGER) as homeGoals,
-                      CAST(COALESCE(SUM(CASE WHEN p.side = 'AWAY' THEN 1 ELSE 0 END), 0) as INTEGER) as awayGoals
+                      CAST(COALESCE(SUM(CASE WHEN p.side = 'OURS' THEN 1 ELSE 0 END), 0) as INTEGER) as homeGoals,
+                      CAST(COALESCE(SUM(CASE WHEN p.side = 'OPPONENT' THEN 1 ELSE 0 END), 0) as INTEGER) as awayGoals
                   FROM match_events e
                   JOIN event_participants p ON e.id = p.event_id
                   WHERE e.kind = 'SHOT'
                     AND e.shot_converted = true
                     AND e.match_id = :matchId
+                    AND p.role = 'PRIMARY'
                   """)
   MatchScore findMatchScore(@Param("matchId") Long matchId);
 }
