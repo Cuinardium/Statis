@@ -14,8 +14,8 @@ public class MatchAssignmentStatsDto {
 
     // Player stats
     private Integer goals;
-    private List<ShotZoneGoalPercentage> shotZoneGoalPercentage;
-    private List<ShotResultGoalPercentage> shotResultGoalPercentage;
+    private List<ShotZoneStats> shotZoneGoalPercentage;
+    private List<ShotResultStats> shotResultGoalPercentage;
 
     // Goalkeeper stats
     private List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone;

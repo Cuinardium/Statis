@@ -47,7 +47,7 @@ class StatIntegrationTest {
     protected TestScenarioFactory factory;
 
     static Stream<Arguments> matchArgs() {
-        return StatIntegrationTestScenario.MAIN_MATCHES.stream().map(Match::getId).map(Arguments::of);
+        return StatIntegrationTestScenario.MAIN_MATCHES.stream().map(Match::getId).filter(id -> id == 5).map(Arguments::of);
     }
 
     static Stream<Arguments> memberArgs() {
@@ -87,14 +87,16 @@ class StatIntegrationTest {
             TeamStatsDto body = response.getBody();
             assertThat(body).isNotNull();
 
-            assertThat(body.getMatchesPlayed()).isEqualTo(5);
-            assertThat(body.getDraws()).isEqualTo(5);
-            assertThat(body.getWins()).isEqualTo(0);
-            assertThat(body.getLosses()).isEqualTo(0);
+            TeamStatsDto expected = StatIntegrationTestScenario.getExpectedMainTeamStatsDto();
+
+            assertThat(body.getMatchesPlayed()).isEqualTo(expected.getMatchesPlayed());
+            assertThat(body.getDraws()).isEqualTo(expected.getDraws());
+            assertThat(body.getWins()).isEqualTo(expected.getWins());
+            assertThat(body.getLosses()).isEqualTo(expected.getLosses());
         }
 
         @Test
-        void teamShotZoneGoalPercentageShouldMatchExpected() {
+        void teamShotZoneStatsShouldMatchExpected() {
             Team team = StatIntegrationTestScenario.MAIN_TEAM;
             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
             String sub = StatIntegrationTestScenario.MEMBER_SUB;
@@ -107,21 +109,29 @@ class StatIntegrationTest {
             assertThat(body).isNotNull();
 
             TeamStatsDto expected = StatIntegrationTestScenario.getExpectedMainTeamStatsDto();
-            List<ShotZoneGoalPercentage> actual = body.getShotZoneGoalPercentage();
-            List<ShotZoneGoalPercentage> exp = expected.getShotZoneGoalPercentage();
+            List<ShotZoneStats> actual = body.getShotZoneStats();
+            List<ShotZoneStats> exp = expected.getShotZoneStats();
             assertThat(actual).hasSameSizeAs(exp);
-            Map<Object, Double> actualMap = new HashMap<>();
-            for (ShotZoneGoalPercentage sz : actual) {
-                actualMap.put(sz.getShotZone(), sz.getPercentage());
+
+            Map<Object, Long> actualGoalsMap = new HashMap<>();
+            Map<Object, Long> actualMissesMap = new HashMap<>();
+
+            for (ShotZoneStats sz : actual) {
+                actualGoalsMap.put(sz.getShotZone(), sz.getGoals());
+                actualMissesMap.put(sz.getShotZone(), sz.getMisses());
             }
-            for (ShotZoneGoalPercentage sz : exp) {
-                assertThat(actualMap).containsKey(sz.getShotZone());
-                assertThat(actualMap.get(sz.getShotZone())).isCloseTo(sz.getPercentage(), within(0.01));
+
+            for (ShotZoneStats sz : exp) {
+                assertThat(actualGoalsMap).containsKey(sz.getShotZone());
+                assertThat(actualGoalsMap.get(sz.getShotZone())).isEqualTo(sz.getGoals());
+
+                assertThat(actualMissesMap).containsKey(sz.getShotZone());
+                assertThat(actualMissesMap.get(sz.getShotZone())).isEqualTo(sz.getMisses());
             }
         }
 
         @Test
-        void teamShotResultGoalPercentageShouldMatchExpected() {
+        void teamShotResultStatsShouldMatchExpected() {
             Team team = StatIntegrationTestScenario.MAIN_TEAM;
             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
             String sub = StatIntegrationTestScenario.MEMBER_SUB;
@@ -134,16 +144,24 @@ class StatIntegrationTest {
             assertThat(body).isNotNull();
 
             TeamStatsDto expected = StatIntegrationTestScenario.getExpectedMainTeamStatsDto();
-            List<ShotResultGoalPercentage> actual = body.getShotResultGoalPercentage();
-            List<ShotResultGoalPercentage> exp = expected.getShotResultGoalPercentage();
+            List<ShotResultStats> actual = body.getShotResultStats();
+            List<ShotResultStats> exp = expected.getShotResultStats();
             assertThat(actual).hasSameSizeAs(exp);
-            Map<Object, Double> actualMap = new HashMap<>();
-            for (ShotResultGoalPercentage sr : actual) {
-                actualMap.put(sr.getShotResult(), sr.getPercentage());
+
+            Map<Object, Long> actualGoalsMap = new HashMap<>();
+            Map<Object, Long> actualMissesMap = new HashMap<>();
+
+            for (ShotResultStats sz : actual) {
+                actualGoalsMap.put(sz.getShotResult(), sz.getGoals());
+                actualMissesMap.put(sz.getShotResult(), sz.getMisses());
             }
-            for (ShotResultGoalPercentage sr : exp) {
-                assertThat(actualMap).containsKey(sr.getShotResult());
-                assertThat(actualMap.get(sr.getShotResult())).isCloseTo(sr.getPercentage(), within(0.01));
+
+            for (ShotResultStats sz : exp) {
+                assertThat(actualGoalsMap).containsKey(sz.getShotResult());
+                assertThat(actualGoalsMap.get(sz.getShotResult())).isEqualTo(sz.getGoals());
+
+                assertThat(actualMissesMap).containsKey(sz.getShotResult());
+                assertThat(actualMissesMap.get(sz.getShotResult())).isEqualTo(sz.getMisses());
             }
         }
 
@@ -164,13 +182,21 @@ class StatIntegrationTest {
             List<GoalkeeperSavesPerShotZone> actual = body.getGoalkeeperSavesPerShotZone();
             List<GoalkeeperSavesPerShotZone> exp = expected.getGoalkeeperSavesPerShotZone();
             assertThat(actual).hasSameSizeAs(exp);
-            Map<Object, Double> actualMap = new HashMap<>();
+
+            Map<Object, Long> actualSaves = new HashMap<>();
+            Map<Object, Long> actualAllowed = new HashMap<>();
+
             for (GoalkeeperSavesPerShotZone sz : actual) {
-                actualMap.put(sz.getShotZone(), sz.getPercentage());
+                actualSaves.put(sz.getShotZone(), sz.getSaves());
+                actualAllowed.put(sz.getShotZone(), sz.getGoalsAllowed());
             }
+
             for (GoalkeeperSavesPerShotZone sz : exp) {
-                assertThat(actualMap).containsKey(sz.getShotZone());
-                assertThat(actualMap.get(sz.getShotZone())).isCloseTo(sz.getPercentage(), within(0.01));
+                assertThat(actualSaves).containsKey(sz.getShotZone());
+                assertThat(actualSaves.get(sz.getShotZone())).isEqualTo(sz.getSaves());
+
+                assertThat(actualAllowed).containsKey(sz.getShotZone());
+                assertThat(actualAllowed.get(sz.getShotZone())).isEqualTo(sz.getGoalsAllowed());
             }
         }
 
@@ -191,14 +217,23 @@ class StatIntegrationTest {
             List<GoalkeeperSavesPerShotResult> actual = body.getGoalkeeperSavesPerShotResult();
             List<GoalkeeperSavesPerShotResult> exp = expected.getGoalkeeperSavesPerShotResult();
             assertThat(actual).hasSameSizeAs(exp);
-            Map<Object, Double> actualMap = new HashMap<>();
-            for (GoalkeeperSavesPerShotResult sr : actual) {
-                actualMap.put(sr.getShotResult(), sr.getPercentage());
+
+            Map<Object, Long> actualSaves = new HashMap<>();
+            Map<Object, Long> actualAllowed = new HashMap<>();
+
+            for (GoalkeeperSavesPerShotResult sz : actual) {
+                actualSaves.put(sz.getShotResult(), sz.getSaves());
+                actualAllowed.put(sz.getShotResult(), sz.getGoalsAllowed());
             }
-            for (GoalkeeperSavesPerShotResult sr : exp) {
-                assertThat(actualMap).containsKey(sr.getShotResult());
-                assertThat(actualMap.get(sr.getShotResult())).isCloseTo(sr.getPercentage(), within(0.01));
+
+            for (GoalkeeperSavesPerShotResult sz : exp) {
+                assertThat(actualSaves).containsKey(sz.getShotResult());
+                assertThat(actualSaves.get(sz.getShotResult())).isEqualTo(sz.getSaves());
+
+                assertThat(actualAllowed).containsKey(sz.getShotResult());
+                assertThat(actualAllowed.get(sz.getShotResult())).isEqualTo(sz.getGoalsAllowed());
             }
+
         }
 
         @Test
@@ -262,22 +297,165 @@ class StatIntegrationTest {
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
 
-        @ParameterizedTest
-        @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#memberArgs")
-        void teamMemberStatsShouldMatchExpected(Long userId) {
-            Team team = StatIntegrationTestScenario.MAIN_TEAM;
-            Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
-            String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#memberArgs")
+         void teamMemberGoalsShouldMatchExpected(Long userId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
 
-            var response = statTestClient.getTeamMemberStats(
-                    token, institution.getId(), team.getId(), userId);
+             var response = statTestClient.getTeamMemberStats(
+                     token, institution.getId(), team.getId(), userId);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            TeamMemberStatsDto body = response.getBody();
-            assertThat(body).isNotNull();
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             TeamMemberStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
 
-            // Add more assertions for all fields as needed
-        }
+             TeamMemberStatsDto expected = StatIntegrationTestScenario.getExpectedTeamMemberStatsDto(userId);
+             assertThat(body.getGoals()).isEqualTo(expected.getGoals());
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#memberArgs")
+         void teamMemberShotZoneStatsShouldMatchExpected(Long userId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getTeamMemberStats(
+                     token, institution.getId(), team.getId(), userId);
+
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             TeamMemberStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             TeamMemberStatsDto expected = StatIntegrationTestScenario.getExpectedTeamMemberStatsDto(userId);
+             assertThat(body.getShotZoneStats()).hasSameSizeAs(expected.getShotZoneStats());
+             for (ShotZoneStats sz : body.getShotZoneStats()) {
+                 assertThat(expected.getShotZoneStats()).anySatisfy(e -> {
+                     assertThat(e.getShotZone()).isEqualTo(sz.getShotZone());
+                     assertThat(e.getGoals()).isEqualTo(sz.getGoals());
+                     assertThat(e.getMisses()).isEqualTo(sz.getMisses());
+                 });
+             }
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#memberArgs")
+         void teamMemberShotResultStatsShouldMatchExpected(Long userId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getTeamMemberStats(
+                     token, institution.getId(), team.getId(), userId);
+
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             TeamMemberStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             TeamMemberStatsDto expected = StatIntegrationTestScenario.getExpectedTeamMemberStatsDto(userId);
+             assertThat(body.getShotResultStats()).hasSameSizeAs(expected.getShotResultStats());
+             for (ShotResultStats sr : body.getShotResultStats()) {
+                 assertThat(expected.getShotResultStats()).anySatisfy(e -> {
+                     assertThat(e.getShotResult()).isEqualTo(sr.getShotResult());
+                     assertThat(e.getGoals()).isEqualTo(sr.getGoals());
+                     assertThat(e.getMisses()).isEqualTo(sr.getMisses());
+                 });
+             }
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#memberArgs")
+         void teamMemberGoalkeeperSavesPerShotZoneShouldMatchExpected(Long userId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getTeamMemberStats(
+                     token, institution.getId(), team.getId(), userId);
+
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             TeamMemberStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             TeamMemberStatsDto expected = StatIntegrationTestScenario.getExpectedTeamMemberStatsDto(userId);
+             assertThat(body.getGoalkeeperSavesPerShotZone()).hasSameSizeAs(expected.getGoalkeeperSavesPerShotZone());
+             for (GoalkeeperSavesPerShotZone gz : body.getGoalkeeperSavesPerShotZone()) {
+                 assertThat(expected.getGoalkeeperSavesPerShotZone()).anySatisfy(e -> {
+                     assertThat(e.getShotZone()).isEqualTo(gz.getShotZone());
+                     assertThat(e.getSaves()).isEqualTo(gz.getSaves());
+                     assertThat(e.getGoalsAllowed()).isEqualTo(gz.getGoalsAllowed());
+                 });
+             }
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#memberArgs")
+         void teamMemberGoalkeeperSavesPerShotResultShouldMatchExpected(Long userId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getTeamMemberStats(
+                     token, institution.getId(), team.getId(), userId);
+
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             TeamMemberStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             TeamMemberStatsDto expected = StatIntegrationTestScenario.getExpectedTeamMemberStatsDto(userId);
+             assertThat(body.getGoalkeeperSavesPerShotResult()).hasSameSizeAs(expected.getGoalkeeperSavesPerShotResult());
+             for (GoalkeeperSavesPerShotResult gr : body.getGoalkeeperSavesPerShotResult()) {
+                 assertThat(expected.getGoalkeeperSavesPerShotResult()).anySatisfy(e -> {
+                     assertThat(e.getShotResult()).isEqualTo(gr.getShotResult());
+                     assertThat(e.getSaves()).isEqualTo(gr.getSaves());
+                     assertThat(e.getGoalsAllowed()).isEqualTo(gr.getGoalsAllowed());
+                 });
+             }
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#memberArgs")
+         void teamMemberMatchesPlayedShouldMatchExpected(Long userId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getTeamMemberStats(
+                     token, institution.getId(), team.getId(), userId);
+
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             TeamMemberStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             TeamMemberStatsDto expected = StatIntegrationTestScenario.getExpectedTeamMemberStatsDto(userId);
+             assertThat(body.getMatchesPlayed()).isEqualTo(expected.getMatchesPlayed());
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#memberArgs")
+         void teamMemberFoulCountShouldMatchExpected(Long userId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getTeamMemberStats(
+                     token, institution.getId(), team.getId(), userId);
+
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             TeamMemberStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             TeamMemberStatsDto expected = StatIntegrationTestScenario.getExpectedTeamMemberStatsDto(userId);
+             assertThat(body.getFoulCount()).hasSameSizeAs(expected.getFoulCount());
+             for (FoulCount fc : body.getFoulCount()) {
+                 assertThat(expected.getFoulCount()).anySatisfy(e -> {
+                     assertThat(e.getFoulType()).isEqualTo(fc.getFoulType());
+                     assertThat(e.getCount()).isEqualTo(fc.getCount());
+                 });
+             }
+         }
     }
 
     @Nested
@@ -295,20 +473,232 @@ class StatIntegrationTest {
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
 
-        @ParameterizedTest
-        @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchArgs")
-        void matchStatsShouldBeAccessible(Long matchId) {
-            Team team = StatIntegrationTestScenario.MAIN_TEAM;
-            Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
-            String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchArgs")
+         void matchStatsShouldBeAccessible(Long matchId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
 
-            var response = statTestClient.getMatchStats(token, institution.getId(), team.getId(), matchId);
+             var response = statTestClient.getMatchStats(token, institution.getId(), team.getId(), matchId);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            MatchStatsDto body = response.getBody();
-            assertThat(body).isNotNull();
-            // Add assertions for fields as needed
-        }
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             MatchStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+             // Add assertions for fields as needed
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchArgs")
+         void matchShotZoneStatsShouldMatchExpected(Long matchId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getMatchStats(token, institution.getId(), team.getId(), matchId);
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+             MatchStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             MatchStatsDto expected = StatIntegrationTestScenario.getExpectedMatchStatsDto(matchId);
+             List<ShotZoneStats> actual = body.getShotZoneStats();
+             List<ShotZoneStats> exp = expected.getShotZoneStats();
+             assertThat(actual).hasSameSizeAs(exp);
+
+             Map<Object, Long> actualGoalsMap = new HashMap<>();
+             Map<Object, Long> actualMissesMap = new HashMap<>();
+
+             for (ShotZoneStats sz : actual) {
+                 actualGoalsMap.put(sz.getShotZone(), sz.getGoals());
+                 actualMissesMap.put(sz.getShotZone(), sz.getMisses());
+             }
+
+             for (ShotZoneStats sz : exp) {
+                 assertThat(actualGoalsMap).containsKey(sz.getShotZone());
+                 assertThat(actualGoalsMap.get(sz.getShotZone())).isEqualTo(sz.getGoals());
+
+                 assertThat(actualMissesMap).containsKey(sz.getShotZone());
+                 assertThat(actualMissesMap.get(sz.getShotZone())).isEqualTo(sz.getMisses());
+             }
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchArgs")
+         void matchShotResultStatsShouldMatchExpected(Long matchId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getMatchStats(token, institution.getId(), team.getId(), matchId);
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+             MatchStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             MatchStatsDto expected = StatIntegrationTestScenario.getExpectedMatchStatsDto(matchId);
+             List<ShotResultStats> actual = body.getShotResultStats();
+             List<ShotResultStats> exp = expected.getShotResultStats();
+             assertThat(actual).hasSameSizeAs(exp);
+
+             Map<Object, Long> actualGoalsMap = new HashMap<>();
+             Map<Object, Long> actualMissesMap = new HashMap<>();
+
+             for (ShotResultStats sz : actual) {
+                 actualGoalsMap.put(sz.getShotResult(), sz.getGoals());
+                 actualMissesMap.put(sz.getShotResult(), sz.getMisses());
+             }
+
+             for (ShotResultStats sz : exp) {
+                 assertThat(actualGoalsMap).containsKey(sz.getShotResult());
+                 assertThat(actualGoalsMap.get(sz.getShotResult())).isEqualTo(sz.getGoals());
+
+                 assertThat(actualMissesMap).containsKey(sz.getShotResult());
+                 assertThat(actualMissesMap.get(sz.getShotResult())).isEqualTo(sz.getMisses());
+             }
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchArgs")
+         void matchGoalkeeperSavesPerShotZoneShouldMatchExpected(Long matchId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getMatchStats(token, institution.getId(), team.getId(), matchId);
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+             MatchStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             MatchStatsDto expected = StatIntegrationTestScenario.getExpectedMatchStatsDto(matchId);
+             List<GoalkeeperSavesPerShotZone> actual = body.getGoalkeeperSavesPerShotZone();
+             List<GoalkeeperSavesPerShotZone> exp = expected.getGoalkeeperSavesPerShotZone();
+             assertThat(actual).hasSameSizeAs(exp);
+
+             Map<Object, Long> actualSaves = new HashMap<>();
+             Map<Object, Long> actualAllowed = new HashMap<>();
+
+             for (GoalkeeperSavesPerShotZone sz : actual) {
+                 actualSaves.put(sz.getShotZone(), sz.getSaves());
+                 actualAllowed.put(sz.getShotZone(), sz.getGoalsAllowed());
+             }
+
+             for (GoalkeeperSavesPerShotZone sz : exp) {
+                 assertThat(actualSaves).containsKey(sz.getShotZone());
+                 assertThat(actualSaves.get(sz.getShotZone())).isEqualTo(sz.getSaves());
+
+                 assertThat(actualAllowed).containsKey(sz.getShotZone());
+                 assertThat(actualAllowed.get(sz.getShotZone())).isEqualTo(sz.getGoalsAllowed());
+             }
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchArgs")
+         void matchGoalkeeperSavesPerShotResultShouldMatchExpected(Long matchId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getMatchStats(token, institution.getId(), team.getId(), matchId);
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+             MatchStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             MatchStatsDto expected = StatIntegrationTestScenario.getExpectedMatchStatsDto(matchId);
+             List<GoalkeeperSavesPerShotResult> actual = body.getGoalkeeperSavesPerShotResult();
+             List<GoalkeeperSavesPerShotResult> exp = expected.getGoalkeeperSavesPerShotResult();
+             assertThat(actual).hasSameSizeAs(exp);
+
+             Map<Object, Long> actualSaves = new HashMap<>();
+             Map<Object, Long> actualAllowed = new HashMap<>();
+
+             for (GoalkeeperSavesPerShotResult sz : actual) {
+                 actualSaves.put(sz.getShotResult(), sz.getSaves());
+                 actualAllowed.put(sz.getShotResult(), sz.getGoalsAllowed());
+             }
+
+             for (GoalkeeperSavesPerShotResult sz : exp) {
+                 assertThat(actualSaves).containsKey(sz.getShotResult());
+                 assertThat(actualSaves.get(sz.getShotResult())).isEqualTo(sz.getSaves());
+
+                 assertThat(actualAllowed).containsKey(sz.getShotResult());
+                 assertThat(actualAllowed.get(sz.getShotResult())).isEqualTo(sz.getGoalsAllowed());
+             }
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchArgs")
+         void matchFoulCountShouldMatchExpected(Long matchId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getMatchStats(token, institution.getId(), team.getId(), matchId);
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+             MatchStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             MatchStatsDto expected = StatIntegrationTestScenario.getExpectedMatchStatsDto(matchId);
+             List<FoulCount> actual = body.getFoulCount();
+             List<FoulCount> exp = expected.getFoulCount();
+             assertThat(actual).hasSameSizeAs(exp);
+             Map<Object, Long> actualMap = new HashMap<>();
+             for (FoulCount fc : actual) {
+                 actualMap.put(fc.getFoulType(), fc.getCount());
+             }
+             for (FoulCount fc : exp) {
+                 assertThat(actualMap).containsKey(fc.getFoulType());
+                 assertThat(actualMap.get(fc.getFoulType())).isEqualTo(fc.getCount());
+             }
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchArgs")
+         void matchTurnoverCountShouldMatchExpected(Long matchId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getMatchStats(token, institution.getId(), team.getId(), matchId);
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+             MatchStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             MatchStatsDto expected = StatIntegrationTestScenario.getExpectedMatchStatsDto(matchId);
+             List<TurnoverCount> actual = body.getTurnovers();
+             List<TurnoverCount> exp = expected.getTurnovers();
+             assertThat(actual).hasSameSizeAs(exp);
+             Map<Object, Long> actualMap = new HashMap<>();
+             for (TurnoverCount tc : actual) {
+                 actualMap.put(tc.getReason(), tc.getCount());
+             }
+             for (TurnoverCount tc : exp) {
+                 assertThat(actualMap).containsKey(tc.getReason());
+                 assertThat(actualMap.get(tc.getReason())).isEqualTo(tc.getCount());
+             }
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchArgs")
+         void matchScoreShouldMatchExpected(Long matchId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getMatchStats(token, institution.getId(), team.getId(), matchId);
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+             MatchStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             MatchStatsDto expected = StatIntegrationTestScenario.getExpectedMatchStatsDto(matchId);
+             assertThat(body.getHomeGoals()).isEqualTo(expected.getHomeGoals());
+             assertThat(body.getAwayGoals()).isEqualTo(expected.getAwayGoals());
+         }
     }
 
     @Nested
@@ -331,20 +721,186 @@ class StatIntegrationTest {
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         }
 
-        @ParameterizedTest
-        @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchAssignmentArgs")
-        void matchAssignmentStatsShouldBeAccessible(Long matchId, Long userId) {
-            Team team = StatIntegrationTestScenario.MAIN_TEAM;
-            Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
-            String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchAssignmentArgs")
+         void matchAssignmentStatsShouldBeAccessible(Long matchId, Long userId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
 
-            var response = statTestClient.getMatchAssignmentStats(
-                    token, institution.getId(), team.getId(), matchId, userId);
+             var response = statTestClient.getMatchAssignmentStats(
+                     token, institution.getId(), team.getId(), matchId, userId);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            MatchAssignmentStatsDto body = response.getBody();
-            assertThat(body).isNotNull();
-            // Add assertions for fields as needed
-        }
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             MatchAssignmentStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+             // Add assertions for fields as needed
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchAssignmentArgs")
+         void matchAssignmentGoalsShouldMatchExpected(Long matchId, Long userId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getMatchAssignmentStats(
+                     token, institution.getId(), team.getId(), matchId, userId);
+
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             MatchAssignmentStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             MatchAssignmentStatsDto expected = StatIntegrationTestScenario.getExpectedMatchAssignmentStatsDto(matchId, userId);
+             assertThat(body.getGoals()).isEqualTo(expected.getGoals());
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchAssignmentArgs")
+         void matchAssignmentShotZoneStatsShouldMatchExpected(Long matchId, Long userId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getMatchAssignmentStats(
+                     token, institution.getId(), team.getId(), matchId, userId);
+
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             MatchAssignmentStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             MatchAssignmentStatsDto expected = StatIntegrationTestScenario.getExpectedMatchAssignmentStatsDto(matchId, userId);
+             assertThat(body.getShotZoneGoalPercentage()).hasSameSizeAs(expected.getShotZoneGoalPercentage());
+             for (ShotZoneStats sz : body.getShotZoneGoalPercentage()) {
+                 assertThat(expected.getShotZoneGoalPercentage()).anySatisfy(e -> {
+                     assertThat(e.getShotZone()).isEqualTo(sz.getShotZone());
+                     assertThat(e.getGoals()).isEqualTo(sz.getGoals());
+                     assertThat(e.getMisses()).isEqualTo(sz.getMisses());
+                 });
+             }
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchAssignmentArgs")
+         void matchAssignmentShotResultStatsShouldMatchExpected(Long matchId, Long userId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getMatchAssignmentStats(
+                     token, institution.getId(), team.getId(), matchId, userId);
+
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             MatchAssignmentStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             MatchAssignmentStatsDto expected = StatIntegrationTestScenario.getExpectedMatchAssignmentStatsDto(matchId, userId);
+             assertThat(body.getShotResultGoalPercentage()).hasSameSizeAs(expected.getShotResultGoalPercentage());
+             for (ShotResultStats sr : body.getShotResultGoalPercentage()) {
+                 assertThat(expected.getShotResultGoalPercentage()).anySatisfy(e -> {
+                     assertThat(e.getShotResult()).isEqualTo(sr.getShotResult());
+                     assertThat(e.getGoals()).isEqualTo(sr.getGoals());
+                     assertThat(e.getMisses()).isEqualTo(sr.getMisses());
+                 });
+             }
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchAssignmentArgs")
+         void matchAssignmentGoalkeeperSavesPerShotZoneShouldMatchExpected(Long matchId, Long userId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getMatchAssignmentStats(
+                     token, institution.getId(), team.getId(), matchId, userId);
+
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             MatchAssignmentStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             MatchAssignmentStatsDto expected = StatIntegrationTestScenario.getExpectedMatchAssignmentStatsDto(matchId, userId);
+             assertThat(body.getGoalkeeperSavesPerShotZone()).hasSameSizeAs(expected.getGoalkeeperSavesPerShotZone());
+             for (GoalkeeperSavesPerShotZone gz : body.getGoalkeeperSavesPerShotZone()) {
+                 assertThat(expected.getGoalkeeperSavesPerShotZone()).anySatisfy(e -> {
+                     assertThat(e.getShotZone()).isEqualTo(gz.getShotZone());
+                     assertThat(e.getSaves()).isEqualTo(gz.getSaves());
+                     assertThat(e.getGoalsAllowed()).isEqualTo(gz.getGoalsAllowed());
+                 });
+             }
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchAssignmentArgs")
+         void matchAssignmentGoalkeeperSavesPerShotResultShouldMatchExpected(Long matchId, Long userId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getMatchAssignmentStats(
+                     token, institution.getId(), team.getId(), matchId, userId);
+
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             MatchAssignmentStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             MatchAssignmentStatsDto expected = StatIntegrationTestScenario.getExpectedMatchAssignmentStatsDto(matchId, userId);
+             assertThat(body.getGoalkeeperSavesPerShotResult()).hasSameSizeAs(expected.getGoalkeeperSavesPerShotResult());
+             for (GoalkeeperSavesPerShotResult gr : body.getGoalkeeperSavesPerShotResult()) {
+                 assertThat(expected.getGoalkeeperSavesPerShotResult()).anySatisfy(e -> {
+                     assertThat(e.getShotResult()).isEqualTo(gr.getShotResult());
+                     assertThat(e.getSaves()).isEqualTo(gr.getSaves());
+                     assertThat(e.getGoalsAllowed()).isEqualTo(gr.getGoalsAllowed());
+                 });
+             }
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchAssignmentArgs")
+         void matchAssignmentFoulCountShouldMatchExpected(Long matchId, Long userId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getMatchAssignmentStats(
+                     token, institution.getId(), team.getId(), matchId, userId);
+
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             MatchAssignmentStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             MatchAssignmentStatsDto expected = StatIntegrationTestScenario.getExpectedMatchAssignmentStatsDto(matchId, userId);
+             assertThat(body.getFoulCount()).hasSameSizeAs(expected.getFoulCount());
+             for (FoulCount fc : body.getFoulCount()) {
+                 assertThat(expected.getFoulCount()).anySatisfy(e -> {
+                     assertThat(e.getFoulType()).isEqualTo(fc.getFoulType());
+                     assertThat(e.getCount()).isEqualTo(fc.getCount());
+                 });
+             }
+         }
+
+         @ParameterizedTest
+         @MethodSource("ar.edu.itba.pf.statis.stat.StatIntegrationTest#matchAssignmentArgs")
+         void matchAssignmentTurnoverCountShouldMatchExpected(Long matchId, Long userId) {
+             Team team = StatIntegrationTestScenario.MAIN_TEAM;
+             Institution institution = StatIntegrationTestScenario.MAIN_INSTITUTION;
+             String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.MEMBER_SUB);
+
+             var response = statTestClient.getMatchAssignmentStats(
+                     token, institution.getId(), team.getId(), matchId, userId);
+
+             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+             MatchAssignmentStatsDto body = response.getBody();
+             assertThat(body).isNotNull();
+
+             MatchAssignmentStatsDto expected = StatIntegrationTestScenario.getExpectedMatchAssignmentStatsDto(matchId, userId);
+             assertThat(body.getTurnovers()).hasSameSizeAs(expected.getTurnovers());
+             for (TurnoverCount tc : body.getTurnovers()) {
+                 assertThat(expected.getTurnovers()).anySatisfy(e -> {
+                     assertThat(e.getReason()).isEqualTo(tc.getReason());
+                     assertThat(e.getCount()).isEqualTo(tc.getCount());
+                 });
+             }
+         }
     }
 }

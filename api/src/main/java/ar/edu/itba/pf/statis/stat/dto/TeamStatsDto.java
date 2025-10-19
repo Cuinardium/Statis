@@ -18,8 +18,8 @@ public class TeamStatsDto {
     private Integer draws;
 
     // Player stats
-    private List<ShotZoneGoalPercentage> shotZoneGoalPercentage;
-    private List<ShotResultGoalPercentage> shotResultGoalPercentage;
+    private List<ShotZoneStats> shotZoneStats;
+    private List<ShotResultStats> shotResultStats;
 
     // Goalkeeper stats
     private List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone;

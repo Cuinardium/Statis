@@ -18,10 +18,13 @@ import ar.edu.itba.pf.statis.match.event.enums.*;
 import ar.edu.itba.pf.statis.stat.dto.FoulCount;
 import ar.edu.itba.pf.statis.stat.dto.GoalkeeperSavesPerShotResult;
 import ar.edu.itba.pf.statis.stat.dto.GoalkeeperSavesPerShotZone;
-import ar.edu.itba.pf.statis.stat.dto.ShotResultGoalPercentage;
-import ar.edu.itba.pf.statis.stat.dto.ShotZoneGoalPercentage;
+import ar.edu.itba.pf.statis.stat.dto.MatchAssignmentStatsDto;
+import ar.edu.itba.pf.statis.stat.dto.MatchStatsDto;
+import ar.edu.itba.pf.statis.stat.dto.ShotResultStats;
+import ar.edu.itba.pf.statis.stat.dto.ShotZoneStats;
 import ar.edu.itba.pf.statis.stat.dto.TeamStatsDto;
 import ar.edu.itba.pf.statis.stat.dto.TurnoverCount;
+import ar.edu.itba.pf.statis.stat.dto.TeamMemberStatsDto;
 import ar.edu.itba.pf.statis.team.Team;
 import ar.edu.itba.pf.statis.team.TeamRepository;
 import ar.edu.itba.pf.statis.team.membership.TeamMember;
@@ -70,8 +73,8 @@ public class StatIntegrationTestScenario {
             int goals,
             int saves,
             int goalsAllowed,
-            List<ShotZoneGoalPercentage> shotZoneGoalPercentage,
-            List<ShotResultGoalPercentage> shotResultGoalPercentage,
+            List<ShotZoneStats> shotZoneGoalPercentage,
+            List<ShotResultStats> shotResultGoalPercentage,
             List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone,
             List<GoalkeeperSavesPerShotResult> goalkeeperSavesPerShotResult,
             List<FoulCount> foulCount,
@@ -91,6 +94,11 @@ public class StatIntegrationTestScenario {
 
     public static String OUTSIDER_SUB;
     public static String MEMBER_SUB;
+
+    private static final Map<Long, TeamMemberStatsDto> expectedMemberStats = new HashMap<>();
+    private static TeamStatsDto expectedTeamStats;
+    private static final Map<Long, MatchStatsDto> expectedMatchStats = new HashMap<>();
+    private static final Map<String, MatchAssignmentStatsDto> expectedMatchAssignmentStats = new HashMap<>();
 
     @PostConstruct
     public void populateHandballScenario() {
@@ -151,6 +159,19 @@ public class StatIntegrationTestScenario {
         }
         MAIN_USERS = users;
 
+        // Initialize expected DTOs for each user
+        for (User user : users) {
+            TeamMemberStatsDto dto = new TeamMemberStatsDto();
+            dto.setGoals(0);
+            dto.setMatchesPlayed(0);
+            dto.setShotZoneStats(new ArrayList<>());
+            dto.setShotResultStats(new ArrayList<>());
+            dto.setGoalkeeperSavesPerShotZone(new ArrayList<>());
+            dto.setGoalkeeperSavesPerShotResult(new ArrayList<>());
+            dto.setFoulCount(new ArrayList<>());
+            expectedMemberStats.put(user.getId(), dto);
+        }
+
         for (int i = 0; i < users.size(); i++) {
             User user = users.get(i);
             TeamMember member = new TeamMember();
@@ -171,7 +192,7 @@ public class StatIntegrationTestScenario {
             instMemberId.setInstitutionId(institution.getId());
             instMemberId.setUserId(user.getId());
             instMember.setId(instMemberId);
-            instMember.setUser(user); 
+            instMember.setUser(user);
             instMember.setInstitution(institution);
             instMember.setRole(InstitutionRole.MEMBER);
             institutionMemberRepository.save(instMember);
@@ -200,10 +221,15 @@ public class StatIntegrationTestScenario {
                 id.setMatchId(match.getId());
 
                 assignmentRepository.save(assignment);
-                
+
             }
         }
         MAIN_MATCHES = matches;
+
+        // Set matches played for all users
+        for (TeamMemberStatsDto dto : expectedMemberStats.values()) {
+            dto.setMatchesPlayed(5);
+        }
 
         // Events
         for (Match match : matches) {
@@ -257,6 +283,40 @@ public class StatIntegrationTestScenario {
 
                 // Save
                 eventRepository.save(shot);
+
+                // Update expected DTO for shooter
+                TeamMemberStatsDto dto = expectedMemberStats.get(shooter.getId());
+                dto.setGoals(dto.getGoals() + (shot.getShotConverted() ? 1 : 0));
+
+                // Update shotZoneStats
+                boolean foundZone = false;
+                for (ShotZoneStats sz : dto.getShotZoneStats()) {
+                    if (sz.getShotZone().equals(shot.getShotZone())) {
+                        sz.setGoals(sz.getGoals() + (shot.getShotConverted() ? 1 : 0));
+                        sz.setMisses(sz.getMisses() + (shot.getShotConverted() ? 0 : 1));
+                        foundZone = true;
+                        break;
+                    }
+                }
+                if (!foundZone) {
+                    dto.getShotZoneStats().add(new ShotZoneStats(shot.getShotZone(), shot.getShotConverted() ? 1L : 0L,
+                            shot.getShotConverted() ? 0L : 1L));
+                }
+
+                // Update shotResultStats
+                boolean foundResult = false;
+                for (ShotResultStats sr : dto.getShotResultStats()) {
+                    if (sr.getShotResult().equals(shot.getShotResult())) {
+                        sr.setGoals(sr.getGoals() + (shot.getShotConverted() ? 1 : 0));
+                        sr.setMisses(sr.getMisses() + (shot.getShotConverted() ? 0 : 1));
+                        foundResult = true;
+                        break;
+                    }
+                }
+                if (!foundResult) {
+                    dto.getShotResultStats().add(new ShotResultStats(shot.getShotResult(),
+                            shot.getShotConverted() ? 1L : 0L, shot.getShotConverted() ? 0L : 1L));
+                }
             }
 
             // 10 ENEMY SHOT events, alternating our GKs and goal/save
@@ -305,6 +365,40 @@ public class StatIntegrationTestScenario {
                     goalsAllowed.put(gkSub, goalsAllowed.get(gkSub) + 1);
                 }
                 eventRepository.save(enemyShot);
+
+                // Update expected DTO for goalkeeper
+                TeamMemberStatsDto dto = expectedMemberStats.get(gk.getId());
+
+                // Update goalkeeperSavesPerShotZone
+                boolean foundZoneGk = false;
+                for (GoalkeeperSavesPerShotZone gz : dto.getGoalkeeperSavesPerShotZone()) {
+                    if (gz.getShotZone().equals(enemyShot.getShotZone())) {
+                        gz.setSaves(gz.getSaves() + (enemyShot.getShotConverted() ? 0 : 1));
+                        gz.setGoalsAllowed(gz.getGoalsAllowed() + (enemyShot.getShotConverted() ? 1 : 0));
+                        foundZoneGk = true;
+                        break;
+                    }
+                }
+                if (!foundZoneGk) {
+                    dto.getGoalkeeperSavesPerShotZone().add(new GoalkeeperSavesPerShotZone(enemyShot.getShotZone(),
+                            enemyShot.getShotConverted() ? 0L : 1L, enemyShot.getShotConverted() ? 1L : 0L));
+                }
+
+                // Update goalkeeperSavesPerShotResult
+                boolean foundResultGk = false;
+                for (GoalkeeperSavesPerShotResult gr : dto.getGoalkeeperSavesPerShotResult()) {
+                    if (gr.getShotResult().equals(enemyShot.getShotResult())) {
+                        gr.setSaves(gr.getSaves() + (enemyShot.getShotConverted() ? 0 : 1));
+                        gr.setGoalsAllowed(gr.getGoalsAllowed() + (enemyShot.getShotConverted() ? 1 : 0));
+                        foundResultGk = true;
+                        break;
+                    }
+                }
+                if (!foundResultGk) {
+                    dto.getGoalkeeperSavesPerShotResult()
+                            .add(new GoalkeeperSavesPerShotResult(enemyShot.getShotResult(),
+                                    enemyShot.getShotConverted() ? 0L : 1L, enemyShot.getShotConverted() ? 1L : 0L));
+                }
             }
 
             // FOUL events (one technical, one walking)
@@ -334,6 +428,20 @@ public class StatIntegrationTestScenario {
             foul1.getParticipants().add(victimPart1);
             eventRepository.save(foul1);
 
+            // Update expected DTO for offender
+            TeamMemberStatsDto dto = expectedMemberStats.get(offender1.getId());
+            boolean foundFoul = false;
+            for (FoulCount fc : dto.getFoulCount()) {
+                if (fc.getFoulType().equals(foul1.getFoulType())) {
+                    fc.setCount(fc.getCount() + 1);
+                    foundFoul = true;
+                    break;
+                }
+            }
+            if (!foundFoul) {
+                dto.getFoulCount().add(new FoulCount(foul1.getFoulType(), 1L));
+            }
+
             // Foul 2
             Event foul2 = new Event();
 
@@ -351,6 +459,20 @@ public class StatIntegrationTestScenario {
             walkerPart.setUser(walker);
             foul2.getParticipants().add(walkerPart);
             eventRepository.save(foul2);
+
+            // Update expected DTO for walker
+            TeamMemberStatsDto dto2 = expectedMemberStats.get(walker.getId());
+            boolean foundFoul2 = false;
+            for (FoulCount fc : dto2.getFoulCount()) {
+                if (fc.getFoulType().equals(foul2.getFoulType())) {
+                    fc.setCount(fc.getCount() + 1);
+                    foundFoul2 = true;
+                    break;
+                }
+            }
+            if (!foundFoul2) {
+                dto2.getFoulCount().add(new FoulCount(foul2.getFoulType(), 1L));
+            }
 
             // TURNOVER events
             Event turnover1 = new Event();
@@ -407,74 +529,291 @@ public class StatIntegrationTestScenario {
 
             eventRepository.save(sanction);
         }
+
+        // Calculate expected match stats for each match
+        for (Match match : matches) {
+            MatchStatsDto matchStats = new MatchStatsDto();
+
+            // Calculate match score (5 our goals, 5 opponent goals per match)
+            matchStats.setHomeGoals(5);
+            matchStats.setAwayGoals(5);
+
+            // Calculate shot zone stats (same pattern for each match)
+            List<ShotZoneStats> shotZoneStats = new ArrayList<>();
+            shotZoneStats.add(new ShotZoneStats(Zone.LEFT, 2L, 2L)); // 4 shots, 2 goals, 2 misses
+            shotZoneStats.add(new ShotZoneStats(Zone.CENTER, 1L, 2L)); // 3 shots, 1 goals, 2 miss
+            shotZoneStats.add(new ShotZoneStats(Zone.RIGHT, 2L, 1L)); // 3 shots, 2 goals, 1 miss
+            matchStats.setShotZoneStats(shotZoneStats);
+
+            // Calculate shot result stats (same pattern for each match)
+            List<ShotResultStats> shotResultStats = new ArrayList<>();
+            shotResultStats.add(new ShotResultStats(ShotResult.TOP_LEFT, 2L, 2L));
+            shotResultStats.add(new ShotResultStats(ShotResult.CENTER, 2L, 1L));
+            shotResultStats.add(new ShotResultStats(ShotResult.BOTTOM_RIGHT, 1L, 2L));
+            matchStats.setShotResultStats(shotResultStats);
+
+            // Calculate goalkeeper saves per shot zone
+            List<GoalkeeperSavesPerShotZone> gkZoneStats = new ArrayList<>();
+            gkZoneStats.add(new GoalkeeperSavesPerShotZone(Zone.LEFT, 2L, 2L)); // 2 saves, 2 goals allowed
+            gkZoneStats.add(new GoalkeeperSavesPerShotZone(Zone.CENTER, 1L, 2L)); // 1 save, 2 goals allowed
+            gkZoneStats.add(new GoalkeeperSavesPerShotZone(Zone.RIGHT, 2L, 1L)); // 2 save, 1 goals allowed
+            matchStats.setGoalkeeperSavesPerShotZone(gkZoneStats);
+
+            // Calculate goalkeeper saves per shot result
+            List<GoalkeeperSavesPerShotResult> gkResultStats = new ArrayList<>();
+            gkResultStats.add(new GoalkeeperSavesPerShotResult(ShotResult.TOP_LEFT, 2L, 2L));
+            gkResultStats.add(new GoalkeeperSavesPerShotResult(ShotResult.CENTER, 1L, 2L));
+            gkResultStats.add(new GoalkeeperSavesPerShotResult(ShotResult.BOTTOM_RIGHT, 2L, 1L));
+            matchStats.setGoalkeeperSavesPerShotResult(gkResultStats);
+
+            // Calculate foul count (same for each match)
+            List<FoulCount> foulCount = new ArrayList<>();
+            foulCount.add(new FoulCount(FoulType.FOUL, 1L));
+            foulCount.add(new FoulCount(FoulType.WALKING, 1L));
+            matchStats.setFoulCount(foulCount);
+
+            // Calculate turnover count (same for each match)
+            List<TurnoverCount> turnoverCount = new ArrayList<>();
+            turnoverCount.add(new TurnoverCount(TurnoverReason.BAD_PASS, 1L));
+            turnoverCount.add(new TurnoverCount(TurnoverReason.BAD_CONTROL, 1L));
+            matchStats.setTurnovers(turnoverCount);
+
+            expectedMatchStats.put(match.getId(), matchStats);
+        }
+
+        // Calculate expected match assignment stats for each match-user combination
+        for (Match match : matches) {
+            for (User user : users) {
+                String key = match.getId() + "-" + user.getId();
+                MatchAssignmentStatsDto assignmentStats = new MatchAssignmentStatsDto();
+
+                // Calculate goals for this user in this match
+                int userGoals = 0;
+                List<ShotZoneStats> userShotZoneStats = new ArrayList<>();
+                List<ShotResultStats> userShotResultStats = new ArrayList<>();
+                List<GoalkeeperSavesPerShotZone> userGkZoneStats = new ArrayList<>();
+                List<GoalkeeperSavesPerShotResult> userGkResultStats = new ArrayList<>();
+                List<FoulCount> userFoulCount = new ArrayList<>();
+                List<TurnoverCount> userTurnoverCount = new ArrayList<>();
+
+                // Calculate based on user's role in the event generation pattern
+                int userIndex = users.indexOf(user);
+
+                if (userIndex >= 2) { // Player (not goalkeeper)
+                    // This user participates as shooter in some shots
+                    for (int s = 0; s < 10; s++) {
+                        if (users.get(2 + (s % 8)).equals(user)) {
+                            userGoals += (s % 2 == 0) ? 1 : 0; // Every even shot is a goal
+
+                            // Update shot zone and result stats based on shot pattern
+                            Zone zone = (s % 3 == 0) ? Zone.LEFT : (s % 3 == 1) ? Zone.CENTER : Zone.RIGHT;
+                            ShotResult result = (s % 3 == 0) ? ShotResult.TOP_LEFT
+                                    : (s % 3 == 1) ? ShotResult.CENTER : ShotResult.BOTTOM_RIGHT;
+                            boolean isGoal = (s % 2 == 0);
+
+                            // Update shot zone stats
+                            updateShotZoneStats(userShotZoneStats, zone, isGoal);
+                            // Update shot result stats
+                            updateShotResultStats(userShotResultStats, result, isGoal);
+                        }
+                    }
+                }
+
+                if (userIndex < 2) { // Goalkeeper
+                    // This user participates as goalkeeper in some enemy shots
+                    for (int e = 0; e < 10; e++) {
+                        if (users.get(e % 2).equals(user)) {
+                            Zone zone = (e % 3 == 0) ? Zone.LEFT : (e % 3 == 1) ? Zone.CENTER : Zone.RIGHT;
+                            ShotResult result = (e % 3 == 0) ? ShotResult.TOP_LEFT
+                                    : (e % 3 == 1) ? ShotResult.CENTER : ShotResult.BOTTOM_RIGHT;
+                            boolean isGoal = (e % 2 == 1); // Odd shots are goals
+
+                            // Update goalkeeper stats
+                            updateGoalkeeperZoneStats(userGkZoneStats, zone, isGoal);
+                            updateGoalkeeperResultStats(userGkResultStats, result, isGoal);
+                        }
+                    }
+                }
+
+                // Set foul and turnover stats based on specific users
+                if (userIndex == 3) {
+                    userFoulCount.add(new FoulCount(FoulType.FOUL, 1L));
+                }
+                if (userIndex == 4) {
+                    userFoulCount.add(new FoulCount(FoulType.WALKING, 1L));
+                }
+                if (userIndex == 5) {
+                    userTurnoverCount.add(new TurnoverCount(TurnoverReason.BAD_PASS, 1L));
+                }
+                if (userIndex == 6) {
+                    userTurnoverCount.add(new TurnoverCount(TurnoverReason.BAD_CONTROL, 1L));
+                }
+
+                assignmentStats.setGoals(userGoals);
+                assignmentStats.setShotZoneGoalPercentage(userShotZoneStats);
+                assignmentStats.setShotResultGoalPercentage(userShotResultStats);
+                assignmentStats.setGoalkeeperSavesPerShotZone(userGkZoneStats);
+                assignmentStats.setGoalkeeperSavesPerShotResult(userGkResultStats);
+                assignmentStats.setFoulCount(userFoulCount);
+                assignmentStats.setTurnovers(userTurnoverCount);
+
+                expectedMatchAssignmentStats.put(key, assignmentStats);
+            }
+        }
+
+        // Compute expectedTeamStats from expectedMemberStats
+        expectedTeamStats = new TeamStatsDto();
+        expectedTeamStats.setMatchesPlayed(5);
+        expectedTeamStats.setWins(0);
+        expectedTeamStats.setLosses(0);
+        expectedTeamStats.setDraws(5);
+
+        // Aggregate shotZoneStats
+        Map<Zone, Long> zoneGoals = new HashMap<>();
+        Map<Zone, Long> zoneMisses = new HashMap<>();
+        for (TeamMemberStatsDto dto : expectedMemberStats.values()) {
+            for (ShotZoneStats sz : dto.getShotZoneStats()) {
+                zoneGoals.merge(sz.getShotZone(), sz.getGoals(), Long::sum);
+                zoneMisses.merge(sz.getShotZone(), sz.getMisses(), Long::sum);
+            }
+        }
+        List<ShotZoneStats> shotZoneStats = zoneGoals.entrySet().stream()
+                .map(e -> new ShotZoneStats(e.getKey(), e.getValue(), zoneMisses.get(e.getKey())))
+                .toList();
+        expectedTeamStats.setShotZoneStats(shotZoneStats);
+
+        // Aggregate shotResultStats
+        Map<ShotResult, Long> resultGoals = new HashMap<>();
+        Map<ShotResult, Long> resultMisses = new HashMap<>();
+        for (TeamMemberStatsDto dto : expectedMemberStats.values()) {
+            for (ShotResultStats sr : dto.getShotResultStats()) {
+                resultGoals.merge(sr.getShotResult(), sr.getGoals(), Long::sum);
+                resultMisses.merge(sr.getShotResult(), sr.getMisses(), Long::sum);
+            }
+        }
+        List<ShotResultStats> shotResultStats = resultGoals.entrySet().stream()
+                .map(e -> new ShotResultStats(e.getKey(), e.getValue(), resultMisses.get(e.getKey())))
+                .toList();
+        expectedTeamStats.setShotResultStats(shotResultStats);
+
+        // Aggregate goalkeeperSavesPerShotZone
+        Map<Zone, Long> gkZoneSaves = new HashMap<>();
+        Map<Zone, Long> gkZoneAllowed = new HashMap<>();
+        for (TeamMemberStatsDto dto : expectedMemberStats.values()) {
+            for (GoalkeeperSavesPerShotZone gz : dto.getGoalkeeperSavesPerShotZone()) {
+                gkZoneSaves.merge(gz.getShotZone(), gz.getSaves(), Long::sum);
+                gkZoneAllowed.merge(gz.getShotZone(), gz.getGoalsAllowed(), Long::sum);
+            }
+        }
+        List<GoalkeeperSavesPerShotZone> gkZoneStats = gkZoneSaves.entrySet().stream()
+                .map(e -> new GoalkeeperSavesPerShotZone(e.getKey(), e.getValue(), gkZoneAllowed.get(e.getKey())))
+                .toList();
+        expectedTeamStats.setGoalkeeperSavesPerShotZone(gkZoneStats);
+
+        // Aggregate goalkeeperSavesPerShotResult
+        Map<ShotResult, Long> gkResultSaves = new HashMap<>();
+        Map<ShotResult, Long> gkResultAllowed = new HashMap<>();
+        for (TeamMemberStatsDto dto : expectedMemberStats.values()) {
+            for (GoalkeeperSavesPerShotResult gr : dto.getGoalkeeperSavesPerShotResult()) {
+                gkResultSaves.merge(gr.getShotResult(), gr.getSaves(), Long::sum);
+                gkResultAllowed.merge(gr.getShotResult(), gr.getGoalsAllowed(), Long::sum);
+            }
+        }
+        List<GoalkeeperSavesPerShotResult> gkResultStats = gkResultSaves.entrySet().stream()
+                .map(e -> new GoalkeeperSavesPerShotResult(e.getKey(), e.getValue(), gkResultAllowed.get(e.getKey())))
+                .toList();
+        expectedTeamStats.setGoalkeeperSavesPerShotResult(gkResultStats);
+
+        // Aggregate foulCount
+        Map<FoulType, Long> foulCounts = new HashMap<>();
+        for (TeamMemberStatsDto dto : expectedMemberStats.values()) {
+            for (FoulCount fc : dto.getFoulCount()) {
+                foulCounts.merge(fc.getFoulType(), fc.getCount(), Long::sum);
+            }
+        }
+        List<FoulCount> foulCount = foulCounts.entrySet().stream()
+                .map(e -> new FoulCount(e.getKey(), e.getValue()))
+                .toList();
+        expectedTeamStats.setFoulCount(foulCount);
+
+        expectedTeamStats.setTurnoverPerMatch(2.0);
     }
 
-    /**
-     * Returns the expected TeamStatsDto for the main team, based on the deterministic scenario above.
-     * If you change the scenario, update these values accordingly.
-     */
+    public static TeamMemberStatsDto getExpectedTeamMemberStatsDto(Long userId) {
+        return expectedMemberStats.get(userId);
+    }
+
     public static TeamStatsDto getExpectedMainTeamStatsDto() {
-        // --- Basic stats ---
-        int matchesPlayed = 5;
-        int wins = 0;
-        int losses = 0;
-        int draws = 5;
+        return expectedTeamStats;
+    }
 
-        // --- Shot stats ---
-        // 5 matches × 10 shots = 50 shots
-        // 3 zones: LEFT, CENTER, RIGHT
-        // Each zone: 20, 15, 15 shots
-        // Each zone: 10, 5, 10 shots
-        List<ShotZoneGoalPercentage> shotZoneGoalPercentage = List.of(
-                new ShotZoneGoalPercentage(Zone.LEFT, (10 / 20.0) * 100),
-                new ShotZoneGoalPercentage(Zone.CENTER, (5 / 15.0) * 100),
-                new ShotZoneGoalPercentage(Zone.RIGHT, (10 / 15.0) * 100)
-        );
-        // 3 results: TOP_LEFT, CENTER, BOTTOM_RIGHT (round robin)
-        List<ShotResultGoalPercentage> shotResultGoalPercentage = List.of(
-                new ShotResultGoalPercentage(ShotResult.TOP_LEFT, 52.94),
-                new ShotResultGoalPercentage(ShotResult.CENTER, 47.06),
-                new ShotResultGoalPercentage(ShotResult.BOTTOM_RIGHT, 50.0)
-        );
+    private static void updateShotZoneStats(List<ShotZoneStats> stats, Zone zone, boolean isGoal) {
+        for (ShotZoneStats sz : stats) {
+            if (sz.getShotZone().equals(zone)) {
+                if (isGoal) {
+                    sz.setGoals(sz.getGoals() + 1);
+                } else {
+                    sz.setMisses(sz.getMisses() + 1);
+                }
+                return;
+            }
+        }
+        // If not found, add new entry
+        stats.add(new ShotZoneStats(zone, isGoal ? 1L : 0L, isGoal ? 0L : 1L));
+    }
 
-        // --- Goalkeeper stats ---
-        // 5 matches × 10 enemy shots = 50, every even-indexed shot is a save
-        // 3 zones: LEFT, CENTER, RIGHT (round robin)
-        List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone = List.of(
-                new GoalkeeperSavesPerShotZone(Zone.LEFT, 52.94),
-                new GoalkeeperSavesPerShotZone(Zone.CENTER, 47.06),
-                new GoalkeeperSavesPerShotZone(Zone.RIGHT, 50.0)
-        );
-        // 3 results: TOP_LEFT, CENTER, BOTTOM_RIGHT (round robin)
-        List<GoalkeeperSavesPerShotResult> goalkeeperSavesPerShotResult = List.of(
-                new GoalkeeperSavesPerShotResult(ShotResult.TOP_LEFT, 52.94),
-                new GoalkeeperSavesPerShotResult(ShotResult.CENTER, 47.06),
-                new GoalkeeperSavesPerShotResult(ShotResult.BOTTOM_RIGHT, 50.0)
-        );
+    private static void updateShotResultStats(List<ShotResultStats> stats, ShotResult result, boolean isGoal) {
+        for (ShotResultStats sr : stats) {
+            if (sr.getShotResult().equals(result)) {
+                if (isGoal) {
+                    sr.setGoals(sr.getGoals() + 1);
+                } else {
+                    sr.setMisses(sr.getMisses() + 1);
+                }
+                return;
+            }
+        }
+        // If not found, add new entry
+        stats.add(new ShotResultStats(result, isGoal ? 1L : 0L, isGoal ? 0L : 1L));
+    }
 
-        // --- Foul stats ---
-        // 5 matches × 2 fouls = 10 fouls (5 FOUL, 5 WALKING)
-        List<FoulCount> foulCount = List.of(
-                new FoulCount(FoulType.FOUL, 5L),
-                new FoulCount(FoulType.WALKING, 5L)
-        );
-        // --- Turnover stats ---
-        // 5 matches × 2 turnovers = 10
-        double turnoverPerMatch = 2.0;
+    private static void updateGoalkeeperZoneStats(List<GoalkeeperSavesPerShotZone> stats, Zone zone, boolean isGoal) {
+        for (GoalkeeperSavesPerShotZone gz : stats) {
+            if (gz.getShotZone().equals(zone)) {
+                if (isGoal) {
+                    gz.setGoalsAllowed(gz.getGoalsAllowed() + 1);
+                } else {
+                    gz.setSaves(gz.getSaves() + 1);
+                }
+                return;
+            }
+        }
+        // If not found, add new entry
+        stats.add(new GoalkeeperSavesPerShotZone(zone, isGoal ? 0L : 1L, isGoal ? 1L : 0L));
+    }
 
-        // Build and return the DTO
-        TeamStatsDto dto = new TeamStatsDto();
-        dto.setWins(wins);
-        dto.setLosses(losses);
-        dto.setDraws(draws);
-        dto.setMatchesPlayed(matchesPlayed);
-        dto.setShotZoneGoalPercentage(shotZoneGoalPercentage);
-        dto.setShotResultGoalPercentage(shotResultGoalPercentage);
-        dto.setGoalkeeperSavesPerShotZone(goalkeeperSavesPerShotZone);
-        dto.setGoalkeeperSavesPerShotResult(goalkeeperSavesPerShotResult);
-        dto.setFoulCount(foulCount);
-        dto.setTurnoverPerMatch(turnoverPerMatch);
-        return dto;
+    private static void updateGoalkeeperResultStats(List<GoalkeeperSavesPerShotResult> stats, ShotResult result,
+            boolean isGoal) {
+        for (GoalkeeperSavesPerShotResult gr : stats) {
+            if (gr.getShotResult().equals(result)) {
+                if (isGoal) {
+                    gr.setGoalsAllowed(gr.getGoalsAllowed() + 1);
+                } else {
+                    gr.setSaves(gr.getSaves() + 1);
+                }
+                return;
+            }
+        }
+        // If not found, add new entry
+        stats.add(new GoalkeeperSavesPerShotResult(result, isGoal ? 0L : 1L, isGoal ? 1L : 0L));
+    }
+
+    public static MatchStatsDto getExpectedMatchStatsDto(Long matchId) {
+        return expectedMatchStats.get(matchId);
+    }
+
+    public static MatchAssignmentStatsDto getExpectedMatchAssignmentStatsDto(Long matchId, Long userId) {
+        String key = matchId + "-" + userId;
+        return expectedMatchAssignmentStats.get(key);
     }
 }
-

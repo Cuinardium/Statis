@@ -1,6 +1,6 @@
 package ar.edu.itba.pf.statis.stat.dto;
 
-import ar.edu.itba.pf.statis.match.event.enums.ShotResult;
+import ar.edu.itba.pf.statis.match.event.enums.Zone;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -10,7 +10,8 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class ShotResultGoalPercentage {
-    private ShotResult shotResult;
-    private Double percentage;
+public class ShotZoneStats {
+    private Zone shotZone;
+    private Long goals;
+    private Long misses;
 }

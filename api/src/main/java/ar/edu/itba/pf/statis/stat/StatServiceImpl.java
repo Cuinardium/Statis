@@ -10,8 +10,8 @@ import ar.edu.itba.pf.statis.stat.dto.GoalkeeperSavesPerShotZone;
 import ar.edu.itba.pf.statis.stat.dto.MatchAssignmentStatsDto;
 import ar.edu.itba.pf.statis.stat.dto.MatchScore;
 import ar.edu.itba.pf.statis.stat.dto.MatchStatsDto;
-import ar.edu.itba.pf.statis.stat.dto.ShotResultGoalPercentage;
-import ar.edu.itba.pf.statis.stat.dto.ShotZoneGoalPercentage;
+import ar.edu.itba.pf.statis.stat.dto.ShotResultStats;
+import ar.edu.itba.pf.statis.stat.dto.ShotZoneStats;
 import ar.edu.itba.pf.statis.stat.dto.TeamMatchResultCount;
 import ar.edu.itba.pf.statis.stat.dto.TeamMemberStatsDto;
 import ar.edu.itba.pf.statis.stat.dto.TeamStatsDto;
@@ -54,10 +54,10 @@ public class StatServiceImpl implements StatService {
 
     final TeamMatchResultCount matchResults = statRepository.findTeamMatchResults(teamId);
 
-    final List<ShotZoneGoalPercentage> shotZoneGoalPercentage =
-        statRepository.findGoalPercentagePerShotZoneByTeam(teamId);
-    final List<ShotResultGoalPercentage> shotResultGoalPercentage =
-        statRepository.findGoalPercentagePerShotResultByTeam(teamId);
+    final List<ShotZoneStats> shotZoneGoalPercentage =
+        statRepository.findShotZoneStatsByTeam(teamId);
+    final List<ShotResultStats> shotResultGoalPercentage =
+        statRepository.findShotResultStatsByTeam(teamId);
     final List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone =
         statRepository.findGoalkeeperSavesPercentagePerShotZoneByTeam(teamId);
     final List<GoalkeeperSavesPerShotResult> goalkeeperSavesPerShotResult =
@@ -90,10 +90,10 @@ public class StatServiceImpl implements StatService {
         .getTeamMember(institutionId, teamId, memberId, requesterId)
         .orElseThrow(() -> new NotTeamMemberException(memberId, teamId));
 
-    final List<ShotZoneGoalPercentage> shotZoneGoalPercentage =
-        statRepository.findGoalPercentagePerShotZoneByUser(memberId);
-    final List<ShotResultGoalPercentage> shotResultGoalPercentage =
-        statRepository.findGoalPercentagePerShotResultByUser(memberId);
+    final List<ShotZoneStats> shotZoneGoalPercentage =
+        statRepository.findShotZoneStatsByUser(memberId);
+    final List<ShotResultStats> shotResultGoalPercentage =
+        statRepository.findShotResultStatsByUser(memberId);
     final List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone =
         statRepository.findGoalkeeperSavesPercentagePerShotZoneByUser(memberId);
     final List<GoalkeeperSavesPerShotResult> goalkeeperSavesPerShotResult =
@@ -121,10 +121,10 @@ public class StatServiceImpl implements StatService {
         .getMatchById(institutionId, teamId, matchId, currentUserId)
         .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
 
-    final List<ShotZoneGoalPercentage> shotZoneGoalPercentage =
-        statRepository.findGoalPercentagePerShotZoneByMatch(matchId);
-    final List<ShotResultGoalPercentage> shotResultGoalPercentage =
-        statRepository.findGoalPercentagePerShotResultByMatch(matchId);
+    final List<ShotZoneStats> shotZoneGoalPercentage =
+        statRepository.findShotZoneStatsByMatch(matchId);
+    final List<ShotResultStats> shotResultGoalPercentage =
+        statRepository.findShotResultStatsByMatch(matchId);
     final List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone =
         statRepository.findGoalkeeperSavesPercentagePerShotZoneByMatch(matchId);
     final List<GoalkeeperSavesPerShotResult> goalkeeperSavesPerShotResult =
@@ -157,10 +157,10 @@ public class StatServiceImpl implements StatService {
       throw new PlayerNotAssignedException(playerId, matchId);
     }
 
-    final List<ShotZoneGoalPercentage> shotZoneGoalPercentage =
-        statRepository.findGoalPercentagePerShotZoneByMatchAndUser(matchId, playerId);
-    final List<ShotResultGoalPercentage> shotResultGoalPercentage =
-        statRepository.findGoalPercentagePerShotResultByMatchAndUser(matchId, playerId);
+    final List<ShotZoneStats> shotZoneGoalPercentage =
+        statRepository.findShotZoneStatsByMatchAndUser(matchId, playerId);
+    final List<ShotResultStats> shotResultGoalPercentage =
+        statRepository.findShotResultStatsByMatchAndUser(matchId, playerId);
     final List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone =
         statRepository.findGoalkeeperSavesPercentagePerShotZoneByMatchAndUser(matchId, playerId);
     final List<GoalkeeperSavesPerShotResult> goalkeeperSavesPerShotResult =
