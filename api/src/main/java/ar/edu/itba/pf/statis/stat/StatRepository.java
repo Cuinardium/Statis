@@ -17,11 +17,16 @@ public interface StatRepository extends JpaRepository<Event, Long> {
 
   @Query(
       """
-            SELECT new ar.edu.itba.pf.statis.stat.dto.ShotZoneGoalPercentage(e.shotZone, AVG(CASE WHEN e.shotConverted = true THEN 100.0 ELSE 0.0 END))
-            FROM Event e
-            WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.SHOT AND e.shotZone IS NOT NULL AND e.match.team.id = :teamId
-            GROUP BY e.shotZone
-            """)
+              SELECT new ar.edu.itba.pf.statis.stat.dto.ShotZoneGoalPercentage(e.shotZone, AVG(CASE WHEN e.shotConverted = true THEN 100.0 ELSE 0.0 END))
+              FROM Event e
+              JOIN e.participants p
+              WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.SHOT
+                AND e.shotZone IS NOT NULL
+                AND e.match.team.id = :teamId
+                AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
+                AND p.side = ar.edu.itba.pf.statis.match.event.enums.Side.OURS
+              GROUP BY e.shotZone
+              """)
   List<ShotZoneGoalPercentage> findGoalPercentagePerShotZoneByTeam(@Param("teamId") Long teamId);
 
   @Query(
@@ -29,7 +34,11 @@ public interface StatRepository extends JpaRepository<Event, Long> {
             SELECT new ar.edu.itba.pf.statis.stat.dto.ShotZoneGoalPercentage(e.shotZone, AVG(CASE WHEN e.shotConverted = true THEN 100.0 ELSE 0.0 END))
             FROM Event e
             JOIN e.participants p
-            WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.SHOT AND e.shotZone IS NOT NULL AND p.user.id = :userId
+            WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.SHOT
+                AND e.shotZone IS NOT NULL
+                AND p.user.id = :userId
+                AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
+                AND p.side = ar.edu.itba.pf.statis.match.event.enums.Side.OURS
             GROUP BY e.shotZone
             """)
   List<ShotZoneGoalPercentage> findGoalPercentagePerShotZoneByUser(@Param("userId") Long userId);
@@ -40,10 +49,10 @@ public interface StatRepository extends JpaRepository<Event, Long> {
             FROM Event e
             JOIN e.participants p
             WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.SHOT
-              AND e.shotZone IS NOT NULL
-              AND e.match.id = :matchId
-              AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
-              AND p.user IN (SELECT tm.user FROM TeamMember tm WHERE tm.team = e.match.team)
+                AND e.shotZone IS NOT NULL
+                AND e.match.id = :matchId
+                AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
+                AND p.side = ar.edu.itba.pf.statis.match.event.enums.Side.OURS
             GROUP BY e.shotZone
             """)
   List<ShotZoneGoalPercentage> findGoalPercentagePerShotZoneByMatch(@Param("matchId") Long matchId);
@@ -53,7 +62,12 @@ public interface StatRepository extends JpaRepository<Event, Long> {
             SELECT new ar.edu.itba.pf.statis.stat.dto.ShotZoneGoalPercentage(e.shotZone, AVG(CASE WHEN e.shotConverted = true THEN 100.0 ELSE 0.0 END))
             FROM Event e
             JOIN e.participants p
-            WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.SHOT AND e.shotZone IS NOT NULL AND e.match.id = :matchId AND p.user.id = :userId
+            WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.SHOT
+                AND e.shotZone IS NOT NULL
+                AND e.match.id = :matchId
+                AND p.user.id = :userId
+                AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
+                AND p.side = ar.edu.itba.pf.statis.match.event.enums.Side.OURS
             GROUP BY e.shotZone
             """)
   List<ShotZoneGoalPercentage> findGoalPercentagePerShotZoneByMatchAndUser(
