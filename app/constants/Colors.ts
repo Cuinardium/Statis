@@ -18,7 +18,7 @@ export const Colors = {
     icon: '#687076',
     tabIconDefault: '#687076',
     tabIconSelected: '#00a63e',
-    error: '#ff6467'
+    error: '#e7000b'
   },
   dark: {
     text: '#ECEDEE',
@@ -34,6 +34,6 @@ export const Colors = {
     icon: '#9ca3af',
     tabIconInactive: '#9ca3af',
     tabIconActive: '#00a63e',
-    error: '#ff6467'
+    error: '#e7000b'
   },
 };

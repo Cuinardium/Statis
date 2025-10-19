@@ -29,10 +29,12 @@ const MAPPING = {
   'arrow.up.arrow.down': 'sort',
   'figure.handball.circle.fill': 'sports-handball',
   'line.3.horizontal.decrease': 'filter-list',
-  'checkmark.circle':'check-circle-outline',
+  'checkmark.circle':'playlist-add',
   'minus.circle':'remove-circle-outline',
   'arrow.right':'arrow-forward',
-  'hands.and.sparkles' : 'front-hand'
+  'hands.and.sparkles' : 'front-hand',
+  'location' : 'location-on',
+  'trash': 'delete'
 } as IconMapping;
 
 /**
