@@ -102,7 +102,7 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
             )
             FROM Event e
             JOIN e.participants p
-            WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.SHOT 
+            WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.SHOT
                 AND e.shotResult IS NOT NULL
                 AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
                 AND p.side = ar.edu.itba.pf.statis.match.event.enums.Side.OURS
@@ -124,7 +124,6 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
             WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.SHOT
                 AND e.shotResult IS NOT NULL
                 AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
-                AND p.side = ar.edu.itba.pf.statis.match.event.enums.Side.OURS
                 AND p.user.id = :userId
             GROUP BY e.shotResult
             """)
@@ -141,10 +140,9 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
           FROM Event e
           JOIN e.participants p
           WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.SHOT
-            AND e.shotResult NOT IN (ar.edu.itba.pf.statis.match.event.enums.ShotResult.CLANK, ar.edu.itba.pf.statis.match.event.enums.ShotResult.OUTSIDE)
             AND e.match.id = :matchId
             AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
-            AND p.user IN (SELECT tm.user FROM TeamMember tm WHERE tm.team = e.match.team)
+            AND p.side = ar.edu.itba.pf.statis.match.event.enums.Side.OURS
           GROUP BY e.shotResult""")
   List<ShotResultStats> findShotResultStatsByMatch(
       @Param("matchId") Long matchId);
@@ -175,7 +173,7 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
   @Query(
       """
             SELECT new ar.edu.itba.pf.statis.stat.dto.GoalkeeperSavesPerShotZone(
-              e.shotZone, 
+              e.shotZone,
               SUM(CASE WHEN e.shotConverted = false THEN 1 ELSE 0 END),
               SUM(CASE WHEN e.shotConverted = true THEN 1 ELSE 0 END)
             )
@@ -194,7 +192,7 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
   @Query(
       """
             SELECT new ar.edu.itba.pf.statis.stat.dto.GoalkeeperSavesPerShotZone(
-              e.shotZone, 
+              e.shotZone,
               SUM(CASE WHEN e.shotConverted = false THEN 1 ELSE 0 END),
               SUM(CASE WHEN e.shotConverted = true THEN 1 ELSE 0 END)
             )
@@ -212,7 +210,7 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
   @Query(
       """
             SELECT new ar.edu.itba.pf.statis.stat.dto.GoalkeeperSavesPerShotZone(
-              e.shotZone, 
+              e.shotZone,
               SUM(CASE WHEN e.shotConverted = false THEN 1 ELSE 0 END),
               SUM(CASE WHEN e.shotConverted = true THEN 1 ELSE 0 END)
             )
@@ -223,7 +221,6 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
             AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.SECONDARY
             AND p.side = ar.edu.itba.pf.statis.match.event.enums.Side.OURS
             AND e.match.id = :matchId
-            AND p.user IN (SELECT tm.user FROM TeamMember tm WHERE tm.team = e.match.team)
             GROUP BY e.shotZone
             """)
   List<GoalkeeperSavesPerShotZone> findGoalkeeperSavesPercentagePerShotZoneByMatch(
@@ -232,7 +229,7 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
   @Query(
       """
             SELECT new ar.edu.itba.pf.statis.stat.dto.GoalkeeperSavesPerShotZone(
-              e.shotZone, 
+              e.shotZone,
               SUM(CASE WHEN e.shotConverted = false THEN 1 ELSE 0 END),
               SUM(CASE WHEN e.shotConverted = true THEN 1 ELSE 0 END)
             )
@@ -303,7 +300,6 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
             AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.SECONDARY
             AND p.side = ar.edu.itba.pf.statis.match.event.enums.Side.OURS
             AND e.match.id = :matchId
-            AND p.user IN (SELECT tm.user FROM TeamMember tm WHERE tm.team = e.match.team)
             GROUP BY e.shotResult
             """)
   List<GoalkeeperSavesPerShotResult> findGoalkeeperSavesPercentagePerShotResultByMatch(
@@ -336,7 +332,11 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
       """
             SELECT new ar.edu.itba.pf.statis.stat.dto.FoulCount(e.foulType, COUNT(e))
             FROM Event e
-            WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.FOUL AND e.match.team.id = :teamId
+            JOIN e.participants p
+            WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.FOUL
+                AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
+                AND p.side = ar.edu.itba.pf.statis.match.event.enums.Side.OURS
+                AND e.match.team.id = :teamId
             GROUP BY e.foulType
             """)
   List<FoulCount> findFoulCountByTeam(@Param("teamId") Long teamId);
@@ -346,7 +346,9 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
               SELECT new ar.edu.itba.pf.statis.stat.dto.FoulCount(e.foulType, COUNT(e))
               FROM Event e
               JOIN e.participants p
-              WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.FOUL AND p.user.id = :userId AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
+              WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.FOUL
+               AND p.user.id = :userId
+               AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
               GROUP BY e.foulType
               """)
   List<FoulCount> findFoulCountByUser(@Param("userId") Long userId);
@@ -355,7 +357,11 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
       """
             SELECT new ar.edu.itba.pf.statis.stat.dto.FoulCount(e.foulType, COUNT(e))
             FROM Event e
-            WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.FOUL AND e.match.id = :matchId
+            JOIN e.participants p
+            WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.FOUL
+                AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
+                AND p.side = ar.edu.itba.pf.statis.match.event.enums.Side.OURS
+                AND e.match.id = :matchId
             GROUP BY e.foulType
             """)
   List<FoulCount> findFoulCountByMatch(@Param("matchId") Long matchId);
@@ -365,7 +371,10 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
             SELECT new ar.edu.itba.pf.statis.stat.dto.FoulCount(e.foulType, COUNT(e))
             FROM Event e
             JOIN e.participants p
-            WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.FOUL AND e.match.id = :matchId AND p.user.id = :userId AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
+            WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.FOUL
+             AND e.match.id = :matchId
+             AND p.user.id = :userId
+             AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
             GROUP BY e.foulType
             """)
   List<FoulCount> findFoulCountByMatchAndUser(
@@ -379,7 +388,11 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
       """
             SELECT new ar.edu.itba.pf.statis.stat.dto.TurnoverCount(e.turnoverReason, COUNT(e))
             FROM Event e
-            WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.TURNOVER AND e.match.id = :matchId
+            JOIN e.participants p
+            WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.TURNOVER
+               AND p.side = ar.edu.itba.pf.statis.match.event.enums.Side.OURS
+               AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
+               AND e.match.id = :matchId
             GROUP BY e.turnoverReason
             """)
   List<TurnoverCount> findTurnoverCountByMatch(@Param("matchId") Long matchId);
@@ -389,7 +402,10 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
               SELECT new ar.edu.itba.pf.statis.stat.dto.TurnoverCount(e.turnoverReason, COUNT(e))
               FROM Event e
               JOIN e.participants p
-              WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.TURNOVER AND e.match.id = :matchId AND p.user.id = :userId AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
+              WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.TURNOVER
+               AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
+               AND e.match.id = :matchId
+               AND p.user.id = :userId
               GROUP BY e.turnoverReason
               """)
   List<TurnoverCount> findTurnoverCountByMatchAndUser(
@@ -399,8 +415,11 @@ List<ShotZoneStats> findShotZoneStatsByMatchAndUser(
       """
         SELECT COALESCE(COUNT(e), 0)
         FROM Event e
+        JOIN e.participants p
         WHERE e.kind = ar.edu.itba.pf.statis.match.event.enums.EventKind.TURNOVER
-        AND e.match.team.id = :teamId
+            AND p.side = ar.edu.itba.pf.statis.match.event.enums.Side.OURS
+            AND p.role = ar.edu.itba.pf.statis.match.event.enums.ParticipantRole.PRIMARY
+            AND e.match.team.id = :teamId
     """)
   Integer findTurnoversByTeam(@Param("teamId") Long teamId);
 

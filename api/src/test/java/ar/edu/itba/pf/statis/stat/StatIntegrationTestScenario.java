@@ -67,26 +67,6 @@ public class StatIntegrationTestScenario {
     @Autowired
     private AssignmentRepository assignmentRepository;
 
-    public static record ExpectedStats(
-            int matchesPlayed,
-            int shots,
-            int goals,
-            int saves,
-            int goalsAllowed,
-            List<ShotZoneStats> shotZoneGoalPercentage,
-            List<ShotResultStats> shotResultGoalPercentage,
-            List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone,
-            List<GoalkeeperSavesPerShotResult> goalkeeperSavesPerShotResult,
-            List<FoulCount> foulCount,
-            List<TurnoverCount> turnoverCount,
-            Integer wins,
-            Integer losses,
-            Integer draws,
-            Double turnoverPerMatch,
-            Integer homeGoals,
-            Integer awayGoals) {
-    }
-
     public static Institution MAIN_INSTITUTION;
     public static Team MAIN_TEAM;
     public static List<Match> MAIN_MATCHES;
@@ -219,6 +199,7 @@ public class StatIntegrationTestScenario {
                 AssignmentId id = new AssignmentId();
                 id.setUserId(user.getId());
                 id.setMatchId(match.getId());
+                assignment.setId(id);
 
                 assignmentRepository.save(assignment);
 
@@ -474,6 +455,24 @@ public class StatIntegrationTestScenario {
                 dto2.getFoulCount().add(new FoulCount(foul2.getFoulType(), 1L));
             }
 
+            // Foul 3 (opponent)
+            Event foul3 = new Event();
+            foul3.setMatch(match);
+            foul3.setKind(EventKind.FOUL);
+            foul3.setClockSeconds(1300);
+            foul3.setFoulType(FoulType.WALKING);
+            foul3.setParticipants(new HashSet<>());
+
+            // Offender (opponent)
+            EventParticipant offenderPart3 = new EventParticipant();
+            offenderPart3.setEvent(foul3);
+            offenderPart3.setRole(ParticipantRole.PRIMARY);
+            offenderPart3.setSide(Side.OPPONENT);
+            offenderPart3.setOpponentShirtNumber(10);
+            foul3.getParticipants().add(offenderPart3);
+
+            eventRepository.save(foul3);
+
             // TURNOVER events
             Event turnover1 = new Event();
 
@@ -509,6 +508,22 @@ public class StatIntegrationTestScenario {
             turnover2.getParticipants().add(turnerPart2);
 
             eventRepository.save(turnover2);
+
+            // Turnover 3 (opponent)
+            Event turnover3 = new Event();
+            turnover3.setMatch(match);
+            turnover3.setKind(EventKind.TURNOVER);
+            turnover3.setClockSeconds(1900);
+            turnover3.setTurnoverReason(TurnoverReason.BAD_PASS);
+            turnover3.setParticipants(new HashSet<>());
+            // Turner (opponent)
+            EventParticipant turnerPart3 = new EventParticipant();
+            turnerPart3.setEvent(turnover3);
+            turnerPart3.setRole(ParticipantRole.PRIMARY);
+            turnerPart3.setSide(Side.OPPONENT);
+            turnerPart3.setOpponentShirtNumber(15);
+            turnover3.getParticipants().add(turnerPart3);
+            eventRepository.save(turnover3);
 
             // SANCTION event (penalty)
             Event sanction = new Event();
@@ -548,8 +563,8 @@ public class StatIntegrationTestScenario {
             // Calculate shot result stats (same pattern for each match)
             List<ShotResultStats> shotResultStats = new ArrayList<>();
             shotResultStats.add(new ShotResultStats(ShotResult.TOP_LEFT, 2L, 2L));
-            shotResultStats.add(new ShotResultStats(ShotResult.CENTER, 2L, 1L));
-            shotResultStats.add(new ShotResultStats(ShotResult.BOTTOM_RIGHT, 1L, 2L));
+            shotResultStats.add(new ShotResultStats(ShotResult.CENTER, 1L, 2L));
+            shotResultStats.add(new ShotResultStats(ShotResult.BOTTOM_RIGHT, 2L, 1L));
             matchStats.setShotResultStats(shotResultStats);
 
             // Calculate goalkeeper saves per shot zone

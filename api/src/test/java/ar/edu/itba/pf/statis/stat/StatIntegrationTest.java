@@ -47,7 +47,7 @@ class StatIntegrationTest {
     protected TestScenarioFactory factory;
 
     static Stream<Arguments> matchArgs() {
-        return StatIntegrationTestScenario.MAIN_MATCHES.stream().map(Match::getId).filter(id -> id == 5).map(Arguments::of);
+        return StatIntegrationTestScenario.MAIN_MATCHES.stream().map(Match::getId).map(Arguments::of);
     }
 
     static Stream<Arguments> memberArgs() {
