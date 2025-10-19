@@ -20,6 +20,7 @@ import ar.edu.itba.pf.statis.stat.dto.GoalkeeperSavesPerShotResult;
 import ar.edu.itba.pf.statis.stat.dto.GoalkeeperSavesPerShotZone;
 import ar.edu.itba.pf.statis.stat.dto.ShotResultGoalPercentage;
 import ar.edu.itba.pf.statis.stat.dto.ShotZoneGoalPercentage;
+import ar.edu.itba.pf.statis.stat.dto.TeamStatsDto;
 import ar.edu.itba.pf.statis.stat.dto.TurnoverCount;
 import ar.edu.itba.pf.statis.team.Team;
 import ar.edu.itba.pf.statis.team.TeamRepository;
@@ -407,4 +408,73 @@ public class StatIntegrationTestScenario {
             eventRepository.save(sanction);
         }
     }
+
+    /**
+     * Returns the expected TeamStatsDto for the main team, based on the deterministic scenario above.
+     * If you change the scenario, update these values accordingly.
+     */
+    public static TeamStatsDto getExpectedMainTeamStatsDto() {
+        // --- Basic stats ---
+        int matchesPlayed = 5;
+        int wins = 0;
+        int losses = 0;
+        int draws = 5;
+
+        // --- Shot stats ---
+        // 5 matches × 10 shots = 50 shots
+        // 3 zones: LEFT, CENTER, RIGHT
+        // Each zone: 20, 15, 15 shots
+        // Each zone: 10, 5, 10 shots
+        List<ShotZoneGoalPercentage> shotZoneGoalPercentage = List.of(
+                new ShotZoneGoalPercentage(Zone.LEFT, (10 / 20.0) * 100),
+                new ShotZoneGoalPercentage(Zone.CENTER, (5 / 15.0) * 100),
+                new ShotZoneGoalPercentage(Zone.RIGHT, (10 / 15.0) * 100)
+        );
+        // 3 results: TOP_LEFT, CENTER, BOTTOM_RIGHT (round robin)
+        List<ShotResultGoalPercentage> shotResultGoalPercentage = List.of(
+                new ShotResultGoalPercentage(ShotResult.TOP_LEFT, 52.94),
+                new ShotResultGoalPercentage(ShotResult.CENTER, 47.06),
+                new ShotResultGoalPercentage(ShotResult.BOTTOM_RIGHT, 50.0)
+        );
+
+        // --- Goalkeeper stats ---
+        // 5 matches × 10 enemy shots = 50, every even-indexed shot is a save
+        // 3 zones: LEFT, CENTER, RIGHT (round robin)
+        List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone = List.of(
+                new GoalkeeperSavesPerShotZone(Zone.LEFT, 52.94),
+                new GoalkeeperSavesPerShotZone(Zone.CENTER, 47.06),
+                new GoalkeeperSavesPerShotZone(Zone.RIGHT, 50.0)
+        );
+        // 3 results: TOP_LEFT, CENTER, BOTTOM_RIGHT (round robin)
+        List<GoalkeeperSavesPerShotResult> goalkeeperSavesPerShotResult = List.of(
+                new GoalkeeperSavesPerShotResult(ShotResult.TOP_LEFT, 52.94),
+                new GoalkeeperSavesPerShotResult(ShotResult.CENTER, 47.06),
+                new GoalkeeperSavesPerShotResult(ShotResult.BOTTOM_RIGHT, 50.0)
+        );
+
+        // --- Foul stats ---
+        // 5 matches × 2 fouls = 10 fouls (5 FOUL, 5 WALKING)
+        List<FoulCount> foulCount = List.of(
+                new FoulCount(FoulType.FOUL, 5L),
+                new FoulCount(FoulType.WALKING, 5L)
+        );
+        // --- Turnover stats ---
+        // 5 matches × 2 turnovers = 10
+        double turnoverPerMatch = 2.0;
+
+        // Build and return the DTO
+        TeamStatsDto dto = new TeamStatsDto();
+        dto.setWins(wins);
+        dto.setLosses(losses);
+        dto.setDraws(draws);
+        dto.setMatchesPlayed(matchesPlayed);
+        dto.setShotZoneGoalPercentage(shotZoneGoalPercentage);
+        dto.setShotResultGoalPercentage(shotResultGoalPercentage);
+        dto.setGoalkeeperSavesPerShotZone(goalkeeperSavesPerShotZone);
+        dto.setGoalkeeperSavesPerShotResult(goalkeeperSavesPerShotResult);
+        dto.setFoulCount(foulCount);
+        dto.setTurnoverPerMatch(turnoverPerMatch);
+        return dto;
+    }
 }
+
