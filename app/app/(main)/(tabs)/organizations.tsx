@@ -125,16 +125,6 @@ export default function OrganizationsScreen() {
         {/* Divider */}
         <View style={tw`h-px bg-gray-600 mb-6`} />
 
-        {/* Input Button */}
-        <TouchableOpacity
-          style={tw`bg-green-600 rounded-lg p-4 mb-6 items-center`}
-          onPress={() => router.push('/input')}
-        >
-          <Text style={tw`text-white text-lg font-semibold`}>
-            Ir a Input
-          </Text>
-        </TouchableOpacity>
-
         {/* Tabs */}
         <View style={tw`mb-6`}>
           <View style={tw`flex-row items-center`}>

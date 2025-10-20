@@ -1,0 +1,123 @@
+import { z } from 'zod';
+
+// Enums
+export const eventKindSchema = z.enum([
+  'SHOT',
+  'SANCTION',
+  'FOUL',
+  'SUBSTITUTION',
+  'TURNOVER',
+  'TIMEOUT',
+  'THROW_IN'
+]);
+
+export const shotResultSchema = z.enum([
+  'OUTSIDE',
+  'CLANK',
+  'TOP_LEFT',
+  'TOP_CENTER',
+  'TOP_RIGHT',
+  'CENTER_LEFT',
+  'CENTER',
+  'CENTER_RIGHT',
+  'BOTTOM_LEFT',
+  'BOTTOM_CENTER',
+  'BOTTOM_RIGHT'
+]);
+
+export const zoneSchema = z.enum([
+  'LEFT',
+  'CENTER_LEFT',
+  'CENTER',
+  'CENTER_RIGHT',
+  'RIGHT',
+  'PENALTY_POINT'
+]);
+
+export const sanctionSchema = z.enum([
+  'YELLOW',
+  'TWO_MIN',
+  'RED',
+  'BLUE',
+  'DISQUALIFICATION'
+]);
+
+export const foulTypeSchema = z.enum([
+  'WALKING',
+  'DOUBLE_DRIBBLE',
+  'FOOT',
+  'THREE_SECONDS',
+  'PASSIVE',
+  'FOUL',
+  'PENALTY'
+]);
+
+export const turnoverReasonSchema = z.enum(['BAD_PASS', 'BAD_CONTROL']);
+
+export const sideSchema = z.enum(['OURS', 'OPPONENT']);
+
+export const participantRoleSchema = z.enum(['PRIMARY', 'SECONDARY']);
+
+// Event Participant
+export const createEventParticipantRequestSchema = z.object({
+  role: participantRoleSchema,
+  side: sideSchema,
+  userId: z.number().optional(),
+  opponentShirtNumber: z.number().optional()
+});
+
+export const eventParticipantDtoSchema = z.object({
+  role: participantRoleSchema,
+  side: sideSchema,
+  userId: z.number().optional(),
+  opponentShirtNumber: z.number().optional()
+});
+
+// Create Event Request
+export const createEventRequestSchema = z.object({
+  kind: eventKindSchema,
+  clockSeconds: z.number().min(0),
+  shotResult: shotResultSchema.optional(),
+  shotZone: zoneSchema.optional(),
+  shotConverted: z.boolean().optional(),
+  sanction: sanctionSchema.optional(),
+  foulType: foulTypeSchema.optional(),
+  turnoverReason: turnoverReasonSchema.optional(),
+  side: sideSchema.optional(),
+  participants: z.array(createEventParticipantRequestSchema).optional()
+});
+
+// Update Event Request (same as create)
+export const updateEventRequestSchema = createEventRequestSchema;
+
+// Event DTO
+export const eventDtoSchema = z.object({
+  id: z.number(),
+  kind: eventKindSchema,
+  clockSeconds: z.number(),
+  shotResult: shotResultSchema.optional(),
+  shotZone: zoneSchema.optional(),
+  shotConverted: z.boolean().optional(),
+  sanction: sanctionSchema.optional(),
+  foulType: foulTypeSchema.optional(),
+  turnoverReason: turnoverReasonSchema.optional(),
+  side: sideSchema.optional(),
+  participants: z.array(eventParticipantDtoSchema).optional(),
+  url: z.string()
+});
+
+// Type exports
+export type EventKind = z.infer<typeof eventKindSchema>;
+export type ShotResult = z.infer<typeof shotResultSchema>;
+export type Zone = z.infer<typeof zoneSchema>;
+export type Sanction = z.infer<typeof sanctionSchema>;
+export type FoulType = z.infer<typeof foulTypeSchema>;
+export type TurnoverReason = z.infer<typeof turnoverReasonSchema>;
+export type Side = z.infer<typeof sideSchema>;
+export type ParticipantRole = z.infer<typeof participantRoleSchema>;
+export type CreateEventParticipantRequest = z.infer<typeof createEventParticipantRequestSchema>;
+export type EventParticipantDto = z.infer<typeof eventParticipantDtoSchema>;
+export type CreateEventRequest = z.infer<typeof createEventRequestSchema>;
+export type UpdateEventRequest = z.infer<typeof updateEventRequestSchema>;
+export type EventDto = z.infer<typeof eventDtoSchema>;
+

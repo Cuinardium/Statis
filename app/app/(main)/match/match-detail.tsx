@@ -11,6 +11,7 @@ import {Colors} from "@/constants/Colors";
 import ThemedButton from "@/components/shared/ThemedButton";
 import ThemedMatchRow from "@/components/shared/ThemedMatchRow";
 import {useCurrentUser} from "@/hooks/users.hooks";
+import {useUserInstitution} from "@/hooks/institutions.hooks";
 
 export default function MatchDetailScreen() {
     const router = useRouter();
@@ -19,11 +20,12 @@ export default function MatchDetailScreen() {
     const {teams, isPending: isPendingTeams} = useUserTeams();
     const {match, isPending: isPendingMatch} = useMatchDetails(+teamId, +matchId);
     const {matchPlayers, isPending: isPendingMatchPlayers} = useMatchPlayers(+teamId, +matchId);
+    const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
 
     const colorScheme = "dark";
     const theme = Colors[colorScheme ?? "dark"];
 
-    if (isPendingUser || isPendingMatch || isPendingTeams || isPendingMatchPlayers) {
+    if (isPendingUser || isPendingMatch || isPendingTeams || isPendingMatchPlayers || isPendingInstitution) {
         return (
             <View style={tw`flex-1 bg-black items-center justify-center`}>
                 <ThemedText>Cargando...</ThemedText>
@@ -63,7 +65,14 @@ export default function MatchDetailScreen() {
 
             <ThemedButton
                 style={tw`mb-6 items-center`}
-                onPress={() => console.log("bottom button pressed")}
+                onPress={() => router.push({
+                    pathname: '/(main)/input',
+                    params: {
+                        matchId: matchId as string,
+                        teamId: teamId as string,
+                        institutionId: institutionId?.toString() || ''
+                    }
+                })}
             >
                 <ThemedText>
                     Cargar informacion de partido

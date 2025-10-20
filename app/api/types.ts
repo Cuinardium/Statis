@@ -66,6 +66,38 @@ export {
   invitationDtoSchema
 } from './schemas/invitation.schemas';
 
+// Event
+export type {
+  EventKind,
+  ShotResult,
+  Zone,
+  Sanction,
+  FoulType,
+  TurnoverReason,
+  Side,
+  ParticipantRole,
+  CreateEventParticipantRequest,
+  EventParticipantDto,
+  CreateEventRequest,
+  UpdateEventRequest,
+  EventDto
+} from './schemas/event.schemas';
+export {
+  eventKindSchema,
+  shotResultSchema,
+  zoneSchema,
+  sanctionSchema,
+  foulTypeSchema,
+  turnoverReasonSchema,
+  sideSchema,
+  participantRoleSchema,
+  createEventParticipantRequestSchema,
+  eventParticipantDtoSchema,
+  createEventRequestSchema,
+  updateEventRequestSchema,
+  eventDtoSchema
+} from './schemas/event.schemas';
+
 // Common enums
 export type { UserRole, TeamRole, InvitationStatus } from './schemas/common.schemas';
 export {
