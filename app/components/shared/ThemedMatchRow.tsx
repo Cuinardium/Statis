@@ -38,9 +38,6 @@ export default function ThemedMatchRow({
     const {matchPlayers, isPending} = useMatchPlayers(teamId, matchId);
 
 
-    console.log("match Players", matchPlayers, isPending);
-    console.log("userId", userId);
-
     if(isPending) {
         return <ThemedCard/>;
     }

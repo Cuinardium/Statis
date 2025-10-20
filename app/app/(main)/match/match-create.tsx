@@ -91,8 +91,6 @@ export default function CreateMatchScreen() {
             return;
         }
 
-        console.log(institutionId, selectedTeam.id, opponent, date.toISOString(), location);
-
         createMatch({
             institutionId,
             teamId: selectedTeam.id,
