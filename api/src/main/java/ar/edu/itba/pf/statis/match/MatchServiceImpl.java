@@ -89,7 +89,7 @@ public class MatchServiceImpl implements MatchService {
         Match match = matchRepository.findByIdAndTeamId(matchId, teamId)
                 .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
 
-        validateNotPastMatch(match);
+      //  validateNotPastMatch(match);
 
         match.setOpponent(updateMatchRequest.getOpponent());
         match.setDatetime(updateMatchRequest.getDatetime());
@@ -110,7 +110,7 @@ public class MatchServiceImpl implements MatchService {
         Match match = matchRepository.findByIdAndTeamId(matchId, teamId)
                 .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
 
-        validateNotPastMatch(match);
+        //validateNotPastMatch(match);
 
         matchRepository.delete(match);
     }
