@@ -9,6 +9,8 @@ import {useRouter} from "expo-router";
 
 
 type ThemedMatchRowProps = {
+    pressable?: boolean;
+    teamId: number;
     matchId: number;
     team: string;
     opponent: string;
@@ -18,21 +20,23 @@ type ThemedMatchRowProps = {
 };
 
 export default function ThemedMatchRow({
-                                          matchId,
-                                          team,
-                                          opponent,
-                                          location,
-                                          matchDate,
-                                          onPlayerList = true,
-                                  }:ThemedMatchRowProps) {
+                                            pressable = true,
+                                           teamId,
+                                           matchId,
+                                           team,
+                                           opponent,
+                                           location,
+                                           matchDate,
+                                           onPlayerList = true,
+                                       }: ThemedMatchRowProps) {
     const colorScheme = useColorScheme()
     const theme = Colors[colorScheme ?? "dark"];
 
     const router = useRouter();
 
     const iconSize = 20;
-    const convocado = onPlayerList? "CONVOCADO": "NO CONVOCADO"
-    const leftIconBackgroundColor = onPlayerList ? "rgba(34, 197, 94, 0.2)": "rgba(255, 223, 0, 0.2)";
+    const convocado = onPlayerList ? "CONVOCADO" : "NO CONVOCADO"
+    const leftIconBackgroundColor = onPlayerList ? "rgba(34, 197, 94, 0.2)" : "rgba(255, 223, 0, 0.2)";
 
 
     const formatedMatchDate = matchDate.toLocaleDateString('en-GB', {
@@ -50,45 +54,55 @@ export default function ThemedMatchRow({
     const title = team + " vs " + opponent
 
     return (
-        <Pressable onPress={() => router.push(`/match/${matchId}`)}>
-        <ThemedCard style={tw`mb-2`}>
-            <View style={tw`flex`}>
-                <View style={tw`flex-row justify-between`}>
-                    <ThemedText type={"subtitle"}>
-                        {title}
-                    </ThemedText>
-                    <View style={tw`flex-row`}>
-                        {/*// TODO: add action on button*/}
-                        <Pressable onPress={()=>console.log("edit - pressed")}>
-                            <IconSymbol name={"pencil"} color={theme.primary} size={24}/>
-                        </Pressable>
-                        <View style={tw`px-1`}/>
-                        {/*TODO: add action on button*/}
-                        <Pressable onPress={()=>console.log("delete - pressed")}>
-                            <IconSymbol name={"trash"} color={theme.error} size={24}/>
-                        </Pressable>
-                    </View>
-                </View>
-                <View style={tw`flex-row justify-between`}>
-                    <View style={tw`flex`}>
-                        <View style={[tw`flex-row py-2 rounded-lg items-center `]}>
-                            <IconSymbol name={"location"} color={theme.icon} size={iconSize}/>
-                            <ThemedText style={tw`pl-2`}>{location + "                        "}</ThemedText>
+        <Pressable onPress={pressable? () =>
+            router.push({
+                pathname: "/match/match-detail",
+                params: {
+                    teamId,
+                    matchId
+                }
+            }):()=>{}
+        }>
+            <ThemedCard style={tw`mb-2`}>
+                <View style={tw`flex`}>
+                    <View style={tw`flex-row justify-between`}>
+                        <ThemedText type={"subtitle"}>
+                            {title}
+                        </ThemedText>
+                        {pressable && <View style={tw`flex-row`}>
+                            {/*// TODO: add action on button*/}
+                            <Pressable onPress={() => console.log("edit - pressed")}>
+                                <IconSymbol name={"pencil"} color={theme.primary} size={24}/>
+                            </Pressable>
+                            <View style={tw`px-1`}/>
+                            {/*TODO: add action on button*/}
+                            <Pressable onPress={() => console.log("delete - pressed")}>
+                                <IconSymbol name={"trash"} color={theme.error} size={24}/>
+                            </Pressable>
                         </View>
-                        <View style={tw`flex-row`}>
-                            <View style={[{backgroundColor: leftIconBackgroundColor}, tw`rounded-lg bg-clip-content`]}>
-                                <ThemedText style={tw`px-2 py-1`}>{convocado}</ThemedText>
+                        }
+                    </View>
+                    <View style={tw`flex-row justify-between`}>
+                        <View style={tw`flex`}>
+                            <View style={[tw`flex-row py-2 rounded-lg items-center `]}>
+                                <IconSymbol name={"location"} color={theme.icon} size={iconSize}/>
+                                <ThemedText style={tw`pl-2`}>{location}</ThemedText>
                             </View>
-                            <View/>
+                            <View style={tw`flex-row`}>
+                                <View
+                                    style={[{backgroundColor: leftIconBackgroundColor}, tw`rounded-lg`]}>
+                                    <ThemedText style={tw`px-2 py-1`}>{convocado}</ThemedText>
+                                </View>
+                                <View/>
+                            </View>
+                        </View>
+                        <View style={tw`items-end justify-end`}>
+                            <ThemedText> {formatedMatchDate}</ThemedText>
+                            <ThemedText type={"title"}>{formatedMatchTime}</ThemedText>
                         </View>
                     </View>
-                    <View style={tw`items-end justify-end`}>
-                        <ThemedText> {formatedMatchDate}</ThemedText>
-                        <ThemedText type={"title"}>{formatedMatchTime}</ThemedText>
-                    </View>
                 </View>
-            </View>
-        </ThemedCard>
+            </ThemedCard>
         </Pressable>
     );
 }
