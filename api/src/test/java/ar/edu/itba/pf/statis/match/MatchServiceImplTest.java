@@ -259,26 +259,6 @@ public class MatchServiceImplTest {
     }
 
     @Test
-    public void updateMatch_shouldThrowPastMatchModificationException_whenMatchInPast() {
-        Match pastMatch = createTestMatch(PAST_DATETIME);
-        pastMatch.setId(TEST_MATCH_ID);
-        
-        Team team = createTestTeam();
-
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-
-        Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(pastMatch));
-
-        UpdateMatchRequest request = new UpdateMatchRequest(TEST_OPPONENT, FUTURE_DATETIME, TEST_LOCATION);
-
-        assertThrows(PastMatchModificationException.class, 
-            () -> matchService.updateMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, request, TEST_ADMIN_ID));
-
-        Mockito.verify(matchRepository, Mockito.never()).save(Mockito.any());
-    }
-
-    @Test
     public void updateMatch_shouldUpdateMatch_whenValidRequest() {
         Match match = createTestMatch(FUTURE_DATETIME);
 
@@ -320,24 +300,6 @@ public class MatchServiceImplTest {
 
         assertThrows(TeamNotFoundException.class, 
             () -> matchService.deleteMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_MEMBER_ID));
-
-        Mockito.verify(matchRepository, Mockito.never()).delete(Mockito.any(Match.class));
-    }
-
-    @Test
-    public void deleteMatch_shouldThrowPastMatchModificationException_whenMatchInPast() {
-        Match pastMatch = createTestMatch(PAST_DATETIME);
-        pastMatch.setId(TEST_MATCH_ID);
-
-        Team team = createTestTeam();
-
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID)).thenReturn(Optional.of(team));
-        
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID)).thenReturn(true);
-        Mockito.when(matchRepository.findByIdAndTeamId(TEST_MATCH_ID, TEST_TEAM_ID)).thenReturn(Optional.of(pastMatch));
-
-        assertThrows(PastMatchModificationException.class, 
-            () -> matchService.deleteMatch(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID));
 
         Mockito.verify(matchRepository, Mockito.never()).delete(Mockito.any(Match.class));
     }

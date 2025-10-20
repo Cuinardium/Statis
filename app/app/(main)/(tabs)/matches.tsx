@@ -1,50 +1,115 @@
 import React from 'react';
 import { useRouter } from "expo-router";
-import {View, Text, Pressable} from 'react-native';
+import {View, Text, Pressable, FlatList} from 'react-native';
 import tw from 'twrnc';
 import { StatusBar } from 'expo-status-bar';
 import {IconSymbol} from "@/components/ui/IconSymbol";
-import ThemedGameRow from "@/components/shared/ThemedGameRow";
+import ThemedMatchRow from "@/components/shared/ThemedMatchRow";
 import {useUserRole} from "@/hooks/institution-members.hooks";
+import {useUserMatches} from "@/hooks/matches.hooks";
+import {useUserTeams} from "@/hooks/teams.hooks";
 
 export default function MatchesScreen() {
     const router = useRouter();
     const {role, isLoading} = useUserRole();
+    const {teams, isPending: isPendingTeams, error} = useUserTeams();
+    const {matches, isPending: isPendingMatches} = useUserMatches();
+
+    type Match = {
+        id: number;
+        opponent: string;
+        datetime: string;
+        location: string;
+        teamId: number;
+        url: string;
+    };
+
+    function splitMatchesByDate(matches: Match[] = []) {
+        // TODO: que hoy en adelante aparezca en proximamente
+        const now = new Date();
+
+        const past: Match[] = [];
+        const future: Match[] = [];
+
+        for (const match of matches) {
+            const matchDate = new Date(match.datetime);
+            if (matchDate > now) {
+                future.push(match);
+            } else {
+                past.push(match);
+            }
+        }
+
+        // Optional: sort
+        past.sort((a, b) => new Date(b.datetime).getTime() - new Date(a.datetime).getTime());
+        future.sort((a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime());
+
+        return { past, future };
+    }
+
+
+    if(isPendingMatches || isPendingTeams) {
+        return <Text> Cargando... </Text>
+    }
+
+    const {past: pastMatches, future: futureMatches} = splitMatchesByDate(matches);
 
     return (
     <View style={tw`flex-1 bg-black`}>
         <StatusBar style="light"/>
-        <View style={tw`flex-row items-center justify-between px-6 pb-2 pt-12`}>
-            <Text style={tw`text-white text-2xl font-bold mb-2`}>
-                Próximamente
-            </Text>
-            {/*TODO: add action on filter*/}
-            <Pressable onPress={() => console.log("Filter pressed")}>
-                <IconSymbol size={28} name="line.3.horizontal.decrease" color={"gray"} />
-            </Pressable>
+        <View style={tw`flex-2`}>
+            <View style={tw`flex-row items-center justify-between px-6 pb-2 pt-12`}>
+                <Text style={tw`text-white text-2xl font-bold mb-2`}>
+                    Próximamente
+                </Text>
+                {/*TODO: add action on filter*/}
+                <Pressable onPress={() => console.log("Filter pressed")}>
+                    <IconSymbol size={28} name="line.3.horizontal.decrease" color={"gray"} />
+                </Pressable>
+            </View>
+            <FlatList
+                data={futureMatches}
+                keyExtractor={(item) => item.id.toString()}
+                renderItem={({ item }) => (
+                    <ThemedMatchRow
+                        matchId={item.id}
+                        team={`${teams.find((t) => t?.id === item.teamId)?.name}`}
+                        opponent={item.opponent}
+                        location={item.location}
+                        matchDate={new Date(item.datetime)}
+                        />
+                )}
+                showsVerticalScrollIndicator={true}
+                contentContainerStyle={tw`px-6 pb-6`}
+            />
         </View>
-        {/*TODO: UPCOMING MATCHES*/}
 
-            {/*TODO: incorporate info dynamically*/}
-            <View style={tw`px-6`}>
-                <ThemedGameRow title={"Goethe vs Boca"} active={true}/>
-                <ThemedGameRow title={"Goethe vs Mitre"} active={false}/>
-
+        <View style={tw`flex-2 border-t border-gray-800`}>
+            <View style={tw`flex-row justify-between px-6 pb-6 pt-6`}>
+                <Text style={tw`text-white text-2xl font-bold mb-2`}>
+                    Pasados
+                </Text>
+                {/*TODO: add action on filter*/}
+                <Pressable onPress={() => console.log("Filter pressed")}>
+                    <IconSymbol size={28} name="line.3.horizontal.decrease" color={"gray"} />
+                </Pressable>
             </View>
 
-        <View style={tw`px-6 pb-6`}>
-            <Text style={tw`text-white text-2xl font-bold mb-2`}>
-                Pasados
-            </Text>
-            {/*TODO: add action on filter*/}
-            <Pressable onPress={() => console.log("Filter pressed")}>
-                <IconSymbol size={28} name="line.3.horizontal.decrease" color={"gray"} />
-            </Pressable>
-        </View>
-
-        <View style={tw`px-6`}>
-            <ThemedGameRow title={"Goethe vs Boca"} active={true}/>
-            <ThemedGameRow title={"Goethe vs Mitre"} active={false}/>
+            <FlatList
+                data={pastMatches}
+                keyExtractor={(item) => item.id.toString()}
+                renderItem={({ item }) => (
+                    <ThemedMatchRow
+                        matchId={item.id}
+                        team={`${teams.find((t) => t?.id === item.teamId)?.name}`}
+                        opponent={item.opponent}
+                        location={item.location}
+                        matchDate={new Date(item.datetime)}
+                    />
+                )}
+                showsVerticalScrollIndicator={true}
+                contentContainerStyle={tw`px-6 pb-20`}
+            />
         </View>
 
         { !isLoading && (role === "ADMIN" || role === "CREATOR") &&

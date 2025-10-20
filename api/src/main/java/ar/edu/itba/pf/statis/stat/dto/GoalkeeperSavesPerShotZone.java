@@ -12,5 +12,6 @@ import lombok.Setter;
 @AllArgsConstructor
 public class GoalkeeperSavesPerShotZone {
     private Zone shotZone;
-    private Double percentage;
+    private Long saves;
+    private Long goalsAllowed;
 }
