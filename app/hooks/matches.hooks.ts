@@ -14,6 +14,22 @@ export function useMatch(institutionId: number, teamId: number, matchId: number)
   });
 }
 
+export function useMatchDetails(teamId: number, matchId: number) {
+  const { institutionId, isPending: isPendingInstitution} = useUserInstitution();
+
+  const matchDetailsQuery = useQuery({
+    queryKey: QUERY_KEYS.match(matchId, teamId, institutionId!),
+    queryFn: () => MatchesService.getMatch(institutionId!, teamId, matchId),
+    enabled: !!institutionId && !isPendingInstitution && !!teamId && !!matchId,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  });
+
+  return {
+    match: matchDetailsQuery.data,
+    isPending: matchDetailsQuery.isPending
+  }
+}
+
 export function useUserMatches(params?: {
   page?: number;
   size?: number;
@@ -121,17 +137,24 @@ export function useDeleteMatch(onSuccess?: () => void, onError?: (error: Error) 
   });
 }
 
-export function useMatchPlayers(institutionId: number, teamId: number, matchId: number, params?: {
+export function useMatchPlayers(teamId: number, matchId: number, params?: {
   page?: number;
   size?: number;
   userId?: number;
 }) {
-  return useQuery({
-    queryKey: QUERY_KEYS.matchPlayers(institutionId, teamId, matchId),
-    queryFn: () => MatchesService.getMatchPlayers(institutionId, teamId, matchId, params),
-    enabled: !!institutionId && !!teamId && !!matchId,
+  const { institutionId, isPending: isPendingInstitution} = useUserInstitution();
+
+  const matchPlayersQuery = useQuery({
+    queryKey: QUERY_KEYS.matchPlayers(matchId, teamId, institutionId!),
+    queryFn: () => MatchesService.getMatchPlayers(institutionId!, teamId, matchId),
+    enabled: !!institutionId && !isPendingInstitution && !!teamId && !!matchId,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
+
+  return {
+    matchPlayers: matchPlayersQuery.data,
+    isPending: matchPlayersQuery.isPending
+  }
 }
 
 export function useAssignPlayerToMatch(onSuccess?: () => void, onError?: (error: Error) => void) {

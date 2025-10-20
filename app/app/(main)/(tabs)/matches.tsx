@@ -6,14 +6,17 @@ import { StatusBar } from 'expo-status-bar';
 import {IconSymbol} from "@/components/ui/IconSymbol";
 import ThemedMatchRow from "@/components/shared/ThemedMatchRow";
 import {useUserRole} from "@/hooks/institution-members.hooks";
-import {useUserMatches} from "@/hooks/matches.hooks";
+import {useMatchPlayers, useUserMatches} from "@/hooks/matches.hooks";
 import {useUserTeams} from "@/hooks/teams.hooks";
+import {useCurrentUser} from "@/hooks/users.hooks";
+import {ThemedText} from "@/components/shared/ThemedText";
 
 export default function MatchesScreen() {
     const router = useRouter();
     const {role, isLoading} = useUserRole();
     const {teams, isPending: isPendingTeams, error} = useUserTeams();
     const {matches, isPending: isPendingMatches} = useUserMatches();
+    const {data: user, isPending: isPendingUser} = useCurrentUser();
 
     type Match = {
         id: number;
@@ -48,8 +51,12 @@ export default function MatchesScreen() {
     }
 
 
-    if(isPendingMatches || isPendingTeams) {
-        return <Text> Cargando... </Text>
+    if(isPendingMatches || isPendingTeams || isPendingUser) {
+        return (
+            <View style={tw`flex-1 bg-black items-center justify-center`}>
+                <ThemedText>Cargando...</ThemedText>
+            </View>
+        );
     }
 
     const {past: pastMatches, future: futureMatches} = splitMatchesByDate(matches);
@@ -72,11 +79,13 @@ export default function MatchesScreen() {
                 keyExtractor={(item) => item.id.toString()}
                 renderItem={({ item }) => (
                     <ThemedMatchRow
+                        teamId={item.teamId}
                         matchId={item.id}
                         team={`${teams.find((t) => t?.id === item.teamId)?.name}`}
                         opponent={item.opponent}
                         location={item.location}
                         matchDate={new Date(item.datetime)}
+                        userId={user?.id!}
                         />
                 )}
                 showsVerticalScrollIndicator={true}
@@ -100,11 +109,13 @@ export default function MatchesScreen() {
                 keyExtractor={(item) => item.id.toString()}
                 renderItem={({ item }) => (
                     <ThemedMatchRow
+                        teamId={item.teamId}
                         matchId={item.id}
                         team={`${teams.find((t) => t?.id === item.teamId)?.name}`}
                         opponent={item.opponent}
                         location={item.location}
                         matchDate={new Date(item.datetime)}
+                        userId={user?.id!}
                     />
                 )}
                 showsVerticalScrollIndicator={true}
@@ -114,7 +125,7 @@ export default function MatchesScreen() {
 
         { !isLoading && (role === "ADMIN" || role === "CREATOR") &&
         <Pressable
-            onPress={() => router.push("/match/create-match")}
+            onPress={() => router.push("/match/match-create")}
             style={tw`absolute bottom-6 right-6 bg-gray-800 rounded-full p-4 shadow-lg`}
         >
             <IconSymbol name="plus" size={28} color="white" />

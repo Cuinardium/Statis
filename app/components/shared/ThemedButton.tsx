@@ -1,8 +1,7 @@
 import tw from "twrnc";
-import {Pressable, PressableProps, Text, TouchableOpacity, useColorScheme, View, ViewProps} from "react-native";
+import {Pressable, PressableProps, useColorScheme} from "react-native";
 import {Colors} from "@/constants/Colors";
 import React from "react";
-import {ThemedText} from "@/components/shared/ThemedText";
 
 function ThemedButton({
                                style,
