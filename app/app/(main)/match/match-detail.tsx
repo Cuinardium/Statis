@@ -33,8 +33,6 @@ export default function MatchDetailScreen() {
 
     const teamName = teams.find((t) => t?.id === match?.teamId)?.name ?? "Desconocido";
 
-    const onPlayerList = Array.isArray(matchPlayers) && matchPlayers.some(p => p.userId === user?.id);
-
     return (
         <View style={tw`flex-1 bg-black px-6`}>
             <StatusBar style="light"/>
@@ -58,7 +56,7 @@ export default function MatchDetailScreen() {
                     opponent={match?.opponent!}
                     location={match?.location!}
                     matchDate={new Date(match?.datetime!)}
-                    onPlayerList={onPlayerList}
+                    userId={user?.id!}
                 />
 
             </View>

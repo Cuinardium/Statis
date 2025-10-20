@@ -85,6 +85,7 @@ export default function MatchesScreen() {
                         opponent={item.opponent}
                         location={item.location}
                         matchDate={new Date(item.datetime)}
+                        userId={user?.id!}
                         />
                 )}
                 showsVerticalScrollIndicator={true}
@@ -114,6 +115,7 @@ export default function MatchesScreen() {
                         opponent={item.opponent}
                         location={item.location}
                         matchDate={new Date(item.datetime)}
+                        userId={user?.id!}
                     />
                 )}
                 showsVerticalScrollIndicator={true}

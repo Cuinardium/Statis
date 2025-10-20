@@ -145,7 +145,7 @@ export function useMatchPlayers(teamId: number, matchId: number, params?: {
   const { institutionId, isPending: isPendingInstitution} = useUserInstitution();
 
   const matchPlayersQuery = useQuery({
-    queryKey: QUERY_KEYS.match(matchId, teamId, institutionId!),
+    queryKey: QUERY_KEYS.matchPlayers(matchId, teamId, institutionId!),
     queryFn: () => MatchesService.getMatchPlayers(institutionId!, teamId, matchId),
     enabled: !!institutionId && !isPendingInstitution && !!teamId && !!matchId,
     staleTime: 1000 * 60 * 5, // 5 minutes

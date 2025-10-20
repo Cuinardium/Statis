@@ -6,6 +6,7 @@ import {ThemedText} from "@/components/shared/ThemedText";
 import {Colors} from "@/constants/Colors";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import {useRouter} from "expo-router";
+import {useMatchPlayers} from "@/hooks/matches.hooks";
 
 
 type ThemedMatchRowProps = {
@@ -16,7 +17,7 @@ type ThemedMatchRowProps = {
     opponent: string;
     location: string;
     matchDate: Date;
-    onPlayerList?: boolean;
+    userId: number;
 };
 
 export default function ThemedMatchRow({
@@ -27,14 +28,26 @@ export default function ThemedMatchRow({
                                            opponent,
                                            location,
                                            matchDate,
-                                           onPlayerList = true,
+                                           userId,
                                        }: ThemedMatchRowProps) {
     const colorScheme = useColorScheme()
     const theme = Colors[colorScheme ?? "dark"];
 
     const router = useRouter();
 
+    const {matchPlayers, isPending} = useMatchPlayers(teamId, matchId);
+
+
+    console.log("match Players", matchPlayers, isPending);
+    console.log("userId", userId);
+
+    if(isPending) {
+        return <ThemedCard/>;
+    }
+
     const iconSize = 20;
+
+    const onPlayerList = Array.isArray(matchPlayers) && matchPlayers.some(p => p.userId === userId);
     const convocado = onPlayerList ? "CONVOCADO" : "NO CONVOCADO"
     const leftIconBackgroundColor = onPlayerList ? "rgba(34, 197, 94, 0.2)" : "rgba(255, 223, 0, 0.2)";
 
