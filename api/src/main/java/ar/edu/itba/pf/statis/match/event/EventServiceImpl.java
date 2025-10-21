@@ -9,6 +9,7 @@ import ar.edu.itba.pf.statis.match.event.dto.CreateEventParticipantRequest;
 import ar.edu.itba.pf.statis.match.event.dto.CreateEventRequest;
 import ar.edu.itba.pf.statis.match.event.dto.EventQuery;
 import ar.edu.itba.pf.statis.match.event.enums.ParticipantRole;
+import ar.edu.itba.pf.statis.match.event.exception.EventNotFoundException;
 import ar.edu.itba.pf.statis.match.event.factory.EventFactory;
 import ar.edu.itba.pf.statis.match.exception.MatchNotFoundException;
 import ar.edu.itba.pf.statis.user.User;
@@ -52,9 +53,10 @@ public class EventServiceImpl implements EventService {
             long matchId,
             CreateEventRequest createEventRequest,
             long requesterId) {
-        Match match = matchService
-                .getMatchById(institutionId, teamId, matchId, requesterId)
-                .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
+        Match match =
+                matchService
+                        .getMatchById(institutionId, teamId, matchId, requesterId)
+                        .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
 
         if (!accessControlService.isAdmin(requesterId, institutionId)) {
             throw new NotInstitutionAdminException(institutionId, requesterId);
@@ -64,10 +66,68 @@ public class EventServiceImpl implements EventService {
         Event event = EventFactory.coreFromRequest(createEventRequest, match);
 
         // Mapeo participantes, (si no hay, la funcion devuelve set vacio)
-        Set<EventParticipant> participants = mapParticipants(createEventRequest.getParticipants(), event, matchId);
+        Set<EventParticipant> participants =
+                mapParticipants(createEventRequest.getParticipants(), event, matchId);
         event.setParticipants(participants);
 
         return eventRepository.save(event);
+    }
+
+    @Override
+    @Transactional
+    public Event updateEvent(
+            long institutionId,
+            long teamId,
+            long matchId,
+            long eventId, 
+            CreateEventRequest createEventRequest,
+            long requesterId) {
+        Match match =
+                matchService
+                        .getMatchById(institutionId, teamId, matchId, requesterId)
+                        .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
+
+        if (!accessControlService.isAdmin(requesterId, institutionId)) {
+            throw new NotInstitutionAdminException(institutionId, requesterId);
+        }
+
+        if (!eventRepository.existsById(eventId)) {
+            throw new EventNotFoundException(matchId, eventId);
+        }
+
+        // Sin participantes
+        Event event = EventFactory.coreFromRequest(createEventRequest, match);
+
+        // Mapeo participantes, (si no hay, la funcion devuelve set vacio)
+        Set<EventParticipant> participants =
+                mapParticipants(createEventRequest.getParticipants(), event, matchId);
+        event.setParticipants(participants);
+
+        // Id del evento que quiero actualizar
+        event.setId(eventId);
+
+        // Update
+        return eventRepository.save(event);
+    }
+
+    @Override
+    @Transactional
+    public void deleteEvent(
+            long institutionId, long teamId, long matchId, long eventId, long requesterId) {
+        matchService
+                .getMatchById(institutionId, teamId, matchId, requesterId)
+                .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
+
+        if (!accessControlService.isAdmin(requesterId, institutionId)) {
+            throw new NotInstitutionAdminException(institutionId, requesterId);
+        }
+
+        Event event =
+                eventRepository
+                        .findByIdAndMatchId(eventId, matchId)
+                        .orElseThrow(() -> new EventNotFoundException(matchId, eventId));
+
+        eventRepository.delete(event);
     }
 
     @Override
@@ -112,9 +172,10 @@ public class EventServiceImpl implements EventService {
             throw new PlayerNotAssignedException(userId, matchId);
         }
 
-        User user = userService
-                .getUserById(userId, userId)
-                .orElseThrow(); // If this happens we are in trouble so why handle it xd
+        User user =
+                userService
+                        .getUserById(userId, userId)
+                        .orElseThrow(); // If this happens we are in trouble so why handle it xd
 
         return new EventParticipant(role, user);
     }
@@ -129,11 +190,12 @@ public class EventServiceImpl implements EventService {
         }
 
         for (CreateEventParticipantRequest p : in) {
-            EventParticipant ep = switch (p.getSide()) {
-                case OPPONENT ->
-                    new EventParticipant(p.getRole(), p.getOpponentShirtNumber());
-                case OURS -> buildUserParticipant(matchId, p.getUserId(), p.getRole());
-            };
+            EventParticipant ep =
+                    switch (p.getSide()) {
+                        case OPPONENT ->
+                                new EventParticipant(p.getRole(), p.getOpponentShirtNumber());
+                        case OURS -> buildUserParticipant(matchId, p.getUserId(), p.getRole());
+                    };
 
             ep.setEvent(event); // link bidireccional de ORM
             out.add(ep);

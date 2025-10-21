@@ -16,6 +16,7 @@ import ar.edu.itba.pf.statis.match.event.enums.EventKind;
 import ar.edu.itba.pf.statis.match.event.enums.ParticipantRole;
 import ar.edu.itba.pf.statis.match.event.enums.Sanction;
 import ar.edu.itba.pf.statis.match.event.enums.Side;
+import ar.edu.itba.pf.statis.match.event.exception.EventNotFoundException;
 import ar.edu.itba.pf.statis.match.exception.MatchNotFoundException;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
@@ -553,5 +554,224 @@ class EventServiceImplTest {
                 RuntimeException.class,
                 () -> eventService.findEvents(
                         INSTITUTION_ID, TEAM_ID, MATCH_ID, query, pageable, REQUESTER_ID));
+    }
+
+    // -------------------- deleteEvent --------------------
+
+    @Test
+    void testDeleteEvent_success() {
+        // Object creations
+        Event event = new Event();
+
+        // Mocks
+        when(matchService.getMatchById(INSTITUTION_ID, TEAM_ID, MATCH_ID, REQUESTER_ID))
+                .thenReturn(Optional.of(match));
+        when(accessControlService.isAdmin(REQUESTER_ID, INSTITUTION_ID)).thenReturn(true);
+        when(eventRepository.findByIdAndMatchId(EVENT_ID, MATCH_ID)).thenReturn(Optional.of(event));
+
+        // Method tested
+        eventService.deleteEvent(INSTITUTION_ID, TEAM_ID, MATCH_ID, EVENT_ID, REQUESTER_ID);
+
+        // Assertions
+        verify(eventRepository, times(1)).delete(event);
+        verify(matchService, times(1)).getMatchById(INSTITUTION_ID, TEAM_ID, MATCH_ID, REQUESTER_ID);
+        verify(accessControlService, times(1)).isAdmin(REQUESTER_ID, INSTITUTION_ID);
+        verify(eventRepository, times(1)).findByIdAndMatchId(EVENT_ID, MATCH_ID);
+    }
+
+    @Test
+    void testDeleteEvent_matchNotFound_throws() {
+        // Mocks
+        when(matchService.getMatchById(INSTITUTION_ID, TEAM_ID, MATCH_ID, REQUESTER_ID))
+                .thenReturn(Optional.empty());
+
+        // Method tested & Assertions
+        assertThrows(
+                MatchNotFoundException.class,
+                () -> eventService.deleteEvent(INSTITUTION_ID, TEAM_ID, MATCH_ID, EVENT_ID, REQUESTER_ID));
+
+        // Verify no deletion occurs
+        verify(eventRepository, never()).delete(any(Event.class));
+        verify(accessControlService, never()).isAdmin(anyLong(), anyLong());
+        verify(eventRepository, never()).findByIdAndMatchId(anyLong(), anyLong());
+    }
+
+    @Test
+    void testDeleteEvent_notAdmin_throws() {
+        // Mocks
+        when(matchService.getMatchById(INSTITUTION_ID, TEAM_ID, MATCH_ID, REQUESTER_ID))
+                .thenReturn(Optional.of(match));
+        when(accessControlService.isAdmin(REQUESTER_ID, INSTITUTION_ID)).thenReturn(false);
+
+        // Method tested & Assertions
+        assertThrows(
+                NotInstitutionAdminException.class,
+                () -> eventService.deleteEvent(INSTITUTION_ID, TEAM_ID, MATCH_ID, EVENT_ID, REQUESTER_ID));
+
+        // Verify no deletion occurs
+        verify(eventRepository, never()).delete(any(Event.class));
+        verify(eventRepository, never()).findByIdAndMatchId(anyLong(), anyLong());
+    }
+
+    @Test
+    void testDeleteEvent_eventNotFound_throws() {
+        // Mocks
+        when(matchService.getMatchById(INSTITUTION_ID, TEAM_ID, MATCH_ID, REQUESTER_ID))
+                .thenReturn(Optional.of(match));
+        when(accessControlService.isAdmin(REQUESTER_ID, INSTITUTION_ID)).thenReturn(true);
+        when(eventRepository.findByIdAndMatchId(EVENT_ID, MATCH_ID)).thenReturn(Optional.empty());
+
+        // Method tested & Assertions
+        assertThrows(
+                EventNotFoundException.class,
+                () -> eventService.deleteEvent(INSTITUTION_ID, TEAM_ID, MATCH_ID, EVENT_ID, REQUESTER_ID));
+
+        // Verify no deletion occurs
+        verify(eventRepository, never()).delete(any(Event.class));
+    }
+
+    @Test
+    void testDeleteEvent_repositoryDeleteThrows_throws() {
+        // Object creations
+        Event event = new Event();
+
+        // Mocks
+        when(matchService.getMatchById(INSTITUTION_ID, TEAM_ID, MATCH_ID, REQUESTER_ID))
+                .thenReturn(Optional.of(match));
+        when(accessControlService.isAdmin(REQUESTER_ID, INSTITUTION_ID)).thenReturn(true);
+        when(eventRepository.findByIdAndMatchId(EVENT_ID, MATCH_ID)).thenReturn(Optional.of(event));
+        doThrow(new RuntimeException("Database error")).when(eventRepository).delete((Event) any());
+
+        // Method tested & Assertions
+        assertThrows(
+                RuntimeException.class,
+                () -> eventService.deleteEvent(INSTITUTION_ID, TEAM_ID, MATCH_ID, EVENT_ID, REQUESTER_ID));
+
+        // Verify all methods were called
+        verify(eventRepository, times(1)).delete(event);
+        verify(matchService, times(1)).getMatchById(INSTITUTION_ID, TEAM_ID, MATCH_ID, REQUESTER_ID);
+        verify(accessControlService, times(1)).isAdmin(REQUESTER_ID, INSTITUTION_ID);
+        verify(eventRepository, times(1)).findByIdAndMatchId(EVENT_ID, MATCH_ID);
+    }
+
+    @Test
+    void testDeleteEvent_complexEventWithParticipants_success() {
+        // Object creations
+        Event event = new Event();
+        EventParticipant participant1 = new EventParticipant();
+        participant1.setRole(ParticipantRole.PRIMARY);
+        participant1.setSide(Side.OURS);
+        participant1.setUser(user);
+        
+        EventParticipant participant2 = new EventParticipant();
+        participant2.setRole(ParticipantRole.SECONDARY);
+        participant2.setSide(Side.OPPONENT);
+        participant2.setOpponentShirtNumber(10);
+        
+        Set<EventParticipant> participants = new HashSet<>();
+        participants.add(participant1);
+        participants.add(participant2);
+        event.setParticipants(participants);
+
+        // Mocks
+        when(matchService.getMatchById(INSTITUTION_ID, TEAM_ID, MATCH_ID, REQUESTER_ID))
+                .thenReturn(Optional.of(match));
+        when(accessControlService.isAdmin(REQUESTER_ID, INSTITUTION_ID)).thenReturn(true);
+        when(eventRepository.findByIdAndMatchId(EVENT_ID, MATCH_ID)).thenReturn(Optional.of(event));
+
+        // Method tested
+        eventService.deleteEvent(INSTITUTION_ID, TEAM_ID, MATCH_ID, EVENT_ID, REQUESTER_ID);
+
+        // Assertions
+        verify(eventRepository, times(1)).delete(event);
+        verify(matchService, times(1)).getMatchById(INSTITUTION_ID, TEAM_ID, MATCH_ID, REQUESTER_ID);
+        verify(accessControlService, times(1)).isAdmin(REQUESTER_ID, INSTITUTION_ID);
+        verify(eventRepository, times(1)).findByIdAndMatchId(EVENT_ID, MATCH_ID);
+        
+        // Verify the event had participants
+        assertEquals(2, event.getParticipants().size());
+        assertTrue(event.getParticipants().contains(participant1));
+        assertTrue(event.getParticipants().contains(participant2));
+    }
+
+    @Test
+    void testDeleteEvent_adminCheckCalledWithCorrectParameters() {
+        // Object creations
+        Event event = new Event();
+
+        // Mocks
+        when(matchService.getMatchById(INSTITUTION_ID, TEAM_ID, MATCH_ID, REQUESTER_ID))
+                .thenReturn(Optional.of(match));
+        when(accessControlService.isAdmin(REQUESTER_ID, INSTITUTION_ID)).thenReturn(true);
+        when(eventRepository.findByIdAndMatchId(EVENT_ID, MATCH_ID)).thenReturn(Optional.of(event));
+
+        // Method tested
+        eventService.deleteEvent(INSTITUTION_ID, TEAM_ID, MATCH_ID, EVENT_ID, REQUESTER_ID);
+
+        // Verify admin check called with correct parameters
+        verify(accessControlService, times(1)).isAdmin(REQUESTER_ID, INSTITUTION_ID);
+        verify(accessControlService, times(1)).isAdmin(anyLong(), anyLong());
+    }
+
+    @Test
+    void testDeleteEvent_matchServiceCalledWithCorrectParameters() {
+        // Object creations
+        Event event = new Event();
+
+        // Mocks
+        when(matchService.getMatchById(INSTITUTION_ID, TEAM_ID, MATCH_ID, REQUESTER_ID))
+                .thenReturn(Optional.of(match));
+        when(accessControlService.isAdmin(REQUESTER_ID, INSTITUTION_ID)).thenReturn(true);
+        when(eventRepository.findByIdAndMatchId(EVENT_ID, MATCH_ID)).thenReturn(Optional.of(event));
+
+        // Method tested
+        eventService.deleteEvent(INSTITUTION_ID, TEAM_ID, MATCH_ID, EVENT_ID, REQUESTER_ID);
+
+        // Verify match service called with correct parameters
+        verify(matchService, times(1)).getMatchById(INSTITUTION_ID, TEAM_ID, MATCH_ID, REQUESTER_ID);
+        verify(matchService, times(1)).getMatchById(anyLong(), anyLong(), anyLong(), anyLong());
+    }
+
+    @Test
+    void testDeleteEvent_eventRepositoryCalledWithCorrectParameters() {
+        // Object creations
+        Event event = new Event();
+
+        // Mocks
+        when(matchService.getMatchById(INSTITUTION_ID, TEAM_ID, MATCH_ID, REQUESTER_ID))
+                .thenReturn(Optional.of(match));
+        when(accessControlService.isAdmin(REQUESTER_ID, INSTITUTION_ID)).thenReturn(true);
+        when(eventRepository.findByIdAndMatchId(EVENT_ID, MATCH_ID)).thenReturn(Optional.of(event));
+
+        // Method tested
+        eventService.deleteEvent(INSTITUTION_ID, TEAM_ID, MATCH_ID, EVENT_ID, REQUESTER_ID);
+
+        // Verify event repository called with correct parameters
+        verify(eventRepository, times(1)).findByIdAndMatchId(EVENT_ID, MATCH_ID);
+        verify(eventRepository, times(1)).findByIdAndMatchId(anyLong(), anyLong());
+        verify(eventRepository, times(1)).delete(event);
+    }
+
+    @Test
+    void testDeleteEvent_executionOrder() {
+        // Object creations
+        Event event = new Event();
+
+        // Mocks with in-order verification
+        when(matchService.getMatchById(INSTITUTION_ID, TEAM_ID, MATCH_ID, REQUESTER_ID))
+                .thenReturn(Optional.of(match));
+        when(accessControlService.isAdmin(REQUESTER_ID, INSTITUTION_ID)).thenReturn(true);
+        when(eventRepository.findByIdAndMatchId(EVENT_ID, MATCH_ID)).thenReturn(Optional.of(event));
+
+        // Method tested
+        eventService.deleteEvent(INSTITUTION_ID, TEAM_ID, MATCH_ID, EVENT_ID, REQUESTER_ID);
+
+        // Verify execution order
+        var inOrder = inOrder(matchService, accessControlService, eventRepository);
+        
+        inOrder.verify(matchService).getMatchById(INSTITUTION_ID, TEAM_ID, MATCH_ID, REQUESTER_ID);
+        inOrder.verify(accessControlService).isAdmin(REQUESTER_ID, INSTITUTION_ID);
+        inOrder.verify(eventRepository).findByIdAndMatchId(EVENT_ID, MATCH_ID);
+        inOrder.verify(eventRepository).delete(event);
     }
 }

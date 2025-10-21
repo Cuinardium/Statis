@@ -2072,4 +2072,219 @@ class EventIntegrationTest extends IntegrationTestBase {
       assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
   }
+
+  @Nested
+  class DeleteEvent {
+
+    @Test
+    void shouldDeleteEventWhenInstitutionAdminDeletesEvent() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .createTeam("Test Team")
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createEvent("Test Team", "Opponent Team", EventKind.TIMEOUT, 1800, Side.OURS)
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+      Long eventId = scenario.events().getFirst().getId();
+
+      ResponseEntity<Void> response =
+          eventTestClient.deleteEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              eventId);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+      
+      // Verify event is deleted from database
+      assertThat(eventRepository.findById(eventId)).isEmpty();
+      assertThat(eventRepository.findAll()).isEmpty();
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenInstitutionMemberTriesToDeleteEvent() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-member")
+              .createInstitution("Test Institution")
+              .addMember("sub-member", InstitutionRole.MEMBER)
+              .createTeam("Test Team")
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createEvent("Test Team", "Opponent Team", EventKind.TIMEOUT, 1800, Side.OURS)
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-member");
+      Long eventId = scenario.events().getFirst().getId();
+
+      ResponseEntity<Void> response =
+          eventTestClient.deleteEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              eventId);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+      
+      // Verify event still exists in database
+      assertThat(eventRepository.findById(eventId)).isPresent();
+      assertThat(eventRepository.findAll()).hasSize(1);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUserNotInInstitution() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .createTeam("Test Team")
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createEvent("Test Team", "Opponent Team", EventKind.TIMEOUT, 1800, Side.OURS)
+              .createUser("sub-outsider")
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-outsider");
+      Long eventId = scenario.events().getFirst().getId();
+
+      ResponseEntity<Void> response =
+          eventTestClient.deleteEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              eventId);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+      
+      // Verify event still exists in database
+      assertThat(eventRepository.findById(eventId)).isPresent();
+      assertThat(eventRepository.findAll()).hasSize(1);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenInstitutionDoesNotExist() {
+      factory.newScenario().createUser("sub-user").build();
+
+      var token = tokenHelper.issueAccessToken("sub-user");
+
+      ResponseEntity<Void> response = eventTestClient.deleteEvent(token, 999L, 1L, 1L, 1L);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenTeamDoesNotExist() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+
+      ResponseEntity<Void> response =
+          eventTestClient.deleteEvent(token, scenario.institution().getId(), 999L, 1L, 1L);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenMatchDoesNotExist() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .createTeam("Test Team")
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+
+      ResponseEntity<Void> response =
+          eventTestClient.deleteEvent(
+              token, scenario.institution().getId(), scenario.teams().getFirst().getId(), 999L, 1L);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenEventDoesNotExist() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .createTeam("Test Team")
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+
+      ResponseEntity<Void> response =
+          eventTestClient.deleteEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              999L);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void shouldDeleteComplexEventWithParticipants() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createUser("sub-player1")
+              .createUser("sub-player2")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .addMember("sub-player1", InstitutionRole.MEMBER)
+              .addMember("sub-player2", InstitutionRole.MEMBER)
+              .createTeam("Test Team")
+              .addTeamMember("Test Team", "sub-player1", 10, TeamRole.PLAYER)
+              .addTeamMember("Test Team", "sub-player2", 11, TeamRole.PLAYER)
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createAssignment("Test Team", "Opponent Team", "sub-player1")
+              .createAssignment("Test Team", "Opponent Team", "sub-player2")
+              .createEvent("Test Team", "Opponent Team", EventKind.SHOT, 2700, Side.OURS)
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+      Long eventId = scenario.events().getFirst().getId();
+
+      // Verify event exists before deletion
+      assertThat(eventRepository.findById(eventId)).isPresent();
+      assertThat(eventRepository.findAll()).hasSize(1);
+
+      ResponseEntity<Void> response =
+          eventTestClient.deleteEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              eventId);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+      
+      // Verify event is deleted from database
+      assertThat(eventRepository.findById(eventId)).isEmpty();
+      assertThat(eventRepository.findAll()).isEmpty();
+    }
+  }
 }

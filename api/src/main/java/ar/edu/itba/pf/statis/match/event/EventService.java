@@ -35,6 +35,49 @@ public interface EventService {
             CreateEventRequest createEventRequest,
             long requesterId);
 
+
+
+    /**
+     * Deletes an event by its ID and match ID.
+     *
+     * @param institutionId The ID of the institution.
+     * @param teamId        The ID of the team.
+     * @param matchId       The ID of the match.
+     * @param eventId       The ID of the event.
+     * @param requesterId   The ID of the user requesting the event.
+     * @throws ar.edu.itba.pf.statis.team.exception.TeamNotFoundException if the team does not exist
+     *     or is not accessible.
+     * @throws ar.edu.itba.pf.statis.match.exception.MatchNotFoundException if the match does not
+     *     exist.
+     * @throws ar.edu.itba.pf.statis.match.event.exception.MatchNotFoundException if the event does not
+     *     exist.
+     */
+    void deleteEvent(long institutionId, long teamId, long matchId, long eventId, long requesterId);
+
+
+
+
+    /**
+     * Updates an event by its ID and match ID.
+     *
+     * @param institutionId The ID of the institution.
+     * @param teamId        The ID of the team.
+     * @param matchId       The ID of the match.
+     * @param eventId       The ID of the event.
+     * @param createEventRequest The event update request DTO.
+     * @param requesterId   The ID of the user requesting the event.
+     * @throws ar.edu.itba.pf.statis.team.exception.TeamNotFoundException if the team does not exist
+     *     or is not accessible.
+     * @throws ar.edu.itba.pf.statis.match.exception.MatchNotFoundException if the match does not
+     *     exist.
+     * @throws ar.edu.itba.pf.statis.match.event.exception.MatchNotFoundException if the event does not
+     *     exist.
+     * @throws ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotAssignedException if the user participant is
+     *     not assigned to the match.
+     */
+    Event updateEvent(long institutionId, long teamId, long matchId, long eventId,
+            CreateEventRequest createEventRequest, long requesterId);
+
     /**
      * Retrieves an event by its ID and match ID.
      *
