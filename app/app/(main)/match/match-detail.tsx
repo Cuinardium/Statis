@@ -1,5 +1,5 @@
 import React from "react";
-import {View, Pressable, useColorScheme} from "react-native";
+import {View, Pressable, useColorScheme, FlatList} from "react-native";
 import tw from "twrnc";
 import {useLocalSearchParams, useRouter} from "expo-router";
 import {IconSymbol} from "@/components/ui/IconSymbol";
@@ -11,6 +11,8 @@ import ThemedButton from "@/components/shared/ThemedButton";
 import ThemedMatchRow from "@/components/shared/ThemedMatchRow";
 import {useCurrentUser} from "@/hooks/users.hooks";
 import {ThemedView} from "@/components/shared/ThemedView";
+import {ThemedCard} from "@/components/shared/ThemedCard";
+import ThemedPlayerRow from "@/components/shared/ThemedPlayerRow";
 
 export default function MatchDetailScreen() {
     const router = useRouter();
@@ -56,13 +58,49 @@ export default function MatchDetailScreen() {
                     userId={user?.id!}
                 />
 
+                <ThemedCard style={tw`flex-1`}>
+                    <View style={tw`flex-row justify-between align-center items-center mb-1`}>
+                        <ThemedText type={"subtitle"}>
+                            Convocados
+                        </ThemedText>
+                        <ThemedButton
+                            onPress={() => router.push({
+                                pathname: "/match/match-edit-summoned",
+                                params: {
+                                    teamId,
+                                    matchId
+                                }
+                            })}
+                            style={tw`items-center m-0 py-1 px-2`}
+                        >
+                            <ThemedText style={{color: theme.onPrimary}} type={"defaultSemiBold"}>
+                                Editar lista
+                            </ThemedText>
+                        </ThemedButton>
+                    </View>
+                    <FlatList
+                        data={matchPlayers}
+                        keyExtractor={(item) => item.userId.toString()}
+                        renderItem={({ item }) => (
+                            <ThemedPlayerRow
+                                teamId={+teamId}
+                                playerId={item.userId}
+                            />
+                        )}
+                        showsVerticalScrollIndicator={true}
+                        style={tw`flex-1`}
+                        />
+
+                </ThemedCard>
+
             </View>
+
 
             <ThemedButton
                 style={tw`mb-6 items-center`}
                 onPress={() => console.log("bottom button pressed")}
             >
-                <ThemedText style={{color: theme.onPrimary}}>
+                <ThemedText style={{color: theme.onPrimary}} type={"defaultSemiBold"}>
                     Cargar informacion de partido
                 </ThemedText>
             </ThemedButton>

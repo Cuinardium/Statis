@@ -41,7 +41,7 @@ export default function TeamDetailsScreen() {
     data: teamMembers,
     isLoading: isLoadingMembers,
     error: membersError,
-  } = useTeamMembers(parseInt(institutionId || "0"), parseInt(teamId || "0"));
+  } = useTeamMembers(parseInt(teamId || "0"));
 
   // Fetch institution members for adding to team
   const { data: institutionMembers } = useInstitutionMembers(
