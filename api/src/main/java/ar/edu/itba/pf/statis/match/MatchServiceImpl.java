@@ -1,13 +1,11 @@
 package ar.edu.itba.pf.statis.match;
 
 import ar.edu.itba.pf.statis.access.AccessControlService;
-import ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException;
 import ar.edu.itba.pf.statis.institution.exception.NotInstitutionAdminException;
 import ar.edu.itba.pf.statis.match.dto.CreateMatchRequest;
 import ar.edu.itba.pf.statis.match.dto.UpdateMatchRequest;
 import ar.edu.itba.pf.statis.match.dto.MatchQuery;
 import ar.edu.itba.pf.statis.match.exception.MatchNotFoundException;
-import ar.edu.itba.pf.statis.match.exception.PastMatchModificationException;
 import ar.edu.itba.pf.statis.team.Team;
 import ar.edu.itba.pf.statis.team.TeamService;
 import ar.edu.itba.pf.statis.team.exception.TeamNotFoundException;
@@ -18,7 +16,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Service
@@ -89,7 +86,6 @@ public class MatchServiceImpl implements MatchService {
         Match match = matchRepository.findByIdAndTeamId(matchId, teamId)
                 .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
 
-      //  validateNotPastMatch(match);
 
         match.setOpponent(updateMatchRequest.getOpponent());
         match.setDatetime(updateMatchRequest.getDatetime());
@@ -110,7 +106,6 @@ public class MatchServiceImpl implements MatchService {
         Match match = matchRepository.findByIdAndTeamId(matchId, teamId)
                 .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
 
-        //validateNotPastMatch(match);
 
         matchRepository.delete(match);
     }
@@ -119,11 +114,5 @@ public class MatchServiceImpl implements MatchService {
         teamService
             .getTeamById(institutionId, teamId, requesterId)
             .orElseThrow(() -> new TeamNotFoundException(teamId, institutionId));
-    }
-
-    private void validateNotPastMatch(Match match) {
-        if (match.getDatetime().isBefore(LocalDateTime.now())) {
-            throw new PastMatchModificationException(match.getId());
-        }
     }
 }

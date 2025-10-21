@@ -123,10 +123,10 @@ public class MatchController {
     /** PUT */
     @Operation(
             summary = "Update match by ID",
-            description = "Updates a match by its ID. Only institution admins can update matches. Cannot update matches in the past.")
+            description = "Updates a match by its ID. Only institution admins can update matches.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Match updated successfully"),
-        @ApiResponse(responseCode = "400", description = "Bad Request - Invalid request body or match is in the past"),
+        @ApiResponse(responseCode = "400", description = "Bad Request - Invalid request body"),
         @ApiResponse(
                 responseCode = "403",
                 description = "Forbidden - User is not an admin of the institution"),
@@ -149,10 +149,9 @@ public class MatchController {
     /** DELETE */
     @Operation(
             summary = "Delete match by ID",
-            description = "Deletes a match by its ID. Only institution admins can delete matches. Cannot delete matches in the past.")
+            description = "Deletes a match by its ID. Only institution admins can delete matches.")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Match deleted successfully"),
-        @ApiResponse(responseCode = "400", description = "Bad Request - Match is in the past"),
         @ApiResponse(
                 responseCode = "403",
                 description = "Forbidden - User is not an admin of the institution"),
