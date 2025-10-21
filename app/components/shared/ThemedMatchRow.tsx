@@ -7,6 +7,7 @@ import {Colors} from "@/constants/Colors";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import {useRouter} from "expo-router";
 import {useMatchPlayers} from "@/hooks/matches.hooks";
+import {useUserRole} from "@/hooks/institution-members.hooks";
 
 
 type ThemedMatchRowProps = {
@@ -34,20 +35,26 @@ export default function ThemedMatchRow({
     const theme = Colors[colorScheme ?? "dark"];
 
     const router = useRouter();
+    const {role, isLoading:isPendingUserRole} = useUserRole();
+    const {matchPlayers, isPending:isPendingMatchPlayers} = useMatchPlayers(teamId, matchId);
 
-    const {matchPlayers, isPending} = useMatchPlayers(teamId, matchId);
 
-
-    if(isPending) {
+    if(isPendingMatchPlayers || isPendingUserRole) {
         return <ThemedCard/>;
     }
 
     const iconSize = 20;
 
-    const onPlayerList = Array.isArray(matchPlayers) && matchPlayers.some(p => p.userId === userId);
-    const convocado = onPlayerList ? "CONVOCADO" : "NO CONVOCADO"
-    const leftIconBackgroundColor = onPlayerList ? "rgba(34, 197, 94, 0.2)" : "rgba(255, 223, 0, 0.2)";
+    const isAdmin = role === "ADMIN" || role === "CREATOR";
+    const listComplete = Array.isArray(matchPlayers) && matchPlayers.length === 16;
+    const listCompleteStatusText = listComplete ? "LISTA COMPLETA":"LISTA INCOMPLETA";
+    // TODO: use theme colors
+    const listCompleteBackground = listComplete ? "rgba(34, 197, 94, 0.2)" : "rgba(255, 223, 0, 0.2)";
 
+    const onPlayerList = Array.isArray(matchPlayers) && matchPlayers.some(p => p.userId === userId);
+    const onPlayerListStatusText = onPlayerList ? "CONVOCADO" : "NO CONVOCADO"
+    // TODO: use theme colors
+    const onPlayerListBackground = onPlayerList ? "rgba(34, 197, 94, 0.2)" : "rgba(255, 223, 0, 0.2)";
 
     const formatedMatchDate = matchDate.toLocaleDateString('en-GB', {
         day: '2-digit',
@@ -79,7 +86,7 @@ export default function ThemedMatchRow({
                         <ThemedText type={"subtitle"}>
                             {title}
                         </ThemedText>
-                        {pressable && <View style={tw`flex-row`}>
+                        {pressable && isAdmin && <View style={tw`flex-row`}>
                             {/*// TODO: add action on button*/}
                             <Pressable onPress={() => console.log("edit - pressed")}>
                                 <IconSymbol name={"pencil"} color={theme.primary} size={24}/>
@@ -99,10 +106,16 @@ export default function ThemedMatchRow({
                                 <ThemedText style={tw`pl-2`}>{location}</ThemedText>
                             </View>
                             <View style={tw`flex-row`}>
-                                <View
-                                    style={[{backgroundColor: leftIconBackgroundColor}, tw`rounded-lg`]}>
-                                    <ThemedText style={tw`px-2 py-1`}>{convocado}</ThemedText>
+                                {!isAdmin && <View
+                                    style={[{backgroundColor: onPlayerListBackground}, tw`rounded-lg`]}>
+                                    <ThemedText style={tw`px-2 py-1`}>{onPlayerListStatusText}</ThemedText>
                                 </View>
+                                }
+                                {isAdmin && <View
+                                    style={[{backgroundColor: listCompleteBackground}, tw`rounded-lg`]}>
+                                    <ThemedText style={tw`px-2 py-1`}>{listCompleteStatusText}</ThemedText>
+                                </View>
+                                }
                                 <View/>
                             </View>
                         </View>
