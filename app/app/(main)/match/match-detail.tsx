@@ -1,7 +1,6 @@
 import React from "react";
-import {View, Pressable} from "react-native";
+import {View, Pressable, useColorScheme} from "react-native";
 import tw from "twrnc";
-import {StatusBar} from "expo-status-bar";
 import {useLocalSearchParams, useRouter} from "expo-router";
 import {IconSymbol} from "@/components/ui/IconSymbol";
 import {ThemedText} from "@/components/shared/ThemedText";
@@ -12,6 +11,7 @@ import ThemedButton from "@/components/shared/ThemedButton";
 import ThemedMatchRow from "@/components/shared/ThemedMatchRow";
 import {useCurrentUser} from "@/hooks/users.hooks";
 import {useUserInstitution} from "@/hooks/institutions.hooks";
+import {ThemedView} from "@/components/shared/ThemedView";
 
 export default function MatchDetailScreen() {
     const router = useRouter();
@@ -22,33 +22,30 @@ export default function MatchDetailScreen() {
     const {matchPlayers, isPending: isPendingMatchPlayers} = useMatchPlayers(+teamId, +matchId);
     const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
 
-    const colorScheme = "dark";
+    const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
 
     if (isPendingUser || isPendingMatch || isPendingTeams || isPendingMatchPlayers || isPendingInstitution) {
         return (
-            <View style={tw`flex-1 bg-black items-center justify-center`}>
+            <ThemedView style={tw`items-center justify-center`}>
                 <ThemedText>Cargando...</ThemedText>
-            </View>
+            </ThemedView>
         );
     }
 
     const teamName = teams.find((t) => t?.id === match?.teamId)?.name ?? "Desconocido";
 
     return (
-        <View style={tw`flex-1 bg-black px-6`}>
-            <StatusBar style="light"/>
+        <ThemedView style={tw`px-6`}>
 
-            {/* Header */}
             <View style={tw`flex-row items-center justify-between pt-12 pb-4`}>
                 <Pressable onPress={() => router.back()}>
-                    <IconSymbol name="chevron.left" color="white" size={28}/>
+                    <IconSymbol name="chevron.left" color={theme.onBackground} size={28}/>
                 </Pressable>
                 <ThemedText type="title">Detalle del Partido</ThemedText>
-                <View style={tw`w-7`}/> {/* spacer for layout symmetry */}
+                <View style={tw`w-7`}/>
             </View>
 
-            {/* Content */}
             <View style={tw`flex-1`}>
                 <ThemedMatchRow
                     pressable={false}
@@ -74,10 +71,10 @@ export default function MatchDetailScreen() {
                     }
                 })}
             >
-                <ThemedText>
+                <ThemedText style={{color: theme.onPrimary}}>
                     Cargar informacion de partido
                 </ThemedText>
             </ThemedButton>
-        </View>
+        </ThemedView>
     );
 }

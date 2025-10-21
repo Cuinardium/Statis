@@ -60,4 +60,22 @@ public class EventTestClient {
         String url = "/institutions/" + institutionId + "/teams/" + teamId + "/matches/" + matchId + "/events/" + eventId;
         return restTemplate.exchange(url, HttpMethod.GET, entity, EventDto.class);
     }
+
+    public ResponseEntity<EventDto> putEvent(
+            String token, long institutionId, long teamId, long matchId, long eventId, CreateEventRequest body) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<CreateEventRequest> entity = new HttpEntity<>(body, headers);
+        String url = "/institutions/" + institutionId + "/teams/" + teamId + "/matches/" + matchId + "/events/" + eventId;
+        return restTemplate.exchange(url, HttpMethod.PUT, entity, EventDto.class);
+    }
+
+    public ResponseEntity<Void> deleteEvent(String token, long institutionId, long teamId, long matchId, long eventId) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        HttpEntity<Void> entity = new HttpEntity<>(headers);
+        String url = "/institutions/" + institutionId + "/teams/" + teamId + "/matches/" + matchId + "/events/" + eventId;
+        return restTemplate.exchange(url, HttpMethod.DELETE, entity, Void.class);
+    }
 }

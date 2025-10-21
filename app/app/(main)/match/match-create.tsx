@@ -5,12 +5,14 @@ import {ThemedText} from "@/components/shared/ThemedText";
 import ThemedButton from "@/components/shared/ThemedButton";
 import ThemedTextInput from "@/components/shared/ThemedTextInput";
 import {useRouter} from "expo-router";
-import {Text} from "react-native";
+import {Pressable, Text, useColorScheme, View} from "react-native";
 import {useCreateMatch} from "@/hooks/matches.hooks";
 import ThemedDropdown from "@/components/shared/ThemedDropdown";
 import {useUserInstitution} from "@/hooks/institutions.hooks";
 import {useUserTeams} from "@/hooks/teams.hooks";
 import ThemedDateTimePicker from "@/components/shared/ThemedDateTimePicker";
+import {IconSymbol} from "@/components/ui/IconSymbol";
+import {Colors} from "@/constants/Colors";
 
 export default function CreateMatchScreen() {
 
@@ -26,6 +28,8 @@ export default function CreateMatchScreen() {
     const [date, setDate] = useState<Date>();
 
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const colorScheme = useColorScheme();
+    const theme = Colors[colorScheme ?? "dark"];
 
     const {mutate: createMatch, isPending: isPendingCreateMatch} = useCreateMatch(
         () => {
@@ -43,8 +47,11 @@ export default function CreateMatchScreen() {
     );
 
     if(isPendingTeams || isPendingInstitution) {
-        // TODO: Loading screen
-        return <Text> Cargando... </Text>
+        return (
+            <ThemedView style={tw`items-center justify-center`}>
+                <ThemedText>Cargando...</ThemedText>
+            </ThemedView>
+        );
     }
 
     const teamNames = teams.filter((t) => !!t).map((t) => t.name);
@@ -78,6 +85,7 @@ export default function CreateMatchScreen() {
 
     const handleSubmit = () => {
         if(!validateFields()) {
+            // TODO: remove console.warn?
             console.warn("Validation failed:", errors);
             return;
         }
@@ -87,6 +95,7 @@ export default function CreateMatchScreen() {
 
         if(!opponent || !location || !institutionId || !selectedTeam?.id || !date) {
             // This should be validated already in validateFields though
+            // TODO: remove console.warn?
             console.warn(`One field is null InstitutionId: ${institutionId}, Team: ${selectedTeam?.id}, Opponent: ${opponent}, Date: ${date}, Location: ${location}`);
             return;
         }
@@ -103,11 +112,15 @@ export default function CreateMatchScreen() {
     };
 
     return (
-        <ThemedView style={tw`flex-1 px-6`}>
+        <ThemedView style={tw`px-6`}>
 
-            <ThemedText type={"title"} style={tw`pb-2 pt-12 mb-12`}>
-                Crear Partido
-            </ThemedText>
+            <View style={tw`flex-row items-center justify-between pt-12 pb-4 mb-12`}>
+                <Pressable onPress={() => router.back()}>
+                    <IconSymbol name="chevron.left" color={theme.onBackground} size={28}/>
+                </Pressable>
+                <ThemedText type="title">Crear Partido</ThemedText>
+                <View style={tw`w-7`}/>
+            </View>
 
             <ThemedDropdown
                 leftIcon="groups"
@@ -116,7 +129,7 @@ export default function CreateMatchScreen() {
                 value={team}
                 onChange={setTeam}
             />
-            {errors.team && <Text style={tw`text-red-400 text-sm ml-2 mt-2`}>{errors.team}</Text>}
+            {errors.team && <Text style={[{color: theme.error}, tw`text-sm ml-2 mt-2`]}>{errors.team}</Text>}
 
             <ThemedTextInput
                 label={"Oponente"}
@@ -126,7 +139,7 @@ export default function CreateMatchScreen() {
                 onChangeText={setOpponent}
                 placeholder="SAGVB"
             />
-            {errors.opponent && <Text style={tw`text-red-400 text-sm ml-2 mt-2`}>{errors.opponent}</Text>}
+            {errors.opponent && <Text style={[{color: theme.error}, tw`text-sm ml-2 mt-2`]}>{errors.opponent}</Text>}
 
 
 
@@ -136,7 +149,7 @@ export default function CreateMatchScreen() {
                 value={date}
                 onChange={setDate}
             />
-            {errors.date && <Text style={tw`text-red-400 text-sm ml-2 mt-2`}>{errors.date}</Text>}
+            {errors.date && <Text style={[{color: theme.error}, tw`text-sm ml-2 mt-2`]}>{errors.date}</Text>}
 
 
             <ThemedTextInput
@@ -147,11 +160,11 @@ export default function CreateMatchScreen() {
                 onChangeText={setLocation}
                 placeholder="SAGVB"
             />
-            {errors.location && <Text style={tw`text-red-400 text-sm ml-2 mt-2`}>{errors.location}</Text>}
+            {errors.location && <Text style={[{color: theme.error}, tw`text-sm ml-2 mt-2`]}>{errors.location}</Text>}
 
 
             <ThemedButton onPress={handleSubmit} disabled={isPendingCreateMatch} style={tw`w-full mt-4`}>
-                <ThemedText type={"defaultSemiBold"} style={tw`text-white text-center`}>
+                <ThemedText type={"defaultSemiBold"} style={[{color: theme.onPrimary}, tw`text-center`]}>
                     {isPendingCreateMatch ? "Creando..." : "Crear Partido"}
                 </ThemedText>
             </ThemedButton>
