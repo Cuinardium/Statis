@@ -1937,6 +1937,709 @@ class EventIntegrationTest extends IntegrationTestBase {
   }
 
   @Nested
+  class UpdateEvent {
+
+    @Test
+    void shouldUpdateTimeoutEventWhenInstitutionAdminUpdatesValidEvent() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .createTeam("Test Team")
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createEvent("Test Team", "Opponent Team", EventKind.TIMEOUT, 1800, Side.OURS)
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+      var eventId = scenario.events().getFirst().getId();
+      var request =
+          CreateEventRequest.builder()
+              .kind(EventKind.TIMEOUT)
+              .clockSeconds(2700)
+              .side(Side.OPPONENT)
+              .build();
+
+      ResponseEntity<EventDto> response =
+          eventTestClient.putEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              eventId,
+              request);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+      assertThat(response.getBody()).isNotNull();
+      assertThat(response.getBody().getId()).isEqualTo(eventId);
+      assertThat(response.getBody().getKind()).isEqualTo(EventKind.TIMEOUT);
+      assertThat(response.getBody().getClockSeconds()).isEqualTo(2700);
+
+      assertThat(eventRepository.findAll()).hasSize(1);
+      var event =
+          eventRepository
+              .findByIdAndMatchId(eventId, scenario.matches().getFirst().getId())
+              .orElseThrow();
+      assertThat(event.getKind()).isEqualTo(EventKind.TIMEOUT);
+      assertThat(event.getClockSeconds()).isEqualTo(2700);
+      assertThat(event.getSide()).isEqualTo(Side.OPPONENT);
+    }
+
+    @Test
+    void shouldUpdateShotEventWhenInstitutionAdminUpdatesValidEvent() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createUser("sub-player")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .addMember("sub-player", InstitutionRole.MEMBER)
+              .createTeam("Test Team")
+              .addTeamMember("Test Team", "sub-player", 10, TeamRole.PLAYER)
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createAssignment("Test Team", "Opponent Team", "sub-player")
+              .createEvent("Test Team", "Opponent Team", EventKind.SHOT, 1800, Side.OURS)
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+      var eventId = scenario.events().getFirst().getId();
+
+      var participants =
+          Set.of(
+              new CreateEventParticipantRequest(
+                  ParticipantRole.PRIMARY, Side.OURS, scenario.getUser("sub-player").getId(), null),
+              new CreateEventParticipantRequest(ParticipantRole.SECONDARY, Side.OPPONENT, null, 7));
+
+      var request =
+          CreateEventRequest.builder()
+              .kind(EventKind.SHOT)
+              .clockSeconds(3300)
+              .shotResult(ShotResult.CENTER_RIGHT)
+              .shotZone(Zone.CENTER)
+              .shotConverted(false)
+              .participants(participants)
+              .build();
+
+      ResponseEntity<EventDto> response =
+          eventTestClient.putEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              eventId,
+              request);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+      assertThat(response.getBody()).isNotNull();
+      assertThat(response.getBody().getId()).isEqualTo(eventId);
+      assertThat(response.getBody().getKind()).isEqualTo(EventKind.SHOT);
+      assertThat(response.getBody().getClockSeconds()).isEqualTo(3300);
+      assertThat(response.getBody().getShotResult()).isEqualTo(ShotResult.CENTER_RIGHT);
+      assertThat(response.getBody().getShotZone()).isEqualTo(Zone.CENTER);
+      assertThat(response.getBody().getShotConverted()).isFalse();
+
+      assertThat(eventRepository.findAll()).hasSize(1);
+      var event =
+          eventRepository
+              .findByIdAndMatchId(eventId, scenario.matches().getFirst().getId())
+              .orElseThrow();
+      assertThat(event.getKind()).isEqualTo(EventKind.SHOT);
+      assertThat(event.getClockSeconds()).isEqualTo(3300);
+      assertThat(event.getShotResult()).isEqualTo(ShotResult.CENTER_RIGHT);
+      assertThat(event.getShotZone()).isEqualTo(Zone.CENTER);
+      assertThat(event.getShotConverted()).isFalse();
+
+      assertThat(event.getParticipants()).hasSize(2);
+      var primaryParticipant =
+          event.getParticipants().stream()
+              .filter(p -> p.getRole() == ParticipantRole.PRIMARY)
+              .findFirst()
+              .orElseThrow();
+      assertThat(primaryParticipant.getSide()).isEqualTo(Side.OURS);
+      assertThat(primaryParticipant.getUser().getSub()).isEqualTo("sub-player");
+
+      var secondaryParticipant =
+          event.getParticipants().stream()
+              .filter(p -> p.getRole() == ParticipantRole.SECONDARY)
+              .findFirst()
+              .orElseThrow();
+      assertThat(secondaryParticipant.getSide()).isEqualTo(Side.OPPONENT);
+      assertThat(secondaryParticipant.getUser()).isNull();
+      assertThat(secondaryParticipant.getOpponentShirtNumber()).isEqualTo(7);
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenInstitutionMemberTriesToUpdateEvent() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-member")
+              .createInstitution("Test Institution")
+              .addMember("sub-member", InstitutionRole.MEMBER)
+              .createTeam("Test Team")
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createEvent("Test Team", "Opponent Team", EventKind.TIMEOUT, 1800, Side.OURS)
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-member");
+      var eventId = scenario.events().getFirst().getId();
+      var request =
+          CreateEventRequest.builder()
+              .kind(EventKind.TIMEOUT)
+              .clockSeconds(2700)
+              .side(Side.OPPONENT)
+              .build();
+
+      ResponseEntity<EventDto> response =
+          eventTestClient.putEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              eventId,
+              request);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUserNotInInstitution() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .createTeam("Test Team")
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createEvent("Test Team", "Opponent Team", EventKind.TIMEOUT, 1800, Side.OURS)
+              .createUser("sub-outsider")
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-outsider");
+      var eventId = scenario.events().getFirst().getId();
+      var request =
+          CreateEventRequest.builder()
+              .kind(EventKind.TIMEOUT)
+              .clockSeconds(2700)
+              .side(Side.OPPONENT)
+              .build();
+
+      ResponseEntity<EventDto> response =
+          eventTestClient.putEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              eventId,
+              request);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenInstitutionDoesNotExist() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .createTeam("Test Team")
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createEvent("Test Team", "Opponent Team", EventKind.TIMEOUT, 1800, Side.OURS)
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+      var eventId = scenario.events().getFirst().getId();
+      var request =
+          CreateEventRequest.builder()
+              .kind(EventKind.TIMEOUT)
+              .clockSeconds(2700)
+              .side(Side.OPPONENT)
+              .build();
+
+      ResponseEntity<EventDto> response =
+          eventTestClient.putEvent(token, 999L, 1L, 1L, eventId, request);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenTeamDoesNotExist() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .createTeam("Test Team")
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createEvent("Test Team", "Opponent Team", EventKind.TIMEOUT, 1800, Side.OURS)
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+      var eventId = scenario.events().getFirst().getId();
+      var request =
+          CreateEventRequest.builder()
+              .kind(EventKind.TIMEOUT)
+              .clockSeconds(2700)
+              .side(Side.OPPONENT)
+              .build();
+
+      ResponseEntity<EventDto> response =
+          eventTestClient.putEvent(token, scenario.institution().getId(), 999L, 1L, eventId, request);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenMatchDoesNotExist() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .createTeam("Test Team")
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createEvent("Test Team", "Opponent Team", EventKind.TIMEOUT, 1800, Side.OURS)
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+      var eventId = scenario.events().getFirst().getId();
+      var request =
+          CreateEventRequest.builder()
+              .kind(EventKind.TIMEOUT)
+              .clockSeconds(2700)
+              .side(Side.OPPONENT)
+              .build();
+
+      ResponseEntity<EventDto> response =
+          eventTestClient.putEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              999L,
+              eventId,
+              request);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenEventDoesNotExist() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .createTeam("Test Team")
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+      var request =
+          CreateEventRequest.builder()
+              .kind(EventKind.TIMEOUT)
+              .clockSeconds(2700)
+              .side(Side.OPPONENT)
+              .build();
+
+      ResponseEntity<EventDto> response =
+          eventTestClient.putEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              999L,
+              request);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Nested
+    class ValidationTests {
+
+      @Test
+      void shouldReturnBadRequestWhenEventKindIsNull() {
+        var scenario =
+            factory
+                .newScenario()
+                .createUser("sub-admin")
+                .createInstitution("Test Institution")
+                .addMember("sub-admin", InstitutionRole.ADMIN)
+                .createTeam("Test Team")
+                .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+                .createEvent("Test Team", "Opponent Team", EventKind.TIMEOUT, 1800, Side.OURS)
+                .build();
+
+        var token = tokenHelper.issueAccessToken("sub-admin");
+        var eventId = scenario.events().getFirst().getId();
+        var request =
+            CreateEventRequest.builder().kind(null).clockSeconds(2700).side(Side.OPPONENT).build();
+
+        ResponseEntity<EventDto> response =
+            eventTestClient.putEvent(
+                token,
+                scenario.institution().getId(),
+                scenario.teams().getFirst().getId(),
+                scenario.matches().getFirst().getId(),
+                eventId,
+                request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+      }
+
+      @Test
+      void shouldReturnBadRequestWhenClockSecondsIsNull() {
+        var scenario =
+            factory
+                .newScenario()
+                .createUser("sub-admin")
+                .createInstitution("Test Institution")
+                .addMember("sub-admin", InstitutionRole.ADMIN)
+                .createTeam("Test Team")
+                .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+                .createEvent("Test Team", "Opponent Team", EventKind.TIMEOUT, 1800, Side.OURS)
+                .build();
+
+        var token = tokenHelper.issueAccessToken("sub-admin");
+        var eventId = scenario.events().getFirst().getId();
+        var request =
+            CreateEventRequest.builder()
+                .kind(EventKind.TIMEOUT)
+                .clockSeconds(null)
+                .side(Side.OPPONENT)
+                .build();
+
+        ResponseEntity<EventDto> response =
+            eventTestClient.putEvent(
+                token,
+                scenario.institution().getId(),
+                scenario.teams().getFirst().getId(),
+                scenario.matches().getFirst().getId(),
+                eventId,
+                request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+      }
+
+      @Test
+      void shouldReturnBadRequestWhenTimeoutEventMissingSide() {
+        var scenario =
+            factory
+                .newScenario()
+                .createUser("sub-admin")
+                .createInstitution("Test Institution")
+                .addMember("sub-admin", InstitutionRole.ADMIN)
+                .createTeam("Test Team")
+                .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+                .createEvent("Test Team", "Opponent Team", EventKind.TIMEOUT, 1800, Side.OURS)
+                .build();
+
+        var token = tokenHelper.issueAccessToken("sub-admin");
+        var eventId = scenario.events().getFirst().getId();
+        var request =
+            CreateEventRequest.builder()
+                .kind(EventKind.TIMEOUT)
+                .clockSeconds(2700)
+                .side(null)
+                .build();
+
+        ResponseEntity<EventDto> response =
+            eventTestClient.putEvent(
+                token,
+                scenario.institution().getId(),
+                scenario.teams().getFirst().getId(),
+                scenario.matches().getFirst().getId(),
+                eventId,
+                request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+      }
+
+      @Test
+      void shouldReturnBadRequestWhenShotEventMissingParticipants() {
+        var scenario =
+            factory
+                .newScenario()
+                .createUser("sub-admin")
+                .createInstitution("Test Institution")
+                .addMember("sub-admin", InstitutionRole.ADMIN)
+                .createTeam("Test Team")
+                .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+                .createEvent("Test Team", "Opponent Team", EventKind.SHOT, 1800, Side.OURS)
+                .build();
+
+        var token = tokenHelper.issueAccessToken("sub-admin");
+        var eventId = scenario.events().getFirst().getId();
+
+        var request =
+            CreateEventRequest.builder()
+                .kind(EventKind.SHOT)
+                .clockSeconds(2700)
+                .shotResult(ShotResult.CENTER)
+                .shotZone(Zone.CENTER)
+                .shotConverted(true)
+                .build();
+
+        ResponseEntity<EventDto> response =
+            eventTestClient.putEvent(
+                token,
+                scenario.institution().getId(),
+                scenario.teams().getFirst().getId(),
+                scenario.matches().getFirst().getId(),
+                eventId,
+                request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+      }
+
+      @Test
+      void shouldReturnBadRequestWhenShotEventMissingShotResult() {
+        var scenario =
+            factory
+                .newScenario()
+                .createUser("sub-admin")
+                .createUser("sub-player")
+                .createInstitution("Test Institution")
+                .addMember("sub-admin", InstitutionRole.ADMIN)
+                .addMember("sub-player", InstitutionRole.MEMBER)
+                .createTeam("Test Team")
+                .addTeamMember("Test Team", "sub-player", 10, TeamRole.PLAYER)
+                .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+                .createAssignment("Test Team", "Opponent Team", "sub-player")
+                .createEvent("Test Team", "Opponent Team", EventKind.SHOT, 1800, Side.OURS)
+                .build();
+
+        var token = tokenHelper.issueAccessToken("sub-admin");
+        var eventId = scenario.events().getFirst().getId();
+
+        var participants =
+            Set.of(
+                new CreateEventParticipantRequest(
+                    ParticipantRole.PRIMARY,
+                    Side.OURS,
+                    scenario.getUser("sub-player").getId(),
+                    null),
+                new CreateEventParticipantRequest(
+                    ParticipantRole.SECONDARY, Side.OPPONENT, null, 7));
+
+        var request =
+            CreateEventRequest.builder()
+                .kind(EventKind.SHOT)
+                .clockSeconds(2700)
+                .shotZone(Zone.CENTER)
+                .shotConverted(true)
+                .participants(participants)
+                .build();
+
+        ResponseEntity<EventDto> response =
+            eventTestClient.putEvent(
+                token,
+                scenario.institution().getId(),
+                scenario.teams().getFirst().getId(),
+                scenario.matches().getFirst().getId(),
+                eventId,
+                request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+      }
+
+      @Test
+      void shouldReturnBadRequestWhenSanctionEventMissingSanction() {
+        var scenario =
+            factory
+                .newScenario()
+                .createUser("sub-admin")
+                .createUser("sub-player")
+                .createInstitution("Test Institution")
+                .addMember("sub-admin", InstitutionRole.ADMIN)
+                .addMember("sub-player", InstitutionRole.MEMBER)
+                .createTeam("Test Team")
+                .addTeamMember("Test Team", "sub-player", 10, TeamRole.PLAYER)
+                .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+                .createAssignment("Test Team", "Opponent Team", "sub-player")
+                .createEvent("Test Team", "Opponent Team", EventKind.SANCTION, 1800, Side.OURS)
+                .build();
+
+        var token = tokenHelper.issueAccessToken("sub-admin");
+        var eventId = scenario.events().getFirst().getId();
+
+        var participants =
+            Set.of(
+                new CreateEventParticipantRequest(
+                    ParticipantRole.PRIMARY,
+                    Side.OURS,
+                    scenario.getUser("sub-player").getId(),
+                    null));
+
+        var request =
+            CreateEventRequest.builder()
+                .kind(EventKind.SANCTION)
+                .clockSeconds(2700)
+                .participants(participants)
+                .build();
+
+        ResponseEntity<EventDto> response =
+            eventTestClient.putEvent(
+                token,
+                scenario.institution().getId(),
+                scenario.teams().getFirst().getId(),
+                scenario.matches().getFirst().getId(),
+                eventId,
+                request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+      }
+
+      @Test
+      void shouldReturnBadRequestWhenFoulEventMissingFoulType() {
+        var scenario =
+            factory
+                .newScenario()
+                .createUser("sub-admin")
+                .createUser("sub-player")
+                .createInstitution("Test Institution")
+                .addMember("sub-admin", InstitutionRole.ADMIN)
+                .addMember("sub-player", InstitutionRole.MEMBER)
+                .createTeam("Test Team")
+                .addTeamMember("Test Team", "sub-player", 10, TeamRole.PLAYER)
+                .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+                .createAssignment("Test Team", "Opponent Team", "sub-player")
+                .createEvent("Test Team", "Opponent Team", EventKind.FOUL, 1800, Side.OURS)
+                .build();
+
+        var token = tokenHelper.issueAccessToken("sub-admin");
+        var eventId = scenario.events().getFirst().getId();
+
+        var participants =
+            Set.of(
+                new CreateEventParticipantRequest(
+                    ParticipantRole.PRIMARY,
+                    Side.OURS,
+                    scenario.getUser("sub-player").getId(),
+                    null));
+
+        var request =
+            CreateEventRequest.builder()
+                .kind(EventKind.FOUL)
+                .clockSeconds(2700)
+                .participants(participants)
+                .build();
+
+        ResponseEntity<EventDto> response =
+            eventTestClient.putEvent(
+                token,
+                scenario.institution().getId(),
+                scenario.teams().getFirst().getId(),
+                scenario.matches().getFirst().getId(),
+                eventId,
+                request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+      }
+
+      @Test
+      void shouldReturnBadRequestWhenSubstitutionEventHasWrongNumberOfParticipants() {
+        var scenario =
+            factory
+                .newScenario()
+                .createUser("sub-admin")
+                .createUser("sub-player")
+                .createInstitution("Test Institution")
+                .addMember("sub-admin", InstitutionRole.ADMIN)
+                .addMember("sub-player", InstitutionRole.MEMBER)
+                .createTeam("Test Team")
+                .addTeamMember("Test Team", "sub-player", 10, TeamRole.PLAYER)
+                .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+                .createEvent("Test Team", "Opponent Team", EventKind.SUBSTITUTION, 1800, Side.OURS)
+                .build();
+
+        var token = tokenHelper.issueAccessToken("sub-admin");
+        var eventId = scenario.events().getFirst().getId();
+
+        var participants =
+            Set.of(
+                new CreateEventParticipantRequest(
+                    ParticipantRole.PRIMARY,
+                    Side.OURS,
+                    scenario.getUser("sub-player").getId(),
+                    null));
+
+        var request =
+            CreateEventRequest.builder()
+                .kind(EventKind.SUBSTITUTION)
+                .clockSeconds(2700)
+                .participants(participants)
+                .build();
+
+        ResponseEntity<EventDto> response =
+            eventTestClient.putEvent(
+                token,
+                scenario.institution().getId(),
+                scenario.teams().getFirst().getId(),
+                scenario.matches().getFirst().getId(),
+                eventId,
+                request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+      }
+
+      @Test
+      void shouldReturnBadRequestWhenTurnoverEventMissingTurnoverReason() {
+        var scenario =
+            factory
+                .newScenario()
+                .createUser("sub-admin")
+                .createUser("sub-player")
+                .createInstitution("Test Institution")
+                .addMember("sub-admin", InstitutionRole.ADMIN)
+                .addMember("sub-player", InstitutionRole.MEMBER)
+                .createTeam("Test Team")
+                .addTeamMember("Test Team", "sub-player", 10, TeamRole.PLAYER)
+                .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+                .createAssignment("Test Team", "Opponent Team", "sub-player")
+                .createEvent("Test Team", "Opponent Team", EventKind.TURNOVER, 1800, Side.OURS)
+                .build();
+
+        var token = tokenHelper.issueAccessToken("sub-admin");
+        var eventId = scenario.events().getFirst().getId();
+
+        var participants =
+            Set.of(
+                new CreateEventParticipantRequest(
+                    ParticipantRole.PRIMARY,
+                    Side.OURS,
+                    scenario.getUser("sub-player").getId(),
+                    null));
+
+        var request =
+            CreateEventRequest.builder()
+                .kind(EventKind.TURNOVER)
+                .clockSeconds(2700)
+                .participants(participants)
+                .build();
+
+        ResponseEntity<EventDto> response =
+            eventTestClient.putEvent(
+                token,
+                scenario.institution().getId(),
+                scenario.teams().getFirst().getId(),
+                scenario.matches().getFirst().getId(),
+                eventId,
+                request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+      }
+    }
+  }
+
+  @Nested
   class GetEventById {
 
     @Test

@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -130,7 +131,40 @@ public class EventController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-
+    /* PUT */
+    @Operation(
+            summary = "Update event by ID",
+            description = "Updates an event by its ID, Only admins can update events. This endpoint does not support partial updates")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Event updated successfully"),
+        @ApiResponse(
+                responseCode = "400",
+                description =
+                        "Bad Request - Invalid request or event participant is not assigned to the"
+                                + " match"),
+        @ApiResponse(
+                responseCode = "403",
+                description = "Forbidden - User is not an admin of the institution"),
+        @ApiResponse(
+                responseCode = "404",
+                description =
+                        "Not Found - Institution/Team/Event does not exist or user is not"
+                                + " institution member")
+    })
+    @PutMapping("/{id:\\d+}")
+    public ResponseEntity<EventDto> updateEvent(
+            @PathVariable Long institutionId,
+            @PathVariable Long teamId,
+            @PathVariable Long matchId,
+            @PathVariable Long id,
+            @CurrentUserId Long currentUserId,
+            @Valid @RequestBody CreateEventRequest request) {
+        Event event =
+                eventService.updateEvent(
+                        institutionId, teamId, matchId, id, request, currentUserId);
+        EventDto eventDto = EventDto.fromEntity(event);
+        return ResponseEntity.ok(eventDto);
+    }
 
     /* DELETE */
     @Operation(
@@ -145,7 +179,7 @@ public class EventController {
                 responseCode = "404",
                 description =
                         "Not Found - Institution/Team/Event does not exist or user is not"
-                            + " institution member")
+                                + " institution member")
     })
     @DeleteMapping("/{id:\\d+}")
     public ResponseEntity<Void> deleteEvent(
