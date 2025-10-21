@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
     Modal,
     View,
@@ -43,6 +43,12 @@ export default function ThemedDropdown({
         onChange(option);
         setVisible(false);
     };
+
+    useEffect(() => {
+        if (isLocked) {
+            onChange(options[0]);
+        }
+    }, [isLocked]);
 
     return (
         <View>

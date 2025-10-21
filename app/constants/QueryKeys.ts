@@ -30,6 +30,12 @@ export const QUERY_KEYS = {
   matches: (institutionId: number, teamId: number) => ['matches', institutionId, teamId] as const,
   match: (institutionId: number, teamId: number, matchId: number) => ['match', institutionId, teamId, matchId] as const,
   matchPlayers: (institutionId: number, teamId: number, matchId: number) => ['match-players', institutionId, teamId, matchId] as const,
+  
+  // Event queries
+  matchEvents: (institutionId: number, teamId: number, matchId: number) => ['match-events', institutionId, teamId, matchId] as const,
+  
+  // Stats queries
+  matchStats: (institutionId: number, teamId: number, matchId: number) => ['match-stats', institutionId, teamId, matchId] as const,
 } as const;
 
 export type QueryKeys = typeof QUERY_KEYS;

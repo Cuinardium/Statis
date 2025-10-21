@@ -198,3 +198,23 @@ export class ConflictError extends ApiError {
     super(409, 'CONFLICT', details);
   }
 }
+
+// Stats
+export type {
+  ShotZoneStats,
+  ShotResultStats,
+  GoalkeeperSavesPerShotZone,
+  GoalkeeperSavesPerShotResult,
+  FoulCount,
+  TurnoverCount,
+  MatchStatsDto
+} from './schemas/stats.schemas';
+export {
+  shotZoneStatsSchema,
+  shotResultStatsSchema,
+  goalkeeperSavesPerShotZoneSchema,
+  goalkeeperSavesPerShotResultSchema,
+  foulCountSchema,
+  turnoverCountSchema,
+  matchStatsDtoSchema
+} from './schemas/stats.schemas';

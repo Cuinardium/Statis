@@ -35,8 +35,24 @@ export const AddTeamMembersModal: React.FC<AddTeamMembersModalProps> = ({
     () => {
       Alert.alert("Éxito", "Miembro agregado al equipo");
     },
-    (error) => {
-      Alert.alert("Error", error.message || "No se pudo agregar el miembro");
+    (error: any) => {
+      let errorMessage = "No se pudo agregar el miembro";
+      
+      // Check for specific error codes
+      if (error.response?.status === 409) {
+        const errorCode = error.response?.data?.code;
+        if (errorCode === 'USER_ALREADY_IN_TEAM') {
+          errorMessage = "Este usuario ya es miembro del equipo";
+        } else if (errorCode === 'USER_IS_NOT_MEMBER') {
+          errorMessage = "Solo usuarios con rol MEMBER pueden ser agregados a equipos.\nLos ADMIN y CREATOR no pueden ser jugadores.";
+        } else {
+          errorMessage = "Conflicto: " + (error.response?.data?.message || error.message);
+        }
+      } else {
+        errorMessage = error.message || errorMessage;
+      }
+      
+      Alert.alert("Error", errorMessage);
     },
   );
 
@@ -71,7 +87,9 @@ export const AddTeamMembersModal: React.FC<AddTeamMembersModalProps> = ({
   const membersToAdd =
     institutionMembers?.filter(
       (member) =>
-        member.role !== "CREATOR" &&
+        // Only MEMBER role can be added to teams (not ADMIN or CREATOR)
+        member.role === "MEMBER" &&
+        // Don't show users already in the team
         !teamMembers?.some((teamMember) => teamMember.userId === member.userId),
     ) || [];
 

@@ -251,20 +251,20 @@ export const MemberItem = ({
                 : `¿Degradar a ${user.name} a Miembro?`}
             </Text>
 
-            <View style={tw`flex-row justify-end space-x-3`}>
+            <View style={tw`flex-row`}>
               <TouchableOpacity
                 onPress={() => setShowPromoteModal(false)}
-                style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
+                style={tw`bg-gray-600 px-6 py-3 rounded-lg flex-1 mr-2`}
               >
-                <Text style={tw`text-white font-semibold`}>Cancelar</Text>
+                <Text style={tw`text-white font-semibold text-center`}>Cancelar</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 onPress={handlePromote}
                 disabled={updateMember.isPending}
-                style={tw`bg-green-600 px-6 py-3 rounded-lg`}
+                style={tw`bg-green-600 px-6 py-3 rounded-lg flex-1`}
               >
-                <Text style={tw`text-white font-semibold`}>
+                <Text style={tw`text-white font-semibold text-center`}>
                   {updateMember.isPending ? "Actualizando..." : "Confirmar"}
                 </Text>
               </TouchableOpacity>

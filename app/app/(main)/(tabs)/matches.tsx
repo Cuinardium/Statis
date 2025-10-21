@@ -57,8 +57,46 @@ export default function MatchesScreen() {
 
     if(isPendingMatches || isPendingTeams || isPendingUser) {
         return (
-            <ThemedView style={tw`items-center justify-center`}>
+            <ThemedView style={tw`flex-1 items-center justify-center`}>
                 <ThemedText>Cargando...</ThemedText>
+            </ThemedView>
+        );
+    }
+
+    // Check if user has no teams
+    if (!teams || teams.length === 0) {
+        return (
+            <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
+                <ThemedText type="title" style={tw`mb-4 text-center`}>
+                    No tienes equipos
+                </ThemedText>
+                <ThemedText style={tw`text-center opacity-60`}>
+                    Debes ser agregado a un equipo para ver partidos
+                </ThemedText>
+            </ThemedView>
+        );
+    }
+
+    // Check if user has no matches
+    if (!matches || matches.length === 0) {
+        return (
+            <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
+                <ThemedText type="title" style={tw`mb-4 text-center`}>
+                    No hay partidos
+                </ThemedText>
+                <ThemedText style={tw`text-center opacity-60 mb-6`}>
+                    Los administradores pueden crear partidos desde el botón +
+                </ThemedText>
+                {!isLoading && (role === "ADMIN" || role === "CREATOR") && (
+                    <Pressable
+                        onPress={() => router.push("/match/match-create")}
+                        style={[{backgroundColor: theme.primary}, tw`rounded-full px-6 py-3`]}
+                    >
+                        <ThemedText style={{color: theme.onPrimary}}>
+                            Crear Partido
+                        </ThemedText>
+                    </Pressable>
+                )}
             </ThemedView>
         );
     }
@@ -91,6 +129,13 @@ export default function MatchesScreen() {
                         userId={user?.id!}
                         />
                 )}
+                ListEmptyComponent={
+                    <View style={tw`py-8`}>
+                        <ThemedText style={tw`text-center opacity-60`}>
+                            No hay partidos próximos
+                        </ThemedText>
+                    </View>
+                }
                 showsVerticalScrollIndicator={true}
                 contentContainerStyle={tw`px-6 pb-6`}
             />
@@ -121,6 +166,13 @@ export default function MatchesScreen() {
                         userId={user?.id!}
                     />
                 )}
+                ListEmptyComponent={
+                    <View style={tw`py-8`}>
+                        <ThemedText style={tw`text-center opacity-60`}>
+                            No hay partidos pasados
+                        </ThemedText>
+                    </View>
+                }
                 showsVerticalScrollIndicator={true}
                 contentContainerStyle={tw`px-4 pb-20`}
             />

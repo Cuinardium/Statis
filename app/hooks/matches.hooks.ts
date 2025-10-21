@@ -47,10 +47,14 @@ export function useUserMatches(params?: {
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 
+  // If dependencies are loading, we're pending
+  // If user has no teams, we're not pending (empty result)
+  const isPending = isPendingTeams || isPendingInstitution || 
+    (teamIds.length > 0 && matchesQuery.isPending);
 
   return {
     matches: matchesQuery.data,
-    isPending: matchesQuery.isPending
+    isPending
   }
 }
 

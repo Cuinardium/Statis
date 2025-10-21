@@ -11,6 +11,7 @@ import ThemedButton from "@/components/shared/ThemedButton";
 import ThemedMatchRow from "@/components/shared/ThemedMatchRow";
 import {useCurrentUser} from "@/hooks/users.hooks";
 import {useUserInstitution} from "@/hooks/institutions.hooks";
+import {useMatchEvents} from "@/hooks/events.hooks";
 import {ThemedView} from "@/components/shared/ThemedView";
 
 export default function MatchDetailScreen() {
@@ -21,11 +22,16 @@ export default function MatchDetailScreen() {
     const {match, isPending: isPendingMatch} = useMatchDetails(+teamId, +matchId);
     const {matchPlayers, isPending: isPendingMatchPlayers} = useMatchPlayers(+teamId, +matchId);
     const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
+    const {events, isPending: isPendingEvents} = useMatchEvents(
+        institutionId || 0,
+        +teamId,
+        +matchId
+    );
 
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
 
-    if (isPendingUser || isPendingMatch || isPendingTeams || isPendingMatchPlayers || isPendingInstitution) {
+    if (isPendingUser || isPendingMatch || isPendingTeams || isPendingMatchPlayers || isPendingInstitution || isPendingEvents) {
         return (
             <ThemedView style={tw`items-center justify-center`}>
                 <ThemedText>Cargando...</ThemedText>
@@ -34,6 +40,7 @@ export default function MatchDetailScreen() {
     }
 
     const teamName = teams.find((t) => t?.id === match?.teamId)?.name ?? "Desconocido";
+    const hasEvents = events && events.length > 0;
 
     return (
         <ThemedView style={tw`px-6`}>
@@ -62,17 +69,30 @@ export default function MatchDetailScreen() {
 
             <ThemedButton
                 style={tw`mb-6 items-center`}
-                onPress={() => router.push({
-                    pathname: '/(main)/input',
-                    params: {
-                        matchId: matchId as string,
-                        teamId: teamId as string,
-                        institutionId: institutionId?.toString() || ''
+                onPress={() => {
+                    if (hasEvents) {
+                        router.push({
+                            pathname: '/(main)/stats',
+                            params: {
+                                matchId: matchId as string,
+                                teamId: teamId as string,
+                                institutionId: institutionId?.toString() || ''
+                            }
+                        });
+                    } else {
+                        router.push({
+                            pathname: '/(main)/input',
+                            params: {
+                                matchId: matchId as string,
+                                teamId: teamId as string,
+                                institutionId: institutionId?.toString() || ''
+                            }
+                        });
                     }
-                })}
+                }}
             >
                 <ThemedText style={{color: theme.onPrimary}}>
-                    Cargar informacion de partido
+                    {hasEvents ? 'Estadísticas de partido' : 'Cargar información de partido'}
                 </ThemedText>
             </ThemedButton>
         </ThemedView>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, TextInput, FlatList, ActivityIndicator, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -185,24 +185,8 @@ export default function MatchInputScreen() {
   }, [viewMode]);
 
   const loadPlayers = async () => {
-    // In demo mode, use mock data
-    if (!matchId || !teamId || !institutionId) {
-      const mockPlayers: Player[] = [
-        { id: 1, number: 1, name: 'Jugador 1' },
-        { id: 2, number: 2, name: 'Jugador 2' },
-        { id: 3, number: 3, name: 'Jugador 3' },
-        { id: 4, number: 4, name: 'Jugador 4' },
-        { id: 5, number: 5, name: 'Jugador 5' },
-        { id: 6, number: 6, name: 'Jugador 6' },
-        { id: 7, number: 7, name: 'Jugador 7' },
-        { id: 8, number: 8, name: 'Jugador 8' },
-        { id: 9, number: 9, name: 'Jugador 9' },
-        { id: 10, number: 10, name: 'Jugador 10' },
-      ];
-      setOurPlayers(mockPlayers);
-      // Initially, assume first 7 are fielded, rest are bench
-      setFieldedPlayers(mockPlayers.slice(0, 7));
-      setBenchPlayers(mockPlayers.slice(7));
+
+    if (!institutionId || !teamId || !matchId) {
       return;
     }
 
@@ -381,13 +365,58 @@ export default function MatchInputScreen() {
     setPendingParticipantRole(null);
   };
 
-  const removeParticipant = (index: number) => {
-    if (!pendingEvent) return;
-    setPendingEvent({
-      ...pendingEvent,
-      participants: pendingEvent.participants.filter((_, i) => i !== index)
+  const removeParticipant = useCallback((index: number) => {
+    setPendingEvent(prev => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        participants: prev.participants.filter((_, i) => i !== index)
+      };
     });
-  };
+  }, []);
+
+  // Optimized handlers with useCallback
+  const handlePlayerSelect = useCallback((
+    player: Player, 
+    role: ParticipantRole, 
+    side: 'OURS', 
+    replaceExisting: boolean
+  ) => {
+    const newParticipant: EventParticipant = {
+      role,
+      side,
+      userId: player.id,
+      displayName: `${player.name} (#${player.number})`
+    };
+    
+    setPendingEvent(prev => {
+      if (!prev) return null;
+      if (replaceExisting) {
+        return {
+          ...prev,
+          participants: [newParticipant]
+        };
+      } else {
+        return {
+          ...prev,
+          participants: [
+            ...prev.participants.filter(p => p.role !== role),
+            newParticipant
+          ]
+        };
+      }
+    });
+  }, []);
+
+  const handleRemoveParticipant = useCallback((role: ParticipantRole, side: Side) => {
+    setPendingEvent(prev => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        participants: prev.participants.filter(p => !(p.role === role && p.side === side))
+      };
+    });
+  }, []);
 
   const submitEvent = async () => {
     if (!pendingEvent) return;
@@ -534,7 +563,6 @@ export default function MatchInputScreen() {
             sanction: pendingEvent.sanction,
             foulType: pendingEvent.foulType,
             turnoverReason: pendingEvent.turnoverReason,
-            side: pendingEvent.side,
             participants: pendingEvent.participants.map(p => ({
               role: p.role,
               side: p.side,
@@ -637,21 +665,26 @@ export default function MatchInputScreen() {
     const mappedParticipants: EventParticipant[] = (event.participants || []).map(p => ({
       ...p,
       displayName: p.userId
-        ? ourPlayers.find(player => player.id === p.userId)?.name || `Jugador #${p.userId}`
+        ? fieldedPlayers.find(player => player.id === p.userId)?.name ||
+          ourPlayers.find(player => player.id === p.userId)?.name || 
+          `Jugador #${p.userId}`
         : p.opponentShirtNumber
         ? `Rival #${p.opponentShirtNumber}`
         : 'Desconocido'
     }));
 
+    // Determine side from participants if available
+    const determinedSide = mappedParticipants.length > 0 ? mappedParticipants[0].side : undefined;
+
     setPendingEvent({
       kind: event.kind,
-      shotResult: event.shotResult,
-      shotZone: event.shotZone,
-      shotConverted: event.shotConverted,
-      sanction: event.sanction,
-      foulType: event.foulType,
-      turnoverReason: event.turnoverReason,
-      side: event.side,
+      shotResult: event.shotResult ?? undefined,
+      shotZone: event.shotZone ?? undefined,
+      shotConverted: event.shotConverted ?? undefined,
+      sanction: event.sanction ?? undefined,
+      foulType: event.foulType ?? undefined,
+      turnoverReason: event.turnoverReason ?? undefined,
+      side: determinedSide,
       participants: mappedParticipants
     });
     setViewMode('input');
@@ -670,23 +703,84 @@ export default function MatchInputScreen() {
     setFinishMatchModal(true);
   };
 
-  const confirmFinishMatch = () => {
+  const confirmFinishMatch = async () => {
     setFinishMatchModal(false);
     
-    const modeText = matchId && teamId && institutionId 
-      ? 'guardados en el servidor'
-      : 'guardados localmente (modo demo)';
-    
-    Toast.show({
-      type: 'success',
-      text1: 'Partido Finalizado',
-      text2: `${registeredEvents.length} evento(s) ${modeText}`,
-      visibilityTime: 3000
-    });
+    // Debugging: Fetch events from API to verify they were saved correctly
+    if (matchId && teamId && institutionId) {
+      try {
+        const apiEvents = await EventsService.getMatchEvents(institutionId, teamId, matchId);
+        
+        console.log('=== EVENTOS EN LA API ===');
+        console.log(`Total de eventos: ${apiEvents.length}`);
+        apiEvents.forEach((event, index) => {
+          console.log(`\nEvento ${index + 1}:`, {
+            id: event.id,
+            kind: event.kind,
+            clockSeconds: event.clockSeconds,
+            participants: event.participants,
+            shotZone: event.shotZone,
+            shotResult: event.shotResult,
+            shotConverted: event.shotConverted,
+            sanction: event.sanction,
+            foulType: event.foulType,
+            turnoverReason: event.turnoverReason
+          });
+        });
+        
+        // Show alert with event details
+        const eventSummary = apiEvents.map((e, i) => 
+          `${i + 1}. ${eventKindLabels[e.kind]} (${e.clockSeconds}s)`
+        ).join('\n');
+        
+        Toast.show({
+          type: 'success',
+          text1: 'Partido Finalizado',
+          text2: `${apiEvents.length} evento(s) verificados en la API`,
+          visibilityTime: 4000
+        });
 
-    setTimeout(() => {
-      router.back();
-    }, 1000);
+        // Show detailed list in console and toast
+        console.log('\n=== RESUMEN DE EVENTOS ===');
+        console.log(eventSummary);
+        
+        setTimeout(() => {
+          Toast.show({
+            type: 'info',
+            text1: 'Eventos Registrados',
+            text2: 'Ver consola para detalles completos',
+            visibilityTime: 3000
+          });
+        }, 500);
+
+        setTimeout(() => {
+          router.back();
+        }, 2000);
+        
+      } catch (error) {
+        console.error('Error al verificar eventos:', error);
+        Toast.show({
+          type: 'error',
+          text1: 'Error',
+          text2: 'No se pudieron verificar los eventos en la API',
+          visibilityTime: 3000
+        });
+        setTimeout(() => {
+          router.back();
+        }, 2000);
+      }
+    } else {
+      // Demo mode
+      Toast.show({
+        type: 'success',
+        text1: 'Partido Finalizado',
+        text2: `${registeredEvents.length} evento(s) en modo demo`,
+        visibilityTime: 3000
+      });
+      setTimeout(() => {
+        router.back();
+      }, 1000);
+    }
   };
 
   const validateEvent = (event: PendingEvent): { valid: boolean; error?: string } => {
@@ -769,14 +863,20 @@ export default function MatchInputScreen() {
         break;
       case 'TIMEOUT':
       case 'THROW_IN':
-        summary += ` - ${event.side === 'OURS' ? 'Nuestro' : 'Rival'}`;
+        // Determine side from participants
+        const timeoutSide = event.participants && event.participants.length > 0 
+          ? event.participants[0].side 
+          : undefined;
+        summary += timeoutSide ? ` - ${timeoutSide === 'OURS' ? 'Nuestro' : 'Rival'}` : '';
         break;
     }
 
     if (event.participants && event.participants.length > 0) {
       const participantNames = event.participants.map(p => 
         p.userId
-          ? ourPlayers.find(player => player.id === p.userId)?.name || `Jugador #${p.userId}`
+          ? fieldedPlayers.find(player => player.id === p.userId)?.name || 
+            ourPlayers.find(player => player.id === p.userId)?.name || 
+            `Jugador #${p.userId}`
           : p.opponentShirtNumber
           ? `Rival #${p.opponentShirtNumber}`
           : 'Desconocido'
@@ -792,7 +892,7 @@ export default function MatchInputScreen() {
     <View style={tw`flex-1`}>
       <View style={tw`px-6 py-4`}>
         <View style={tw`flex-row items-center justify-between mb-4`}>
-          <ThemedText type="title">
+          <ThemedText type="subtitle">
             Eventos Registrados ({registeredEvents.length})
           </ThemedText>
           <TouchableOpacity onPress={() => setViewMode('input')}>
@@ -803,12 +903,12 @@ export default function MatchInputScreen() {
         {isLoadingEvents ? (
           <View style={tw`flex-1 justify-center items-center py-20`}>
             <ActivityIndicator size="large" color="#22c55e" />
-            <Text style={tw`text-gray-400 text-lg mt-4`}>Cargando eventos...</Text>
+            <ThemedText style={tw`text-lg mt-4 opacity-60`}>Cargando eventos...</ThemedText>
           </View>
         ) : registeredEvents.length === 0 ? (
           <View style={tw`flex-1 justify-center items-center py-20`}>
-            <MaterialIcons name="event-note" size={64} color="#4b5563" />
-            <Text style={tw`text-gray-400 text-lg mt-4`}>No hay eventos registrados</Text>
+            <MaterialIcons name="event-note" size={64} color={theme.icon} />
+            <ThemedText style={tw`text-lg mt-4 opacity-60`}>No hay eventos registrados</ThemedText>
             <View style={tw`mt-6`}>
               <ThemedButton
                 onPress={() => setViewMode('input')}
@@ -840,13 +940,13 @@ export default function MatchInputScreen() {
                             {formatTime(item.clockSeconds)}
                           </Text>
                         </View>
-                        <Text style={tw`text-white font-bold text-base`}>
+                        <ThemedText type="defaultSemiBold" style={tw`text-base`}>
                           {eventKindLabels[item.kind]}
-                        </Text>
+                        </ThemedText>
                       </View>
-                      <Text style={tw`text-gray-300 text-sm`}>
+                      <ThemedText style={tw`text-sm opacity-70`}>
                         {getEventSummary(item)}
-                      </Text>
+                      </ThemedText>
                     </View>
                     <View style={tw`flex-row`}>
                       <TouchableOpacity
@@ -871,13 +971,16 @@ export default function MatchInputScreen() {
 
             {/* Floating Submit Button */}
             <View style={[tw`absolute bottom-0 left-0 right-0 p-4 border-t-2`, 
-              { backgroundColor: 'rgba(0, 0, 0, 0.9)', borderTopColor: '#374151' }
+              { 
+                backgroundColor: colorScheme === 'dark' ? 'rgba(0, 0, 0, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+                borderTopColor: theme.icon 
+              }
             ]}>
               <ThemedButton
                 onPress={finishMatch}
                 title="Terminar Partido"
                 variant="primary"
-                style={tw`rounded-xl py-1`}
+                style={tw`rounded-xl py-3`}
               />
             </View>
           </View>
@@ -886,8 +989,8 @@ export default function MatchInputScreen() {
     </View>
   );
 
-  // Reusable player picker components
-  const PlayerPicker = ({ 
+  // Memoized player list for better performance
+  const PlayerPicker = useCallback(({ 
     role, 
     side, 
     label, 
@@ -906,10 +1009,7 @@ export default function MatchInputScreen() {
       return (
         <ThemedPlayerCard
           playerName={existingPlayer.displayName || ''}
-          onRemove={() => setPendingEvent({
-            ...pendingEvent!,
-            participants: pendingEvent!.participants.filter(p => !(p.role === role && p.side === side))
-          })}
+          onRemove={() => handleRemoveParticipant(role, side)}
         />
       );
     }
@@ -919,34 +1019,16 @@ export default function MatchInputScreen() {
         <ThemedText style={tw`text-sm mb-2 opacity-60`}>{label}</ThemedText>
         {isLoadingPlayers ? (
           <ActivityIndicator color="#22c55e" />
+        ) : fieldedPlayers.length === 0 ? (
+          <ThemedText style={tw`text-center opacity-60 py-2`}>
+            No hay jugadores convocados para este partido
+          </ThemedText>
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {ourPlayers.map(player => (
+            {fieldedPlayers.map(player => (
               <TouchableOpacity
                 key={player.id}
-                onPress={() => {
-                  const newParticipant: EventParticipant = {
-                    role,
-                    side,
-                    userId: player.id,
-                    displayName: `${player.name} (#${player.number})`
-                  };
-                  
-                  if (replaceExisting) {
-                    setPendingEvent({
-                      ...pendingEvent!,
-                      participants: [newParticipant]
-                    });
-                  } else {
-                    setPendingEvent({
-                      ...pendingEvent!,
-                      participants: [
-                        ...pendingEvent!.participants.filter(p => p.role !== role),
-                        newParticipant
-                      ]
-                    });
-                  }
-                }}
+                onPress={() => handlePlayerSelect(player, role, side, replaceExisting)}
                 style={tw`${color} rounded-lg px-3 py-2 mr-2`}
               >
                 <Text style={[tw`font-semibold`, { color: '#ffffff' }]}>
@@ -958,9 +1040,9 @@ export default function MatchInputScreen() {
         )}
       </View>
     );
-  };
+  }, [pendingEvent?.participants, fieldedPlayers, isLoadingPlayers, handlePlayerSelect, handleRemoveParticipant]);
 
-  const OpponentPicker = ({ 
+  const OpponentPicker = useCallback(({ 
     role, 
     label, 
     color = 'bg-orange-700' 
@@ -975,10 +1057,7 @@ export default function MatchInputScreen() {
       return (
         <ThemedPlayerCard
           playerName={existingPlayer.displayName || ''}
-          onRemove={() => setPendingEvent({
-            ...pendingEvent!,
-            participants: pendingEvent!.participants.filter(p => !(p.role === role && p.side === 'OPPONENT'))
-          })}
+          onRemove={() => handleRemoveParticipant(role, 'OPPONENT')}
         />
       );
     }
@@ -996,7 +1075,7 @@ export default function MatchInputScreen() {
         </TouchableOpacity>
       </View>
     );
-  };
+  }, [pendingEvent?.participants, handleRemoveParticipant]);
 
   // Render event-specific form
   const renderEventForm = () => {
@@ -1304,20 +1383,7 @@ export default function MatchInputScreen() {
                     {fieldedPlayers.map(player => (
                       <TouchableOpacity
                         key={player.id}
-                        onPress={() => {
-                          setPendingEvent({
-                            ...pendingEvent!,
-                            participants: [
-                              {
-                                role: 'PRIMARY',
-                                side: 'OURS',
-                                userId: player.id,
-                                displayName: `${player.name} (#${player.number})`
-                              },
-                              ...pendingEvent!.participants.filter(p => p.role !== 'PRIMARY')
-                            ]
-                          });
-                        }}
+                        onPress={() => handlePlayerSelect(player, 'PRIMARY', 'OURS', false)}
                         style={tw`bg-blue-600 rounded-lg px-3 py-2 mr-2`}
                       >
                         <Text style={tw`text-white font-semibold`}>
@@ -1347,20 +1413,7 @@ export default function MatchInputScreen() {
                     {benchPlayers.map(player => (
                       <TouchableOpacity
                         key={player.id}
-                        onPress={() => {
-                          setPendingEvent({
-                            ...pendingEvent!,
-                            participants: [
-                              ...pendingEvent!.participants.filter(p => p.role !== 'SECONDARY'),
-                              {
-                                role: 'SECONDARY',
-                                side: 'OURS',
-                                userId: player.id,
-                                displayName: `${player.name} (#${player.number})`
-                              }
-                            ]
-                          });
-                        }}
+                        onPress={() => handlePlayerSelect(player, 'SECONDARY', 'OURS', false)}
                         style={tw`bg-green-600 rounded-lg px-3 py-2 mr-2`}
                       >
                         <Text style={tw`text-white font-semibold`}>
@@ -1524,20 +1577,20 @@ export default function MatchInputScreen() {
             {/* Score */}
             <View style={tw`items-center mb-3`}>
               <View style={tw`flex-row items-center justify-center`}>
-                <Text style={tw`text-white text-3xl font-bold`}>{homeScore}</Text>
-                <Text style={tw`text-gray-500 text-2xl font-bold mx-4`}>-</Text>
-                <Text style={tw`text-white text-3xl font-bold`}>{awayScore}</Text>
+                <ThemedText type="title" style={tw`text-3xl`}>{homeScore}</ThemedText>
+                <ThemedText type="title" style={tw`text-2xl mx-4 opacity-50`}>-</ThemedText>
+                <ThemedText type="title" style={tw`text-3xl`}>{awayScore}</ThemedText>
               </View>
             </View>
 
             {/* Timer with Duration Button */}
             <View style={tw`flex-row items-center justify-center mb-2`}>
-              <Text style={tw`text-white text-2xl font-bold font-mono mr-3`}>
+              <ThemedText type="title" style={tw`text-2xl font-mono mr-3`}>
                 {formatTime(seconds)}
-              </Text>
+              </ThemedText>
               <TouchableOpacity
                 onPress={toggleHalfDuration}
-                style={tw`bg-gray-700 px-3 py-1.5 rounded-lg`}
+                style={tw`bg-gray-800 px-3 py-1.5 rounded-lg`}
               >
                 <Text style={tw`text-green-500 text-sm font-semibold`}>
                   {halfDuration}m
@@ -1549,7 +1602,7 @@ export default function MatchInputScreen() {
             <View style={tw`flex-row items-center justify-center`}>
               <TouchableOpacity
                 onPress={() => adjustTime(-10)}
-                style={tw`bg-gray-700 w-10 h-10 rounded-full items-center justify-center`}
+                style={tw`bg-gray-800 w-10 h-10 rounded-full items-center justify-center`}
               >
                 <MaterialIcons name="replay-10" size={20} color="#22c55e" />
               </TouchableOpacity>
@@ -1563,7 +1616,7 @@ export default function MatchInputScreen() {
 
               <TouchableOpacity
                 onPress={() => adjustTime(10)}
-                style={tw`bg-gray-700 w-10 h-10 rounded-full items-center justify-center`}
+                style={tw`bg-gray-800 w-10 h-10 rounded-full items-center justify-center`}
               >
                 <MaterialIcons name="forward-10" size={20} color="#22c55e" />
               </TouchableOpacity>
@@ -1575,9 +1628,9 @@ export default function MatchInputScreen() {
         {viewMode === 'review' && (
           <View style={tw`items-center`}>
             <View style={tw`flex-row items-center justify-center`}>
-              <Text style={tw`text-white text-3xl font-bold`}>{homeScore}</Text>
-              <Text style={tw`text-gray-500 text-2xl font-bold mx-4`}>-</Text>
-              <Text style={tw`text-white text-3xl font-bold`}>{awayScore}</Text>
+              <ThemedText type="title" style={tw`text-3xl`}>{homeScore}</ThemedText>
+              <ThemedText type="title" style={tw`text-2xl mx-4 opacity-50`}>-</ThemedText>
+              <ThemedText type="title" style={tw`text-3xl`}>{awayScore}</ThemedText>
             </View>
           </View>
         )}
@@ -1662,7 +1715,7 @@ export default function MatchInputScreen() {
         <TextInput
           style={[
             tw`rounded-lg px-4 py-3 mb-4 text-lg`,
-            { backgroundColor: theme.inputBackground, color: theme.inputText }
+            { backgroundColor: theme.inputBackground, color: theme.text }
           ]}
           placeholder="Ej: 7"
           placeholderTextColor={theme.placeholderTextColor}

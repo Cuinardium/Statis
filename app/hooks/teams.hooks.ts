@@ -144,11 +144,14 @@ export function useUserTeams() {
   const teams = teamQueries.map((q) => q.data).filter(Boolean);
   const error = teamQueries.find((q) => q.error)?.error;
 
+  // If user is loaded but has no teams, we're not pending
+  const isPending = isPendingSelf || (teamIds.length > 0 && isPendingTeams);
+
   return {
     teams,
     teamIds,
     institutionId,
-    isPending: isPendingSelf || isPendingTeams,
+    isPending,
     error,
   };
 }
