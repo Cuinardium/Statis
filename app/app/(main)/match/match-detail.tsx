@@ -37,16 +37,14 @@ export default function MatchDetailScreen() {
         <View style={tw`flex-1 bg-black px-6`}>
             <StatusBar style="light"/>
 
-            {/* Header */}
             <View style={tw`flex-row items-center justify-between pt-12 pb-4`}>
                 <Pressable onPress={() => router.back()}>
                     <IconSymbol name="chevron.left" color="white" size={28}/>
                 </Pressable>
                 <ThemedText type="title">Detalle del Partido</ThemedText>
-                <View style={tw`w-7`}/> {/* spacer for layout symmetry */}
+                <View style={tw`w-7`}/>
             </View>
 
-            {/* Content */}
             <View style={tw`flex-1`}>
                 <ThemedMatchRow
                     pressable={false}
