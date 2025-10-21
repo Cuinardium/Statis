@@ -5,12 +5,13 @@ import {ThemedText} from "@/components/shared/ThemedText";
 import ThemedButton from "@/components/shared/ThemedButton";
 import ThemedTextInput from "@/components/shared/ThemedTextInput";
 import {useRouter} from "expo-router";
-import {Text} from "react-native";
+import {Pressable, Text, View} from "react-native";
 import {useCreateMatch} from "@/hooks/matches.hooks";
 import ThemedDropdown from "@/components/shared/ThemedDropdown";
 import {useUserInstitution} from "@/hooks/institutions.hooks";
 import {useUserTeams} from "@/hooks/teams.hooks";
 import ThemedDateTimePicker from "@/components/shared/ThemedDateTimePicker";
+import {IconSymbol} from "@/components/ui/IconSymbol";
 
 export default function CreateMatchScreen() {
 
@@ -43,8 +44,11 @@ export default function CreateMatchScreen() {
     );
 
     if(isPendingTeams || isPendingInstitution) {
-        // TODO: Loading screen
-        return <Text> Cargando... </Text>
+        return (
+            <View style={tw`flex-1 bg-black items-center justify-center`}>
+                <ThemedText>Cargando...</ThemedText>
+            </View>
+        );
     }
 
     const teamNames = teams.filter((t) => !!t).map((t) => t.name);
@@ -105,9 +109,13 @@ export default function CreateMatchScreen() {
     return (
         <ThemedView style={tw`flex-1 px-6`}>
 
-            <ThemedText type={"title"} style={tw`pb-2 pt-12 mb-12`}>
-                Crear Partido
-            </ThemedText>
+            <View style={tw`flex-row items-center justify-between pt-12 pb-4 mb-12`}>
+                <Pressable onPress={() => router.back()}>
+                    <IconSymbol name="chevron.left" color="white" size={28}/>
+                </Pressable>
+                <ThemedText type="title">Crear Partido</ThemedText>
+                <View style={tw`w-7`}/>
+            </View>
 
             <ThemedDropdown
                 leftIcon="groups"
