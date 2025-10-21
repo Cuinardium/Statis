@@ -18,7 +18,11 @@ export const Colors = {
     icon: '#687076',
     tabIconDefault: '#687076',
     tabIconSelected: '#00a63e',
-    error: '#e7000b'
+    error: '#e7000b',
+    redChipBackground: 'rgba(239, 68, 68, 0.2)',
+    yellowChipBackground: 'rgba(255, 223, 0, 0.2)',
+    greenChipBackground: 'rgba(34, 197, 94, 0.2)',
+    skeletonBackground: '#9ca3af',
   },
   dark: {
     text: '#ECEDEE',
@@ -34,6 +38,10 @@ export const Colors = {
     icon: '#9ca3af',
     tabIconInactive: '#9ca3af',
     tabIconActive: '#00a63e',
-    error: '#e7000b'
+    error: '#e7000b',
+    redChipBackground: 'rgba(239, 68, 68, 0.2)',
+    yellowChipBackground: 'rgba(255, 223, 0, 0.2)',
+    greenChipBackground: 'rgba(34, 197, 94, 0.2)',
+    skeletonBackground: '#9ca3af',
   },
 };

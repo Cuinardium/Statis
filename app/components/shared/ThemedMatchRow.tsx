@@ -1,5 +1,4 @@
-// components/HeaderRow.js
-import {View, Text, Pressable, useColorScheme} from "react-native";
+import {View, Animated, Easing, Pressable, useColorScheme} from "react-native";
 import tw from "twrnc";
 import {IconSymbol} from "../ui/IconSymbol";
 import {ThemedText} from "@/components/shared/ThemedText";
@@ -8,6 +7,7 @@ import {ThemedCard} from "@/components/shared/ThemedCard";
 import {useRouter} from "expo-router";
 import {useMatchPlayers} from "@/hooks/matches.hooks";
 import {useUserRole} from "@/hooks/institution-members.hooks";
+import {useEffect, useRef} from "react";
 
 
 type ThemedMatchRowProps = {
@@ -34,27 +34,93 @@ export default function ThemedMatchRow({
     const colorScheme = useColorScheme()
     const theme = Colors[colorScheme ?? "dark"];
 
+    const SkeletonOpacityStart = 1
+    const SkeletonOpacityTarget = 0.15
+    const SkeletonAnimationTime = 2000
+    const fadeAnim = useRef(new Animated.Value(SkeletonOpacityStart)).current; // Initial value for opacity
     const router = useRouter();
     const {role, isLoading:isPendingUserRole} = useUserRole();
     const {matchPlayers, isPending:isPendingMatchPlayers} = useMatchPlayers(teamId, matchId);
 
+    const fadeIn = () => {
+        const animate = () => {
+            Animated.sequence([
+                Animated.timing(fadeAnim, {
+                    toValue: SkeletonOpacityTarget,
+                    duration: SkeletonAnimationTime,
+                    easing: Easing.inOut(Easing.ease),
+                    useNativeDriver: true,
+                }),
+                Animated.timing(fadeAnim, {
+                    toValue: SkeletonOpacityStart,
+                    duration: SkeletonAnimationTime,
+                    easing: Easing.inOut(Easing.ease),
+                    useNativeDriver: true,
+                }),
+            ]).start(() => animate()); // recursively call itself, no reset jump
+        };
+
+        animate();
+    };
+
+    useEffect(fadeIn);
 
     if(isPendingMatchPlayers || isPendingUserRole) {
-        return <ThemedCard/>;
+        // skeleton
+        return (
+            <ThemedCard style={tw`mb-2`}>
+                <View style={tw`flex`}>
+                    <View style={tw`flex-row justify-between items-center mb-3`}>
+                        {/* TITLE */}
+                        <Animated.View style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground }, tw`w-7/10 h-7 rounded-lg`]}/>
+                    </View>
+
+                    <View style={tw`flex-row justify-between`}>
+                        <View style={tw`flex`}>
+                            {/* LOCATION */}
+                            <View style={tw`flex-row items-center mb-2`}>
+                                <Animated.View  style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground }, tw`w-6 h-5 rounded-lg`]} />
+                                <View style={tw`w-2`} />
+                                <Animated.View  style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground }, tw`w-1/2 h-5 rounded-lg`]} />
+                            </View>
+
+                            {/* STATUS */}
+                            <Animated.View  style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground }, tw` h-7 rounded-lg`]} />
+                        </View>
+
+                        {/* DATE */}
+                        <View style={tw`items-end justify-end`}>
+                            <Animated.View  style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground },tw`w-16 h-5 rounded-md`]} />
+                            <View style={tw`h-2`} />
+                            <Animated.View  style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground }, tw`w-20 h-7 rounded-md`]} />
+                        </View>
+                    </View>
+                </View>
+            </ThemedCard>
+        );
     }
 
     const iconSize = 20;
 
     const isAdmin = role === "ADMIN" || role === "CREATOR";
-    const listComplete = Array.isArray(matchPlayers) && matchPlayers.length === 16;
-    const listCompleteStatusText = listComplete ? "LISTA COMPLETA":"LISTA INCOMPLETA";
-    // TODO: use theme colors
-    const listCompleteBackground = listComplete ? "rgba(34, 197, 94, 0.2)" : "rgba(255, 223, 0, 0.2)";
+
+    // Ensure both arrays exist
+    const playerCount = Array.isArray(matchPlayers) ? matchPlayers.length : 0;
+
+    let listCompleteStatusText = "LISTA INCOMPLETA";
+    let listCompleteBackground = theme.redChipBackground;
+
+    if (playerCount >= 5 && playerCount < 16) {
+        listCompleteStatusText = "CONVOCADOS";
+        listCompleteBackground = theme.yellowChipBackground;
+    } else if (playerCount === 16) {
+        listCompleteStatusText = "LISTA COMPLETA";
+        listCompleteBackground = theme.greenChipBackground;
+    }
 
     const onPlayerList = Array.isArray(matchPlayers) && matchPlayers.some(p => p.userId === userId);
     const onPlayerListStatusText = onPlayerList ? "CONVOCADO" : "NO CONVOCADO"
-    // TODO: use theme colors
-    const onPlayerListBackground = onPlayerList ? "rgba(34, 197, 94, 0.2)" : "rgba(255, 223, 0, 0.2)";
+    const onPlayerListBackground = onPlayerList ? theme.greenChipBackground : theme.redChipBackground;
 
     const formatedMatchDate = matchDate.toLocaleDateString('en-GB', {
         day: '2-digit',
@@ -111,9 +177,8 @@ export default function ThemedMatchRow({
                                     <ThemedText style={tw`px-2 py-1`}>{onPlayerListStatusText}</ThemedText>
                                 </View>
                                 }
-                                {isAdmin && <View
-                                    style={[{backgroundColor: listCompleteBackground}, tw`rounded-lg`]}>
-                                    <ThemedText style={tw`px-2 py-1`}>{listCompleteStatusText}</ThemedText>
+                                {isAdmin && <View style={[tw`rounded-lg`, { backgroundColor: listCompleteBackground }]}>
+                                    <ThemedText style={tw`px-2 py-1`}>{`${listCompleteStatusText} : ${playerCount}/16`}</ThemedText>
                                 </View>
                                 }
                                 <View/>
