@@ -21,7 +21,6 @@ interface ThemedDateTimePickerProps {
     value?: Date;
     onChange: (value: Date) => void;
     placeholder?: string;
-    error?: string;
     disabled?: boolean;
     containerStyle?: StyleProp<ViewStyle>;
 }
@@ -32,7 +31,6 @@ export default function ThemedDateTimePicker({
                                                  value,
                                                  onChange,
                                                  placeholder = "Selecciona fecha y hora",
-                                                 error,
                                                  disabled = false,
                                                  containerStyle,
                                              }: ThemedDateTimePickerProps) {
@@ -80,7 +78,7 @@ export default function ThemedDateTimePicker({
     return (
         <View>
             {label && (
-                <Text style={[tw`text-white text-sm font-medium pl-2 mb-2`, labelStyle]}>{label}</Text>
+                <Text style={[{color: theme.onBackground}, tw`text-sm font-medium pl-2 mb-2`, labelStyle]}>{label}</Text>
             )}
 
             <TouchableOpacity
@@ -89,7 +87,7 @@ export default function ThemedDateTimePicker({
                 style={[
                     {
                         backgroundColor: theme.inputBackground,
-                        borderColor: error ? theme.error : theme.inputBorder,
+                        borderColor: theme.inputBorder,
                         opacity: disabled ? 0.6 : 1,
                     },
                     tw`px-3 rounded-xl border flex-row items-center`,
@@ -100,7 +98,7 @@ export default function ThemedDateTimePicker({
                 <Text
                     style={[
                         tw`flex-1 py-4 ml-2`,
-                        { color: value ? theme.inputText : theme.placeholderTextColor },
+                        { color: value ? theme.onBackground : theme.placeholderTextColor },
                     ]}
                 >
                     {value?.toLocaleString() || placeholder}
@@ -117,8 +115,6 @@ export default function ThemedDateTimePicker({
                     onChange={handleChange}
                 />
             )}
-
-            {error && <Text style={tw`text-red-400 text-sm mt-1`}>{error}</Text>}
         </View>
     );
 }

@@ -131,7 +131,7 @@ export default function MatchesScreen() {
             onPress={() => router.push("/match/match-create")}
             style={[{backgroundColor: theme.primary}, tw`absolute bottom-6 right-6 rounded-full p-4 shadow-lg`]}
         >
-            <IconSymbol name="plus" size={28} color={theme.onUi} />
+            <IconSymbol name="plus" size={28} color={theme.onPrimary} />
         </Pressable>
         }
 

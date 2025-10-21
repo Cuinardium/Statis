@@ -47,7 +47,7 @@ export default function ThemedDropdown({
     return (
         <View>
             {label && (
-                <Text style={[tw`text-white text-sm font-medium pl-2 mb-2`, labelStyle]}>
+                <Text style={[{color: theme.text}, tw`text-sm font-medium pl-2 mb-2`, labelStyle]}>
                     {label}
                 </Text>
             )}
@@ -72,7 +72,7 @@ export default function ThemedDropdown({
                 <Text
                     style={[
                         tw`flex-1 ml-2`,
-                        { color: value ? theme.inputText : theme.placeholderTextColor },
+                        { color: value ? theme.onBackground : theme.placeholderTextColor },
                     ]}
                 >
                     {value || placeholder}
@@ -93,7 +93,7 @@ export default function ThemedDropdown({
                 onRequestClose={() => setVisible(false)}
             >
                 <TouchableOpacity
-                    style={tw`flex-1 bg-black/90 justify-center`}
+                    style={[{backgroundColor: theme.activeModalBackground}, tw`flex-1 justify-center`]}
                     activeOpacity={1}
                     onPressOut={() => setVisible(false)}
                 >
@@ -101,9 +101,8 @@ export default function ThemedDropdown({
                         style={[
                             {
                                 backgroundColor: theme.modalBackground,
-                                borderColor: theme.inputBorder,
                             },
-                            tw`mx-6 rounded-xl border p-2`,
+                            tw`mx-6 rounded-xl p-2`,
                         ]}
                     >
                         <FlatList
@@ -112,9 +111,9 @@ export default function ThemedDropdown({
                             renderItem={({ item }) => (
                                 <TouchableOpacity
                                     onPress={() => handleSelect(item)}
-                                    style={tw`p-3 rounded-lg ${item === value ? "bg-gray-700" : ""}`}
+                                    style={[{backgroundColor: item === value ? theme.activeDropdownItem : ""}, tw`p-3 rounded-lg`]}
                                 >
-                                    <Text style={[tw`text-base`, { color: theme.inputText }]}>
+                                    <Text style={[tw`text-base`, { color: theme.onBackground }]}>
                                         {item}
                                     </Text>
                                 </TouchableOpacity>

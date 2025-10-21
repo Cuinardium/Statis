@@ -38,7 +38,7 @@ export default function MatchDetailScreen() {
 
             <View style={tw`flex-row items-center justify-between pt-12 pb-4`}>
                 <Pressable onPress={() => router.back()}>
-                    <IconSymbol name="chevron.left" color={theme.onUi} size={28}/>
+                    <IconSymbol name="chevron.left" color={theme.onBackground} size={28}/>
                 </Pressable>
                 <ThemedText type="title">Detalle del Partido</ThemedText>
                 <View style={tw`w-7`}/>
@@ -62,7 +62,7 @@ export default function MatchDetailScreen() {
                 style={tw`mb-6 items-center`}
                 onPress={() => console.log("bottom button pressed")}
             >
-                <ThemedText>
+                <ThemedText style={{color: theme.onPrimary}}>
                     Cargar informacion de partido
                 </ThemedText>
             </ThemedButton>

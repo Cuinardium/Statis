@@ -5,7 +5,7 @@ import {ThemedText} from "@/components/shared/ThemedText";
 import ThemedButton from "@/components/shared/ThemedButton";
 import ThemedTextInput from "@/components/shared/ThemedTextInput";
 import {useRouter} from "expo-router";
-import {Pressable, Text, View} from "react-native";
+import {Pressable, Text, useColorScheme, View} from "react-native";
 import {useCreateMatch} from "@/hooks/matches.hooks";
 import ThemedDropdown from "@/components/shared/ThemedDropdown";
 import {useUserInstitution} from "@/hooks/institutions.hooks";
@@ -28,7 +28,7 @@ export default function CreateMatchScreen() {
     const [date, setDate] = useState<Date>();
 
     const [errors, setErrors] = useState<Record<string, string>>({});
-    const colorScheme = "dark";
+    const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
 
     const {mutate: createMatch, isPending: isPendingCreateMatch} = useCreateMatch(
@@ -116,7 +116,7 @@ export default function CreateMatchScreen() {
 
             <View style={tw`flex-row items-center justify-between pt-12 pb-4 mb-12`}>
                 <Pressable onPress={() => router.back()}>
-                    <IconSymbol name="chevron.left" color={theme.onUi} size={28}/>
+                    <IconSymbol name="chevron.left" color={theme.onBackground} size={28}/>
                 </Pressable>
                 <ThemedText type="title">Crear Partido</ThemedText>
                 <View style={tw`w-7`}/>
@@ -164,7 +164,7 @@ export default function CreateMatchScreen() {
 
 
             <ThemedButton onPress={handleSubmit} disabled={isPendingCreateMatch} style={tw`w-full mt-4`}>
-                <ThemedText type={"defaultSemiBold"} style={[{color: theme.onUi}, tw`text-center`]}>
+                <ThemedText type={"defaultSemiBold"} style={[{color: theme.onPrimary}, tw`text-center`]}>
                     {isPendingCreateMatch ? "Creando..." : "Crear Partido"}
                 </ThemedText>
             </ThemedButton>

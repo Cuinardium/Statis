@@ -28,7 +28,7 @@ export default function ThemedTextInput({ style, label, labelStyle, leftIcon, ri
 
     return (
         <View>
-            {label && <Text style={[tw`text-white text-sm font-medium pl-2 mb-2`, labelStyle]}>
+            {label && <Text style={[{color: theme.text}, tw`text-sm font-medium pl-2 mb-2`, labelStyle]}>
                 {label}
             </Text>
             }
@@ -50,7 +50,7 @@ export default function ThemedTextInput({ style, label, labelStyle, leftIcon, ri
                 style={
                 [
                     {
-                        color: theme.inputText
+                        color: theme.onBackground
                     },
                     tw`flex-1 py-4 ${leftIcon ? 'ml-2' : ''} ${rightIcon ? 'mr-2' : ''}`,
                     style
