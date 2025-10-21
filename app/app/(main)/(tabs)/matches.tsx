@@ -28,15 +28,15 @@ export default function MatchesScreen() {
     };
 
     function splitMatchesByDate(matches: Match[] = []) {
-        // TODO: que hoy en adelante aparezca en proximamente
-        const now = new Date();
+        const todayMidnight = new Date();
+        todayMidnight.setHours(0, 0, 0, 0);
 
         const past: Match[] = [];
         const future: Match[] = [];
 
         for (const match of matches) {
             const matchDate = new Date(match.datetime);
-            if (matchDate > now) {
+            if (matchDate > todayMidnight) {
                 future.push(match);
             } else {
                 past.push(match);
