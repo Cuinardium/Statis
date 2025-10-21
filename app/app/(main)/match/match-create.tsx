@@ -12,6 +12,7 @@ import {useUserInstitution} from "@/hooks/institutions.hooks";
 import {useUserTeams} from "@/hooks/teams.hooks";
 import ThemedDateTimePicker from "@/components/shared/ThemedDateTimePicker";
 import {IconSymbol} from "@/components/ui/IconSymbol";
+import {Colors} from "@/constants/Colors";
 
 export default function CreateMatchScreen() {
 
@@ -27,6 +28,8 @@ export default function CreateMatchScreen() {
     const [date, setDate] = useState<Date>();
 
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const colorScheme = "dark";
+    const theme = Colors[colorScheme ?? "dark"];
 
     const {mutate: createMatch, isPending: isPendingCreateMatch} = useCreateMatch(
         () => {
@@ -45,9 +48,9 @@ export default function CreateMatchScreen() {
 
     if(isPendingTeams || isPendingInstitution) {
         return (
-            <View style={tw`flex-1 bg-black items-center justify-center`}>
+            <ThemedView style={tw`items-center justify-center`}>
                 <ThemedText>Cargando...</ThemedText>
-            </View>
+            </ThemedView>
         );
     }
 
@@ -82,6 +85,7 @@ export default function CreateMatchScreen() {
 
     const handleSubmit = () => {
         if(!validateFields()) {
+            // TODO: remove console.warn?
             console.warn("Validation failed:", errors);
             return;
         }
@@ -91,6 +95,7 @@ export default function CreateMatchScreen() {
 
         if(!opponent || !location || !institutionId || !selectedTeam?.id || !date) {
             // This should be validated already in validateFields though
+            // TODO: remove console.warn?
             console.warn(`One field is null InstitutionId: ${institutionId}, Team: ${selectedTeam?.id}, Opponent: ${opponent}, Date: ${date}, Location: ${location}`);
             return;
         }
@@ -107,11 +112,11 @@ export default function CreateMatchScreen() {
     };
 
     return (
-        <ThemedView style={tw`flex-1 px-6`}>
+        <ThemedView style={tw`px-6`}>
 
             <View style={tw`flex-row items-center justify-between pt-12 pb-4 mb-12`}>
                 <Pressable onPress={() => router.back()}>
-                    <IconSymbol name="chevron.left" color="white" size={28}/>
+                    <IconSymbol name="chevron.left" color={theme.onUi} size={28}/>
                 </Pressable>
                 <ThemedText type="title">Crear Partido</ThemedText>
                 <View style={tw`w-7`}/>
@@ -124,7 +129,7 @@ export default function CreateMatchScreen() {
                 value={team}
                 onChange={setTeam}
             />
-            {errors.team && <Text style={tw`text-red-400 text-sm ml-2 mt-2`}>{errors.team}</Text>}
+            {errors.team && <Text style={[{color: theme.error}, tw`text-sm ml-2 mt-2`]}>{errors.team}</Text>}
 
             <ThemedTextInput
                 label={"Oponente"}
@@ -134,7 +139,7 @@ export default function CreateMatchScreen() {
                 onChangeText={setOpponent}
                 placeholder="SAGVB"
             />
-            {errors.opponent && <Text style={tw`text-red-400 text-sm ml-2 mt-2`}>{errors.opponent}</Text>}
+            {errors.opponent && <Text style={[{color: theme.error}, tw`text-sm ml-2 mt-2`]}>{errors.opponent}</Text>}
 
 
 
@@ -144,7 +149,7 @@ export default function CreateMatchScreen() {
                 value={date}
                 onChange={setDate}
             />
-            {errors.date && <Text style={tw`text-red-400 text-sm ml-2 mt-2`}>{errors.date}</Text>}
+            {errors.date && <Text style={[{color: theme.error}, tw`text-sm ml-2 mt-2`]}>{errors.date}</Text>}
 
 
             <ThemedTextInput
@@ -155,11 +160,11 @@ export default function CreateMatchScreen() {
                 onChangeText={setLocation}
                 placeholder="SAGVB"
             />
-            {errors.location && <Text style={tw`text-red-400 text-sm ml-2 mt-2`}>{errors.location}</Text>}
+            {errors.location && <Text style={[{color: theme.error}, tw`text-sm ml-2 mt-2`]}>{errors.location}</Text>}
 
 
             <ThemedButton onPress={handleSubmit} disabled={isPendingCreateMatch} style={tw`w-full mt-4`}>
-                <ThemedText type={"defaultSemiBold"} style={tw`text-white text-center`}>
+                <ThemedText type={"defaultSemiBold"} style={[{color: theme.onUi}, tw`text-center`]}>
                     {isPendingCreateMatch ? "Creando..." : "Crear Partido"}
                 </ThemedText>
             </ThemedButton>

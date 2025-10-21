@@ -6,7 +6,7 @@
 export const Colors = {
   light: {
     text: '#11181C',
-    inputText: '#1e1e1e',
+    onUi: '#1e1e1e',
     inputBorder: '#364153',
     inputBackground: 'rgba(16, 24, 40, 0.5)',
     modalBackground: '#101828',
@@ -26,7 +26,7 @@ export const Colors = {
   },
   dark: {
     text: '#ECEDEE',
-    inputText: '#ffffff',
+    onUi: '#ffffff',
     inputBorder: '#364153',
     inputBackground: 'rgba(16, 24, 40, 0.5)',
     modalBackground: '#101828',

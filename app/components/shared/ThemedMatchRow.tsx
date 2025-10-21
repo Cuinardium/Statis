@@ -104,7 +104,6 @@ export default function ThemedMatchRow({
 
     const isAdmin = role === "ADMIN" || role === "CREATOR";
 
-    // Ensure both arrays exist
     const playerCount = Array.isArray(matchPlayers) ? matchPlayers.length : 0;
 
     let listCompleteStatusText = "LISTA INCOMPLETA";

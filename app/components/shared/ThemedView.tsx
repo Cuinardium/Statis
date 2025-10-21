@@ -1,10 +1,26 @@
-import {useColorScheme, View, type ViewProps} from 'react-native';
+import React from "react";
+import { useColorScheme, View, type ViewProps } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { Colors } from "@/constants/Colors";
 
-import {Colors} from "@/constants/Colors";
-
-export function ThemedView({ style, ...otherProps }: ViewProps) {
-    const colorScheme = useColorScheme()
+export function ThemedView({ style, children, ...rest }: ViewProps & { children?: React.ReactNode }) {
+    const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
 
-  return <View style={[{ backgroundColor: theme.background }, style]} {...otherProps} />;
+    const statusBarStyle = colorScheme === "dark" ? "light" : "dark";
+
+    return (
+        <>
+            <StatusBar style={statusBarStyle} backgroundColor={theme.background} />
+            <View
+                style={[
+                    { flex: 1, backgroundColor: theme.background },
+                    style
+                ]}
+                {...rest}
+            >
+                {children}
+            </View>
+        </>
+    );
 }
