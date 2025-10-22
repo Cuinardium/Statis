@@ -34,7 +34,8 @@ const MAPPING = {
   'arrow.right':'arrow-forward',
   'hands.and.sparkles' : 'front-hand',
   'location' : 'location-on',
-  'trash': 'delete'
+  'trash': 'delete',
+  'chart.bar.fill': 'leaderboard',
 } as IconMapping;
 
 /**
