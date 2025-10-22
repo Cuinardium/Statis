@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, Alert } from 'react-native';
 import tw from 'twrnc';
+import Toast from 'react-native-toast-message';
 import { useAuth } from '../../providers/AuthProvider';
 
 interface EmailVerificationPromptProps {
@@ -21,9 +22,17 @@ export const EmailVerificationPrompt: React.FC<EmailVerificationPromptProps> = (
     setLoading(true);
     try {
       await sendVerificationEmail();
-      Alert.alert('Email enviado', 'Revisa tu bandeja de entrada y carpeta de spam.');
+      Toast.show({
+        type: 'success',
+        text1: 'Email enviado',
+        text2: 'Revisa tu bandeja de entrada y carpeta de spam.'
+      });
     } catch (error: any) {
-      Alert.alert('Error', error.message);
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: error.message
+      });
     } finally {
       setLoading(false);
     }

@@ -13,6 +13,7 @@ import {
   TouchableOpacity,
   Modal,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { IconSymbol } from "../ui/IconSymbol";
 
 // Component for individual member item
@@ -32,20 +33,28 @@ export const MemberItem = ({
   const { data: user, isLoading } = useUser(userId);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPromoteModal, setShowPromoteModal] = useState(false);
+  const [showErrorModal, setShowErrorModal] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const updateMember = useUpdateInstitutionMember(
     () => {
       setShowPromoteModal(false);
-      Alert.alert("Éxito", "Rol del miembro actualizado");
+      Toast.show({
+        type: 'success',
+        text1: 'Éxito',
+        text2: 'Rol del miembro actualizado'
+      });
     },
     (error: any) => {
       if (error.response?.status === 409) {
-        Alert.alert(
-          "Error",
-          "El miembro es parte de un equipo, debe eliminarlo de sus equipos antes de promoverlo",
-        );
+        setErrorMessage("El miembro es parte de un equipo, debe eliminarlo de sus equipos antes de promoverlo");
+        setShowErrorModal(true);
       } else {
-        Alert.alert("Error", error.message || "No se pudo actualizar el rol");
+        Toast.show({
+          type: 'error',
+          text1: 'Error',
+          text2: error.message || "No se pudo actualizar el rol"
+        });
       }
     },
   );
@@ -53,10 +62,18 @@ export const MemberItem = ({
   const deleteMember = useDeleteInstitutionMember(
     () => {
       setShowDeleteModal(false);
-      Alert.alert("Éxito", "Miembro eliminado");
+      Toast.show({
+        type: 'success',
+        text1: 'Éxito',
+        text2: 'Miembro eliminado'
+      });
     },
     (error) => {
-      Alert.alert("Error", error.message || "No se pudo eliminar el miembro");
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: error.message || "No se pudo eliminar el miembro"
+      });
     },
   );
 
@@ -211,20 +228,20 @@ export const MemberItem = ({
               organización.
             </Text>
 
-            <View style={tw`flex-row justify-end space-x-3`}>
+            <View style={tw`flex-row`}>
               <TouchableOpacity
                 onPress={() => setShowDeleteModal(false)}
-                style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
+                style={tw`bg-gray-600 px-6 py-3 rounded-lg flex-1 mr-2`}
               >
-                <Text style={tw`text-white font-semibold`}>Cancelar</Text>
+                <Text style={tw`text-white font-semibold text-center`}>Cancelar</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 onPress={handleDelete}
                 disabled={deleteMember.isPending}
-                style={tw`bg-red-600 px-6 py-3 rounded-lg`}
+                style={tw`bg-red-600 px-6 py-3 rounded-lg flex-1`}
               >
-                <Text style={tw`text-white font-semibold`}>
+                <Text style={tw`text-white font-semibold text-center`}>
                   {deleteMember.isPending ? "Eliminando..." : "Eliminar"}
                 </Text>
               </TouchableOpacity>
@@ -267,6 +284,34 @@ export const MemberItem = ({
                 <Text style={tw`text-white font-semibold text-center`}>
                   {updateMember.isPending ? "Actualizando..." : "Confirmar"}
                 </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Error Modal */}
+      <Modal
+        visible={showErrorModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowErrorModal(false)}
+      >
+        <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
+          <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
+            <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
+              Error
+            </Text>
+            <Text style={tw`text-gray-300 text-center mb-6`}>
+              {errorMessage}
+            </Text>
+
+            <View style={tw`flex-row`}>
+              <TouchableOpacity
+                onPress={() => setShowErrorModal(false)}
+                style={tw`bg-gray-600 px-6 py-3 rounded-lg flex-1 mr-2`}
+              >
+                <Text style={tw`text-white font-semibold text-center`}>Aceptar</Text>
               </TouchableOpacity>
             </View>
           </View>

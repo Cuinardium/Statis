@@ -7,6 +7,7 @@ import {
   TextInput,
   Alert,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import tw from "twrnc";
 import { useCreateInvitation } from "@/hooks/invitations.hooks";
 
@@ -23,13 +24,19 @@ export default function CreateInvitationModal({
 }: CreateInvitationModalProps) {
   const [inviteEmail, setInviteEmail] = useState("");
   const [emailError, setEmailError] = useState("");
+  const [showErrorModal, setShowErrorModal] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const createInvitation = useCreateInvitation(
     () => {
       onClose();
       setInviteEmail("");
       setEmailError("");
-      Alert.alert("Éxito", "Invitación enviada");
+      Toast.show({
+        type: 'success',
+        text1: 'Éxito',
+        text2: 'Invitación enviada'
+      });
     },
     (error: any) => {
       if (error.response?.status === 409) {
@@ -42,10 +49,11 @@ export default function CreateInvitationModal({
       ) {
         setEmailError("El usuario no existe");
       } else {
-        Alert.alert(
-          "Error",
-          error.message || "No se pudo enviar la invitación",
-        );
+        Toast.show({
+          type: 'error',
+          text1: 'Error',
+          text2: error.message || "No se pudo enviar la invitación"
+        });
       }
     },
   );
@@ -63,7 +71,8 @@ export default function CreateInvitationModal({
     }
 
     if (!institutionId) {
-      Alert.alert("Error", "No se encontró la institución");
+      setErrorMessage("No se encontró la institución");
+      setShowErrorModal(true);
       return;
     }
 
@@ -103,26 +112,54 @@ export default function CreateInvitationModal({
             <Text style={tw`text-red-400 text-sm mb-4`}>{emailError}</Text>
           ) : null}
 
-          <View style={tw`flex-row justify-end space-x-3`}>
+          <View style={tw`flex-row`}>
             <TouchableOpacity
               onPress={onClose}
-              style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
+              style={tw`bg-gray-600 px-6 py-3 rounded-lg flex-1 mr-2`}
             >
-              <Text style={tw`text-white font-semibold`}>Cancelar</Text>
+              <Text style={tw`text-white font-semibold text-center`}>Cancelar</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               onPress={handleInviteSend}
               disabled={createInvitation.isPending}
-              style={tw`bg-green-600 px-6 py-3 rounded-lg`}
+              style={tw`bg-green-600 px-6 py-3 rounded-lg flex-1`}
             >
-              <Text style={tw`text-white font-semibold`}>
+              <Text style={tw`text-white font-semibold text-center`}>
                 {createInvitation.isPending ? "Enviando..." : "Enviar"}
               </Text>
             </TouchableOpacity>
           </View>
         </View>
       </View>
+
+      {/* Error Modal */}
+      <Modal
+        visible={showErrorModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowErrorModal(false)}
+      >
+        <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
+          <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
+            <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
+              Error
+            </Text>
+            <Text style={tw`text-gray-300 text-center mb-6`}>
+              {errorMessage}
+            </Text>
+
+            <View style={tw`flex-row`}>
+              <TouchableOpacity
+                onPress={() => setShowErrorModal(false)}
+                style={tw`bg-gray-600 px-6 py-3 rounded-lg flex-1 mr-2`}
+              >
+                <Text style={tw`text-white font-semibold text-center`}>Aceptar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </Modal>
   );
 }

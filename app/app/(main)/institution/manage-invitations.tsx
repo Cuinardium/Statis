@@ -6,6 +6,7 @@ import {
   Alert,
   ActivityIndicator,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import tw from "twrnc";
@@ -38,13 +39,18 @@ export default function ManageInvitations() {
 
   const deleteInvitation = useDeleteInvitation(
     () => {
-      Alert.alert("Éxito", "Invitación cancelada");
+      Toast.show({
+        type: 'success',
+        text1: 'Éxito',
+        text2: 'Invitación cancelada'
+      });
     },
     (error) => {
-      Alert.alert(
-        "Error",
-        error.message || "No se pudo cancelar la invitación",
-      );
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: error.message || "No se pudo cancelar la invitación"
+      });
     },
   );
 

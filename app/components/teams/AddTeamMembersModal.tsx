@@ -7,6 +7,7 @@ import {
   FlatList,
   Alert,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import tw from "twrnc";
 import { useAddTeamMember } from "@/hooks/team-members.hooks";
 import { AddMemberItem } from "@/components/teams/AddMemberItem";
@@ -33,7 +34,11 @@ export const AddTeamMembersModal: React.FC<AddTeamMembersModalProps> = ({
 }) => {
   const addTeamMember = useAddTeamMember(
     () => {
-      Alert.alert("Éxito", "Miembro agregado al equipo");
+      Toast.show({
+        type: 'success',
+        text1: 'Éxito',
+        text2: 'Miembro agregado al equipo'
+      });
     },
     (error: any) => {
       let errorMessage = "No se pudo agregar el miembro";
@@ -52,7 +57,11 @@ export const AddTeamMembersModal: React.FC<AddTeamMembersModalProps> = ({
         errorMessage = error.message || errorMessage;
       }
       
-      Alert.alert("Error", errorMessage);
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: errorMessage
+      });
     },
   );
 

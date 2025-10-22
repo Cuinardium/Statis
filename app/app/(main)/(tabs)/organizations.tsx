@@ -7,6 +7,7 @@ import {
   FlatList,
   ActivityIndicator,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import tw from "twrnc";
@@ -73,7 +74,11 @@ export default function OrganizationsScreen() {
   // Team handlers
   const handleTeamPress = (teamId: number) => {
     if (!institutionId) {
-      Alert.alert("Error", "No se encontró la institución");
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'No se encontró la institución'
+      });
       return;
     }
     router.push(

@@ -7,6 +7,7 @@ import {
   TextInput,
   Alert,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import tw from "twrnc";
 import { useCreateTeam } from "@/hooks/teams.hooks";
 
@@ -27,10 +28,18 @@ export const CreateTeamModal: React.FC<CreateTeamModalProps> = ({
     () => {
       onClose();
       setTeamName("");
-      Alert.alert("Éxito", "Equipo creado");
+      Toast.show({
+        type: 'success',
+        text1: 'Éxito',
+        text2: 'Equipo creado'
+      });
     },
     (error) => {
-      Alert.alert("Error", error.message || "No se pudo crear el equipo");
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: error.message || "No se pudo crear el equipo"
+      });
     },
   );
 
@@ -45,14 +54,19 @@ export const CreateTeamModal: React.FC<CreateTeamModalProps> = ({
     setTeamName("");
   };
 
+  const [showErrorModal, setShowErrorModal] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
   const handleSubmit = () => {
     if (!teamName.trim()) {
-      Alert.alert("Error", "El nombre del equipo es requerido");
+      setErrorMessage("El nombre del equipo es requerido");
+      setShowErrorModal(true);
       return;
     }
 
     if (!institutionId) {
-      Alert.alert("Error", "No se encontró la institución");
+      setErrorMessage("No se encontró la institución");
+      setShowErrorModal(true);
       return;
     }
 
@@ -105,6 +119,34 @@ export const CreateTeamModal: React.FC<CreateTeamModalProps> = ({
           </View>
         </View>
       </View>
+
+      {/* Error Modal */}
+      <Modal
+        visible={showErrorModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowErrorModal(false)}
+      >
+        <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
+          <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
+            <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
+              Error
+            </Text>
+            <Text style={tw`text-gray-300 text-center mb-6`}>
+              {errorMessage}
+            </Text>
+
+            <View style={tw`flex-row`}>
+              <TouchableOpacity
+                onPress={() => setShowErrorModal(false)}
+                style={tw`bg-gray-600 px-6 py-3 rounded-lg flex-1 mr-2`}
+              >
+                <Text style={tw`text-white font-semibold text-center`}>Aceptar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </Modal>
   );
 };

@@ -1,4 +1,4 @@
-import {View, Animated, Easing, Pressable, useColorScheme, Alert} from "react-native";
+import {View, Animated, Easing, Pressable, useColorScheme, Alert, Modal, TouchableOpacity} from "react-native";
 import tw from "twrnc";
 import {IconSymbol} from "../ui/IconSymbol";
 import {ThemedText} from "@/components/shared/ThemedText";
@@ -7,7 +7,7 @@ import {ThemedCard} from "@/components/shared/ThemedCard";
 import {useRouter} from "expo-router";
 import {useDeleteMatch, useMatchPlayers} from "@/hooks/matches.hooks";
 import {useUserRole} from "@/hooks/institution-members.hooks";
-import {useEffect, useRef} from "react";
+import {useEffect, useRef, useState} from "react";
 
 
 type ThemedMatchRowProps = {
@@ -38,23 +38,10 @@ export default function ThemedMatchRow({
 
     const {mutate: deleteMatch} = useDeleteMatch();
 
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+
     const handleDeleteMatch = () => {
-        Alert.alert(
-            "Eliminar partido",
-            "¿Seguro que querés eliminar este partido? Esta acción no se puede deshacer.",
-            [
-                {
-                    text: "Cancelar",
-                    style: "cancel",
-                },
-                {
-                    text: "Eliminar",
-                    style: "destructive",
-                    onPress: () => deleteMatch({ institutionId, teamId, matchId }),
-                },
-            ],
-            { cancelable: true }
-        )
+        setShowDeleteModal(true);
     };
 
     const SkeletonOpacityStart = 1
@@ -212,6 +199,44 @@ export default function ThemedMatchRow({
                     </View>
                 </View>
             </ThemedCard>
+
+            {/* Delete Confirmation Modal */}
+            <Modal
+                visible={showDeleteModal}
+                transparent={true}
+                animationType="fade"
+                onRequestClose={() => setShowDeleteModal(false)}
+            >
+                <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
+                    <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
+                        <ThemedText type="subtitle" style={tw`text-center mb-4`}>
+                            Eliminar partido
+                        </ThemedText>
+                        <ThemedText style={tw`text-center mb-6`}>
+                            ¿Seguro que querés eliminar este partido? Esta acción no se puede deshacer.
+                        </ThemedText>
+
+                        <View style={tw`flex-row`}>
+                            <TouchableOpacity
+                                onPress={() => setShowDeleteModal(false)}
+                                style={tw`bg-gray-600 px-6 py-3 rounded-lg flex-1 mr-2`}
+                            >
+                                <ThemedText style={tw`text-center font-semibold`}>Cancelar</ThemedText>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                onPress={() => {
+                                    deleteMatch({ institutionId, teamId, matchId });
+                                    setShowDeleteModal(false);
+                                }}
+                                style={tw`bg-red-600 px-6 py-3 rounded-lg flex-1`}
+                            >
+                                <ThemedText style={tw`text-center font-semibold`}>Eliminar</ThemedText>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </View>
+            </Modal>
         </Pressable>
     );
 }

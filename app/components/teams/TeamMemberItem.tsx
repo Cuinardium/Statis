@@ -7,6 +7,7 @@ import {
   Alert,
   ActivityIndicator,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import tw from "twrnc";
 import { useDeleteTeamMember } from "@/hooks/team-members.hooks";
 import { useUser } from "@/hooks/users.hooks";
@@ -39,10 +40,18 @@ export const TeamMemberItem = ({
   const deleteMember = useDeleteTeamMember(
     () => {
       setShowDeleteModal(false);
-      Alert.alert("Éxito", "Miembro eliminado del equipo");
+      Toast.show({
+        type: 'success',
+        text1: 'Éxito',
+        text2: 'Miembro eliminado del equipo'
+      });
     },
     (error) => {
-      Alert.alert("Error", error.message || "No se pudo eliminar el miembro");
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: error.message || "No se pudo eliminar el miembro"
+      });
     },
   );
 
