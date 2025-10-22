@@ -37,6 +37,11 @@ export const MUTATION_KEYS = {
   deleteMatch: ['matches', 'delete'] as const,
   assignPlayerToMatch: ['matches', 'assign-player'] as const,
   removePlayerFromMatch: ['matches', 'remove-player'] as const,
+
+  // Event mutations
+  createEvent: ['events', 'create'] as const,
+  updateEvent: ['events', 'update'] as const,
+  deleteEvent: ['events', 'delete'] as const,
 } as const;
 
 export type MutationKeys = typeof MUTATION_KEYS;

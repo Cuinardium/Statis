@@ -1,4 +1,5 @@
 import { TeamMembersService } from "@/api/team-members.service";
+import { UsersService } from "@/api/users.service";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/constants/QueryKeys";
 import { MUTATION_KEYS } from "@/constants/MutationKeys";
@@ -21,6 +22,45 @@ export function useTeamMembers(teamId: number, params?: { page?: number; size?: 
   return useQuery({
     queryKey: QUERY_KEYS.teamMembers(institutionId!, teamId),
     queryFn: () => TeamMembersService.getTeamMembers(institutionId!, teamId, params),
+    enabled: !!institutionId && !isPendingInstitution && !!teamId,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  });
+}
+
+export function useTeamMembersWithDetails(teamId: number) {
+  const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
+
+  return useQuery({
+    queryKey: ['team-members-with-details', institutionId, teamId],
+    queryFn: async () => {
+      if (!institutionId) throw new Error('Institution ID required');
+      
+      // Get team members (has shirtNumber)
+      const teamMembers = await TeamMembersService.getTeamMembers(institutionId, teamId);
+      
+      // Get user details for each member
+      const playersWithDetails = await Promise.all(
+        teamMembers.map(async (member) => {
+          try {
+            const user = await UsersService.getUser(member.userId);
+            return {
+              id: member.userId,
+              number: member.shirtNumber,
+              name: user.name
+            };
+          } catch (error) {
+            console.error(`Error loading user ${member.userId}:`, error);
+            return {
+              id: member.userId,
+              number: member.shirtNumber,
+              name: `Jugador #${member.shirtNumber}`
+            };
+          }
+        })
+      );
+
+      return playersWithDetails;
+    },
     enabled: !!institutionId && !isPendingInstitution && !!teamId,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });

@@ -17,10 +17,9 @@ import {
   ThemedButton,
   ThemedPlayerCard
 } from '@/components/match-input/ThemedMatchComponents';
-import { EventsService } from '@/api/events.service';
-import { TeamMembersService } from '@/api/team-members.service';
-import { UsersService } from '@/api/users.service';
-import { MatchesService } from '@/api/matches.service';
+import { useMatchEvents, useCreateEvent, useUpdateEvent, useDeleteEvent } from '@/hooks/events.hooks';
+import { useTeamMembersWithDetails } from '@/hooks/team-members.hooks';
+import { useMatchPlayers } from '@/hooks/matches.hooks';
 import type {
   EventKind,
   ShotResult,
@@ -129,11 +128,8 @@ export default function MatchInputScreen() {
   const [homeScore, setHomeScore] = useState(0);
   const [awayScore, setAwayScore] = useState(0);
 
-  // Players state
-  const [ourPlayers, setOurPlayers] = useState<Player[]>([]);
-  const [isLoadingPlayers, setIsLoadingPlayers] = useState(false);
-  const [fieldedPlayers, setFieldedPlayers] = useState<Player[]>([]);
-  const [benchPlayers, setBenchPlayers] = useState<Player[]>([]);
+  // Players state - using hooks
+  const { data: ourPlayers = [], isPending: isLoadingPlayers } = useTeamMembersWithDetails(teamId as number);
 
   // Event registration state
   const [selectedEventKind, setSelectedEventKind] = useState<EventKind | null>(null);
@@ -142,12 +138,69 @@ export default function MatchInputScreen() {
   const [opponentNumber, setOpponentNumber] = useState('');
   const [pendingParticipantRole, setPendingParticipantRole] = useState<ParticipantRole | null>(null);
 
-  // Registered events list from API
-  const [registeredEvents, setRegisteredEvents] = useState<EventDto[]>([]);
+  // Registered events list from API - using hooks
+  const { events: registeredEvents = [], isPending: isLoadingEvents } = useMatchEvents(
+    institutionId as number, 
+    teamId as number, 
+    matchId as number
+  );
   const [viewMode, setViewMode] = useState<'input' | 'review'>('input');
   const [editingEventId, setEditingEventId] = useState<number | null>(null);
-  const [isLoadingEvents, setIsLoadingEvents] = useState(false);
   const [isSavingEvent, setIsSavingEvent] = useState(false);
+
+  // Event mutation hooks
+  const createEventMutation = useCreateEvent(
+    () => {
+      cancelEvent();
+      Toast.show({
+        type: 'success',
+        text1: 'Evento Registrado',
+        text2: 'El evento se ha registrado correctamente'
+      });
+    },
+    (error) => {
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: error.message || 'No se pudo registrar el evento'
+      });
+    }
+  );
+
+  const updateEventMutation = useUpdateEvent(
+    () => {
+      cancelEvent();
+      Toast.show({
+        type: 'success',
+        text1: 'Evento Actualizado',
+        text2: 'El evento se ha actualizado correctamente'
+      });
+    },
+    (error) => {
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: error.message || 'No se pudo actualizar el evento'
+      });
+    }
+  );
+
+  const deleteEventMutation = useDeleteEvent(
+    () => {
+      Toast.show({
+        type: 'success',
+        text1: 'Evento Eliminado',
+        text2: 'El evento se ha eliminado correctamente'
+      });
+    },
+    (error) => {
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: error.message || 'No se pudo eliminar el evento'
+      });
+    }
+  );
   
   // Confirmation modals
   const [deleteConfirmModal, setDeleteConfirmModal] = useState<{ visible: boolean; eventId: number | null }>({ 
@@ -189,80 +242,31 @@ export default function MatchInputScreen() {
   }, [seconds, halfDuration, isRunning, hasShownHalftime]);
 
 
-  // Load players from API on mount
+  // Data loading is now handled by hooks automatically
+
+  // Calculate initial score from existing events
   useEffect(() => {
-    loadPlayers();
-  }, [matchId, teamId, institutionId]);
+    if (registeredEvents.length > 0) {
+      let homeGoals = 0;
+      let awayGoals = 0;
 
-  // Load events from API on mount
-  useEffect(() => {
-    if (matchId && teamId && institutionId) {
-      loadEvents();
-    }
-  }, [matchId, teamId, institutionId]);
-
-  // Load events from API when entering review mode
-  useEffect(() => {
-    if (viewMode === 'review') {
-      loadEvents();
-    }
-  }, [viewMode]);
-
-  const loadPlayers = async () => {
-
-    if (!institutionId || !teamId || !matchId) {
-      return;
-    }
-
-    setIsLoadingPlayers(true);
-    try {
-      // Get team members (has shirtNumber)
-      const teamMembers = await TeamMembersService.getTeamMembers(institutionId, teamId);
-      
-      // Get user details for each member
-      const playersWithDetails = await Promise.all(
-        teamMembers.map(async (member) => {
-          try {
-            const user = await UsersService.getUser(member.userId);
-            return {
-              id: member.userId,
-              number: member.shirtNumber,
-              name: user.name
-            };
-          } catch (error) {
-            console.error(`Error loading user ${member.userId}:`, error);
-            return {
-              id: member.userId,
-              number: member.shirtNumber,
-              name: `Jugador #${member.shirtNumber}`
-            };
+      registeredEvents.forEach((event: EventDto) => {
+        if (event.kind === 'SHOT' && event.shotConverted) {
+          // Find the shooter to determine which team scored
+          const shooter = event.participants?.find((p: any) => p.role === 'PRIMARY');
+          if (shooter?.side === 'OURS') {
+            homeGoals++;
+          } else if (shooter?.side === 'OPPONENT') {
+            awayGoals++;
           }
-        })
-      );
-
-      setOurPlayers(playersWithDetails);
-      
-      // Get match assignments to determine who's fielded
-      const assignments = await MatchesService.getMatchPlayers(institutionId, teamId, matchId);
-      const assignedUserIds = assignments.map((a: AssignmentDto) => a.userId);
-      
-      // Split into fielded (assigned to match) and bench (not assigned)
-      const fielded = playersWithDetails.filter(p => assignedUserIds.includes(p.id));
-      const bench = playersWithDetails.filter(p => !assignedUserIds.includes(p.id));
-      
-      setFieldedPlayers(fielded);
-      setBenchPlayers(bench);
-    } catch (error) {
-      console.error('Error loading players:', error);
-      Toast.show({
-        type: 'error',
-        text1: 'Error',
-        text2: 'No se pudieron cargar los jugadores del equipo'
+        }
       });
-    } finally {
-      setIsLoadingPlayers(false);
+
+      setHomeScore(homeGoals);
+      setAwayScore(awayGoals);
     }
-  };
+  }, [registeredEvents]);
+
 
   // Check if timer has reached the limit (full match duration)
   useEffect(() => {
@@ -279,28 +283,6 @@ export default function MatchInputScreen() {
     }
   }, [seconds, halfDuration, isRunning]);
 
-  const loadEvents = async () => {
-    // In demo mode (no match params), use local storage only
-    if (!matchId || !teamId || !institutionId) {
-      console.log('Demo mode: No match parameters, using local state only');
-      return;
-    }
-
-    setIsLoadingEvents(true);
-    try {
-      const events = await EventsService.getMatchEvents(institutionId, teamId, matchId);
-      setRegisteredEvents(events);
-    } catch (error) {
-      console.error('Error loading events:', error);
-      Toast.show({
-        type: 'error',
-        text1: 'Error',
-        text2: 'No se pudieron cargar los eventos'
-      });
-    } finally {
-      setIsLoadingEvents(false);
-    }
-  };
 
   const formatTime = (totalSeconds: number): string => {
     const mins = Math.floor(totalSeconds / 60);
@@ -414,6 +396,19 @@ export default function MatchInputScreen() {
     side: 'OURS', 
     replaceExisting: boolean
   ) => {
+    // Check for substitution validation - prevent same player for both roles
+    if (pendingEvent?.kind === 'SUBSTITUTION' && pendingEvent.participants.length > 0) {
+      const existingParticipant = pendingEvent.participants.find(p => p.role === (role === 'PRIMARY' ? 'SECONDARY' : 'PRIMARY'));
+      if (existingParticipant && existingParticipant.userId === player.id) {
+        Toast.show({
+          type: 'error',
+          text1: 'Error de Sustitución',
+          text2: 'El mismo jugador no puede salir y entrar en la misma sustitución'
+        });
+        return;
+      }
+    }
+
     const newParticipant: EventParticipant = {
       role,
       side,
@@ -438,7 +433,7 @@ export default function MatchInputScreen() {
         };
       }
     });
-  }, []);
+  }, [pendingEvent]);
 
   const handleRemoveParticipant = useCallback((role: ParticipantRole, side: Side) => {
     setPendingEvent(prev => {
@@ -467,179 +462,56 @@ export default function MatchInputScreen() {
     setIsSavingEvent(true);
     
     try {
-      // If we have match parameters, use API
-      if (matchId && teamId && institutionId) {
-        // Prepare API request
-        const eventRequest: CreateEventRequest = {
-          kind: pendingEvent.kind,
-          clockSeconds: seconds,
-          shotResult: pendingEvent.shotResult,
-          shotZone: pendingEvent.shotZone,
-          shotConverted: pendingEvent.shotConverted,
-          sanction: pendingEvent.sanction,
-          foulType: pendingEvent.foulType,
-          turnoverReason: pendingEvent.turnoverReason,
-          side: pendingEvent.side,
-          participants: pendingEvent.participants.map(p => ({
-            role: p.role,
-            side: p.side,
-            userId: p.userId,
-            opponentShirtNumber: p.opponentShirtNumber
-          }))
-        };
+      // Prepare API request
+      const eventRequest: CreateEventRequest = {
+        kind: pendingEvent.kind,
+        clockSeconds: seconds,
+        shotResult: pendingEvent.shotResult,
+        shotZone: pendingEvent.shotZone,
+        shotConverted: pendingEvent.shotConverted,
+        sanction: pendingEvent.sanction,
+        foulType: pendingEvent.foulType,
+        turnoverReason: pendingEvent.turnoverReason,
+        side: pendingEvent.side,
+        participants: pendingEvent.participants.map(p => ({
+          role: p.role,
+          side: p.side,
+          userId: p.userId,
+          opponentShirtNumber: p.opponentShirtNumber
+        }))
+      };
 
       if (editingEventId) {
-        // Update existing event via API
-        const updatedEvent = await EventsService.updateEvent(
-          institutionId,
-          teamId,
-          matchId,
-          editingEventId,
-          eventRequest
-        );
-        setRegisteredEvents(prev =>
-          prev.map(evt => evt.id === editingEventId ? updatedEvent : evt)
-        );
-        Toast.show({
-          type: 'success',
-          text1: 'Evento Actualizado',
-          text2: 'El evento ha sido actualizado correctamente'
+        // Update existing event
+        updateEventMutation.mutate({
+          institutionId: institutionId as number,
+          teamId: teamId as number,
+          matchId: matchId as number,
+          eventId: editingEventId,
+          data: eventRequest
         });
         setEditingEventId(null);
       } else {
-        // Create new event via API
-        const createdEvent = await EventsService.createEvent(
-          institutionId,
-          teamId,
-          matchId,
-          eventRequest
-        );
-        setRegisteredEvents(prev => [...prev, createdEvent]);
-        Toast.show({
-          type: 'success',
-          text1: 'Evento Registrado',
-          text2: `${eventKindLabels[pendingEvent.kind]} a los ${formatTime(seconds)}`
+        // Create new event
+        createEventMutation.mutate({
+          institutionId: institutionId as number,
+          teamId: teamId as number,
+          matchId: matchId as number,
+          data: eventRequest
         });
 
         // Update score if it's a goal
         if (pendingEvent.kind === 'SHOT' && pendingEvent.shotConverted) {
-          setHomeScore(prev => prev + 1);
-        }
-
-        // Handle substitution - update fielded/bench lists
-        if (pendingEvent.kind === 'SUBSTITUTION' && pendingEvent.participants[0]?.side === 'OURS') {
-          const leaving = pendingEvent.participants.find(p => p.role === 'PRIMARY');
-          const entering = pendingEvent.participants.find(p => p.role === 'SECONDARY');
-          
-          if (leaving && entering && leaving.userId && entering.userId) {
-            const leavingPlayer = fieldedPlayers.find(p => p.id === leaving.userId);
-            const enteringPlayer = benchPlayers.find(p => p.id === entering.userId);
-            
-            if (leavingPlayer && enteringPlayer) {
-              // Swap players between field and bench
-              setFieldedPlayers(prev => 
-                prev.map(p => p.id === leavingPlayer.id ? enteringPlayer : p)
-              );
-              setBenchPlayers(prev => 
-                prev.map(p => p.id === enteringPlayer.id ? leavingPlayer : p)
-              );
-            }
-          }
-        }
-      }
-      } else {
-        // Demo mode: Use local state only
-        console.log('Demo mode: Saving event locally');
-        
-        if (editingEventId) {
-          // Update existing event locally
-          setRegisteredEvents(prev =>
-            prev.map(evt =>
-              evt.id === editingEventId
-                ? { 
-                    ...evt,
-                    kind: pendingEvent.kind,
-                    clockSeconds: seconds,
-                    shotResult: pendingEvent.shotResult,
-                    shotZone: pendingEvent.shotZone,
-                    shotConverted: pendingEvent.shotConverted,
-                    sanction: pendingEvent.sanction,
-                    foulType: pendingEvent.foulType,
-                    turnoverReason: pendingEvent.turnoverReason,
-                    side: pendingEvent.side,
-                    participants: pendingEvent.participants.map(p => ({
-                      role: p.role,
-                      side: p.side,
-                      userId: p.userId,
-                      opponentShirtNumber: p.opponentShirtNumber
-                    }))
-                  }
-                : evt
-            )
-          );
-          Toast.show({
-            type: 'success',
-            text1: 'Evento Actualizado',
-            text2: 'Actualizado en modo demo'
-          });
-          setEditingEventId(null);
-        } else {
-          // Create new event locally
-          const newEvent: EventDto = {
-            id: Date.now(), // Use timestamp as temporary ID
-            kind: pendingEvent.kind,
-            clockSeconds: seconds,
-            shotResult: pendingEvent.shotResult,
-            shotZone: pendingEvent.shotZone,
-            shotConverted: pendingEvent.shotConverted,
-            sanction: pendingEvent.sanction,
-            foulType: pendingEvent.foulType,
-            turnoverReason: pendingEvent.turnoverReason,
-            participants: pendingEvent.participants.map(p => ({
-              role: p.role,
-              side: p.side,
-              userId: p.userId,
-              opponentShirtNumber: p.opponentShirtNumber
-            })),
-            url: ''
-          };
-          setRegisteredEvents(prev => [...prev, newEvent]);
-          Toast.show({
-            type: 'success',
-            text1: 'Evento Registrado',
-            text2: `${eventKindLabels[pendingEvent.kind]} (modo demo)`
-          });
-
-          // Update score if it's a goal
-          if (pendingEvent.kind === 'SHOT' && pendingEvent.shotConverted) {
+          // Determine which team scored based on the shooter's side
+          const shooter = pendingEvent.participants.find(p => p.role === 'PRIMARY');
+          if (shooter?.side === 'OURS') {
             setHomeScore(prev => prev + 1);
-          }
-
-          // Handle substitution in demo mode - update fielded/bench lists
-          if (pendingEvent.kind === 'SUBSTITUTION' && pendingEvent.participants[0]?.side === 'OURS') {
-            const leaving = pendingEvent.participants.find(p => p.role === 'PRIMARY');
-            const entering = pendingEvent.participants.find(p => p.role === 'SECONDARY');
-            
-            if (leaving && entering && leaving.userId && entering.userId) {
-              const leavingPlayer = fieldedPlayers.find(p => p.id === leaving.userId);
-              const enteringPlayer = benchPlayers.find(p => p.id === entering.userId);
-              
-              if (leavingPlayer && enteringPlayer) {
-                // Swap players between field and bench
-                setFieldedPlayers(prev => 
-                  prev.map(p => p.id === leavingPlayer.id ? enteringPlayer : p)
-                );
-                setBenchPlayers(prev => 
-                  prev.map(p => p.id === enteringPlayer.id ? leavingPlayer : p)
-                );
-              }
-            }
+          } else if (shooter?.side === 'OPPONENT') {
+            setAwayScore(prev => prev + 1);
           }
         }
       }
 
-      cancelEvent();
-      
       // Timer remains paused after event submission
     } catch (error: any) {
       console.error('Error submitting event:', error);
@@ -663,29 +535,13 @@ export default function MatchInputScreen() {
 
     setDeleteConfirmModal({ visible: false, eventId: null });
 
-    try {
-      // If we have match parameters, delete via API
-      if (matchId && teamId && institutionId) {
-        await EventsService.deleteEvent(institutionId, teamId, matchId, eventId);
-      }
-      
-      // Always remove from local state
-      setRegisteredEvents(prev => prev.filter(evt => evt.id !== eventId));
-      Toast.show({
-        type: 'success',
-        text1: 'Éxito',
-        text2: 'Evento eliminado'
-      });
-    } catch (error) {
-      console.error('Error deleting event:', error);
-      Toast.show({
-        type: 'error',
-        text1: 'Error',
-        text2: 'No se pudo eliminar del servidor'
-      });
-      // Still remove from local state even if API fails
-      setRegisteredEvents(prev => prev.filter(evt => evt.id !== eventId));
-    }
+    // Use mutation hook to delete event
+    deleteEventMutation.mutate({
+      institutionId: institutionId as number,
+      teamId: teamId as number,
+      matchId: matchId as number,
+      eventId: eventId
+    });
   };
 
   const editEvent = (event: EventDto) => {
@@ -696,8 +552,7 @@ export default function MatchInputScreen() {
     const mappedParticipants: EventParticipant[] = (event.participants || []).map(p => ({
       ...p,
       displayName: p.userId
-        ? fieldedPlayers.find(player => player.id === p.userId)?.name ||
-          ourPlayers.find(player => player.id === p.userId)?.name || 
+        ? ourPlayers.find(player => player.id === p.userId)?.name || 
           `Jugador #${p.userId}`
         : p.opponentShirtNumber
         ? `Rival #${p.opponentShirtNumber}`
@@ -737,81 +592,16 @@ export default function MatchInputScreen() {
   const confirmFinishMatch = async () => {
     setFinishMatchModal(false);
     
-    // Debugging: Fetch events from API to verify they were saved correctly
-    if (matchId && teamId && institutionId) {
-      try {
-        const apiEvents = await EventsService.getMatchEvents(institutionId, teamId, matchId);
-        
-        console.log('=== EVENTOS EN LA API ===');
-        console.log(`Total de eventos: ${apiEvents.length}`);
-        apiEvents.forEach((event, index) => {
-          console.log(`\nEvento ${index + 1}:`, {
-            id: event.id,
-            kind: event.kind,
-            clockSeconds: event.clockSeconds,
-            participants: event.participants,
-            shotZone: event.shotZone,
-            shotResult: event.shotResult,
-            shotConverted: event.shotConverted,
-            sanction: event.sanction,
-            foulType: event.foulType,
-            turnoverReason: event.turnoverReason
-          });
-        });
-        
-        // Show alert with event details
-        const eventSummary = apiEvents.map((e, i) => 
-          `${i + 1}. ${eventKindLabels[e.kind]} (${e.clockSeconds}s)`
-        ).join('\n');
-        
-        Toast.show({
-          type: 'success',
-          text1: 'Partido Finalizado',
-          text2: `${apiEvents.length} evento(s) verificados en la API`,
-          visibilityTime: 4000
-        });
-
-        // Show detailed list in console and toast
-        console.log('\n=== RESUMEN DE EVENTOS ===');
-        console.log(eventSummary);
-        
-        setTimeout(() => {
-          Toast.show({
-            type: 'info',
-            text1: 'Eventos Registrados',
-            text2: 'Ver consola para detalles completos',
-            visibilityTime: 3000
-          });
-        }, 500);
-
-        setTimeout(() => {
-          router.back();
-        }, 2000);
-        
-      } catch (error) {
-        console.error('Error al verificar eventos:', error);
-        Toast.show({
-          type: 'error',
-          text1: 'Error',
-          text2: 'No se pudieron verificar los eventos en la API',
-          visibilityTime: 3000
-        });
-        setTimeout(() => {
-          router.back();
-        }, 2000);
-      }
-    } else {
-      // Demo mode
-      Toast.show({
-        type: 'success',
-        text1: 'Partido Finalizado',
-        text2: `${registeredEvents.length} evento(s) en modo demo`,
-        visibilityTime: 3000
-      });
-      setTimeout(() => {
-        router.back();
-      }, 1000);
-    }
+    Toast.show({
+      type: 'success',
+      text1: 'Partido Finalizado',
+      text2: `${registeredEvents.length} evento(s) registrados`,
+      visibilityTime: 3000
+    });
+    
+    setTimeout(() => {
+      router.back();
+    }, 1000);
   };
 
   const validateEvent = (event: PendingEvent): { valid: boolean; error?: string } => {
@@ -821,9 +611,17 @@ export default function MatchInputScreen() {
         if (!event.shotZone) return { valid: false, error: 'Selecciona la zona del tiro' };
         if (event.shotConverted === undefined) return { valid: false, error: 'Error en conversión del tiro' };
         if (event.participants.length !== 2) return { valid: false, error: 'Se requieren 2 participantes (tirador y defensor)' };
-        const hasShooter = event.participants.some(p => p.side === 'OURS' && p.role === 'PRIMARY');
-        const hasDefender = event.participants.some(p => p.side === 'OPPONENT' && p.role === 'SECONDARY');
-        if (!hasShooter || !hasDefender) return { valid: false, error: 'Falta tirador (nuestro) o defensor (rival)' };
+        const hasShooter = event.participants.some(p => p.role === 'PRIMARY');
+        const hasDefender = event.participants.some(p => p.role === 'SECONDARY');
+        if (!hasShooter || !hasDefender) return { valid: false, error: 'Falta tirador o defensor' };
+        
+        // Check that shooter and defender are from different teams
+        const shooter = event.participants.find(p => p.role === 'PRIMARY');
+        const defender = event.participants.find(p => p.role === 'SECONDARY');
+        if (shooter && defender && shooter.side === defender.side) {
+          return { valid: false, error: 'El tirador y defensor deben ser de equipos diferentes' };
+        }
+        
         return { valid: true };
 
       case 'SANCTION':
@@ -856,6 +654,14 @@ export default function MatchInputScreen() {
         if (!hasLeaving || !hasEntering) {
           return { valid: false, error: 'Falta el jugador que sale (PRIMARY) o entra (SECONDARY)' };
         }
+        
+        // Check that the same player is not selected for both roles
+        const leavingPlayer = event.participants.find(p => p.role === 'PRIMARY');
+        const enteringPlayer = event.participants.find(p => p.role === 'SECONDARY');
+        if (leavingPlayer && enteringPlayer && leavingPlayer.userId === enteringPlayer.userId) {
+          return { valid: false, error: 'El mismo jugador no puede salir y entrar' };
+        }
+        
         return { valid: true };
 
       case 'TURNOVER':
@@ -880,6 +686,11 @@ export default function MatchInputScreen() {
     
     switch (event.kind) {
       case 'SHOT':
+        // Determine shooter side from participants
+        const shooterSide = event.participants && event.participants.length > 0 
+          ? event.participants.find(p => p.role === 'PRIMARY')?.side 
+          : undefined;
+        summary += ` - ${shooterSide === 'OURS' ? 'Nuestro' : 'Rival'}`;
         summary += ` - Zona: ${event.shotZone ? zoneLabels[event.shotZone] : '?'}`;
         summary += ` - ${event.shotConverted ? '⚽ GOL' : 'No convertido'}`;
         break;
@@ -905,8 +716,7 @@ export default function MatchInputScreen() {
     if (event.participants && event.participants.length > 0) {
       const participantNames = event.participants.map(p => 
         p.userId
-          ? fieldedPlayers.find(player => player.id === p.userId)?.name || 
-            ourPlayers.find(player => player.id === p.userId)?.name || 
+          ? ourPlayers.find(player => player.id === p.userId)?.name || 
             `Jugador #${p.userId}`
           : p.opponentShirtNumber
           ? `Rival #${p.opponentShirtNumber}`
@@ -951,7 +761,7 @@ export default function MatchInputScreen() {
         ) : (
           <View>
             <FlatList
-              data={registeredEvents.sort((a, b) => a.clockSeconds - b.clockSeconds)}
+              data={registeredEvents.sort((a: EventDto, b: EventDto) => a.clockSeconds - b.clockSeconds)}
               keyExtractor={(item) => item.id.toString()}
               renderItem={({ item }) => (
                 <ThemedCard style={tw`mb-3`}>
@@ -1050,13 +860,13 @@ export default function MatchInputScreen() {
         <ThemedText style={tw`text-sm mb-2 opacity-60`}>{label}</ThemedText>
         {isLoadingPlayers ? (
           <ActivityIndicator color="#22c55e" />
-        ) : fieldedPlayers.length === 0 ? (
+        ) : ourPlayers.length === 0 ? (
           <ThemedText style={tw`text-center opacity-60 py-2`}>
             No hay jugadores convocados para este partido
           </ThemedText>
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {fieldedPlayers.map(player => (
+            {ourPlayers.map(player => (
               <TouchableOpacity
                 key={player.id}
                 onPress={() => handlePlayerSelect(player, role, side, replaceExisting)}
@@ -1071,7 +881,7 @@ export default function MatchInputScreen() {
         )}
       </View>
     );
-  }, [pendingEvent?.participants, fieldedPlayers, isLoadingPlayers, handlePlayerSelect, handleRemoveParticipant]);
+  }, [pendingEvent?.participants, ourPlayers, isLoadingPlayers, handlePlayerSelect, handleRemoveParticipant]);
 
   const OpponentPicker = useCallback(({ 
     role, 
@@ -1132,13 +942,68 @@ export default function MatchInputScreen() {
   };
 
   const renderShotForm = () => {
+    const shooter = pendingEvent?.participants.find(p => p.role === 'PRIMARY');
+    const hasSelectedShooterSide = pendingEvent?.side;
+
     return (
       <View>
-        {/* Participants */}
-            <ThemedText type="subtitle" style={tw`mb-2`}>Participantes</ThemedText>
-        
-        <PlayerPicker role="PRIMARY" side="OURS" label="Tirador (Nuestro)" color="bg-blue-600" />
-        <OpponentPicker role="SECONDARY" label="Defensor (Rival)" />
+        {/* Team Selection for Shooter */}
+        {!shooter && !hasSelectedShooterSide && (
+          <View style={tw`mb-4`}>
+            <ThemedText type="subtitle" style={tw`mb-2`}>Tirador</ThemedText>
+            <ThemedText style={tw`text-sm mb-2 opacity-60`}>Selecciona el equipo del tirador</ThemedText>
+            <View style={tw`flex-row`}>
+              <TouchableOpacity
+                onPress={() => setPendingEvent({ ...pendingEvent!, participants: [], side: 'OURS' })}
+                style={tw`bg-blue-600 rounded-lg px-4 py-3 mr-2 flex-1`}
+              >
+                <Text style={tw`text-white font-semibold text-center`}>Nuestro Equipo</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setPendingEvent({ ...pendingEvent!, participants: [], side: 'OPPONENT' })}
+                style={tw`bg-orange-700 rounded-lg px-4 py-3 flex-1`}
+              >
+                <Text style={tw`text-white font-semibold text-center`}>Rival</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+        {/* Player pickers based on selected side */}
+        {pendingEvent?.side === 'OURS' && (
+          <PlayerPicker 
+            role="PRIMARY" 
+            side="OURS" 
+            label="Tirador (Nuestro)" 
+            color="bg-blue-600" 
+            replaceExisting 
+          />
+        )}
+
+        {pendingEvent?.side === 'OPPONENT' && (
+          <OpponentPicker 
+            role="PRIMARY" 
+            label="Tirador (Rival)" 
+            color="bg-orange-600" 
+          />
+        )}
+
+        {/* Defender - Only show after shooter is selected */}
+        {pendingEvent?.side === 'OURS' && (
+          <OpponentPicker 
+            role="SECONDARY" 
+            label="Defensor (Rival)" 
+          />
+        )}
+
+        {pendingEvent?.side === 'OPPONENT' && (
+          <PlayerPicker 
+            role="SECONDARY" 
+            side="OURS" 
+            label="Defensor (Nuestro)" 
+            color="bg-green-600" 
+          />
+        )}
 
         {/* Shot Zone */}
             <ThemedText type="subtitle" style={tw`mb-2`}>Zona del Tiro</ThemedText>
@@ -1363,6 +1228,9 @@ export default function MatchInputScreen() {
     // Check side from pendingEvent.side, not from participants
     const isOurSubstitution = pendingEvent?.side === 'OURS';
     const isOpponentSubstitution = pendingEvent?.side === 'OPPONENT';
+    
+    // Use all our players for substitutions
+    const allOurPlayers = ourPlayers;
 
     return (
       <View>
@@ -1411,7 +1279,7 @@ export default function MatchInputScreen() {
                   <ActivityIndicator color="#22c55e" />
                 ) : (
                   <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    {fieldedPlayers.map(player => (
+                    {allOurPlayers.map(player => (
                       <TouchableOpacity
                         key={player.id}
                         onPress={() => handlePlayerSelect(player, 'PRIMARY', 'OURS', false)}
@@ -1441,7 +1309,7 @@ export default function MatchInputScreen() {
                   <ActivityIndicator color="#22c55e" />
                 ) : (
                   <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    {benchPlayers.map(player => (
+                    {allOurPlayers.map(player => (
                       <TouchableOpacity
                         key={player.id}
                         onPress={() => handlePlayerSelect(player, 'SECONDARY', 'OURS', false)}
