@@ -111,10 +111,7 @@ export default function StatsScreen() {
         {/* Header */}
         <View style={tw`px-6 py-4 flex-row items-center justify-between`}>
           <View style={tw`flex-row items-center`}>
-            <TouchableOpacity onPress={() => router.back()}>
-              <IconSymbol name="chevron.left" size={24} color="#22c55e" />
-            </TouchableOpacity>
-            <ThemedText type="title" style={tw`ml-4`}>Estadísticas del Partido</ThemedText>
+            <ThemedText type="title">Estadísticas</ThemedText>
           </View>
           {!apiStats && (
             <View style={tw`bg-yellow-600 px-2 py-1 rounded`}>
@@ -248,4 +245,3 @@ export default function StatsScreen() {
     </ThemedView>
   );
 }
-

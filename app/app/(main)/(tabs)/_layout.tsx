@@ -35,6 +35,24 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
+          name="stats"
+          options={{
+            title: 'Stats',
+            tabBarIcon: ({ color }) => (
+              <IconSymbol size={28} name="chart.bar.fill" color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="matches"
+          options={{
+              title:'Partidos',
+              tabBarIcon: ({ color }) => (
+                  <IconSymbol size={28} name="figure.handball.circle.fill" color={color} />
+              ),
+          }}
+        />
+        <Tabs.Screen
           name="organizations"
           options={{
             title: 'Orgs',
@@ -50,15 +68,6 @@ export default function TabLayout() {
             tabBarIcon: ({ color }) => (
               <IconSymbol size={28} name="person.fill" color={color} />
             ),
-          }}
-        />
-        <Tabs.Screen
-          name="matches"
-          options={{
-              title:'Partidos',
-              tabBarIcon: ({ color }) => (
-                  <IconSymbol size={28} name="figure.handball.circle.fill" color={color} />
-              ),
           }}
         />
       </Tabs>
