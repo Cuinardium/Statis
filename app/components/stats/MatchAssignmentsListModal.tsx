@@ -171,7 +171,7 @@ export const MatchAssignmentsListModal: React.FC<
           </View>
 
           {/* Content */}
-          <View style={tw`max-h-80`}>
+          <View style={tw`max-h-70`}>
             {isLoading ? (
               <View style={tw`justify-center items-center py-8`}>
                 <ActivityIndicator size="large" color="#22c55e" />
