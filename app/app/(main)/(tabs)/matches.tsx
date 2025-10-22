@@ -14,7 +14,7 @@ import {Colors} from "@/constants/Colors";
 
 export default function MatchesScreen() {
     const router = useRouter();
-    const {role, isLoading} = useUserRole();
+    const {role, isLoading: isPendingRole} = useUserRole();
     const {teams, isPending: isPendingTeams, error} = useUserTeams();
     const {matches, isPending: isPendingMatches} = useUserMatches();
     const {data: user, isPending: isPendingUser} = useCurrentUser();
@@ -54,7 +54,7 @@ export default function MatchesScreen() {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
 
-    if(isPendingMatches || isPendingTeams || isPendingUser) {
+    if(isPendingRole || isPendingMatches || isPendingTeams || isPendingUser) {
         return (
             <ThemedView style={tw`items-center justify-center`}>
                 <ThemedText>Cargando...</ThemedText>
@@ -62,6 +62,7 @@ export default function MatchesScreen() {
         );
     }
 
+    const isAdmin = (role === "ADMIN" || role === "CREATOR");
     const {past: pastMatches, future: futureMatches} = splitMatchesByDate(matches);
 
     return (
@@ -125,7 +126,7 @@ export default function MatchesScreen() {
             />
         </View>
 
-        { !isLoading && (role === "ADMIN" || role === "CREATOR") &&
+        { isAdmin &&
         <Pressable
             onPress={() => router.push("/match/match-create")}
             style={[{backgroundColor: theme.primary}, tw`absolute bottom-6 right-6 rounded-full p-4 shadow-lg`]}

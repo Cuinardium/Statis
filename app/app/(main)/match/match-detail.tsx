@@ -14,6 +14,7 @@ import {ThemedView} from "@/components/shared/ThemedView";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import ThemedPlayerRow from "@/components/shared/ThemedPlayerRow";
 import {useUserRole} from "@/hooks/institution-members.hooks";
+import {useUserInstitution} from "@/hooks/institutions.hooks";
 
 export default function MatchDetailScreen() {
     const router = useRouter();
@@ -23,11 +24,12 @@ export default function MatchDetailScreen() {
     const {teams, isPending: isPendingTeams} = useUserTeams();
     const {match, isPending: isPendingMatch} = useMatchDetails(+teamId, +matchId);
     const {matchPlayers, isPending: isPendingMatchPlayers} = useMatchPlayers(+teamId, +matchId);
+    const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
 
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
 
-    if (isPendingUserRole || isPendingUser || isPendingMatch || isPendingTeams || isPendingMatchPlayers) {
+    if (isPendingUserRole || isPendingUser || isPendingMatch || isPendingTeams || isPendingMatchPlayers || isPendingInstitution) {
         return (
             <ThemedView style={tw`items-center justify-center`}>
                 <ThemedText>Cargando...</ThemedText>
@@ -70,6 +72,7 @@ export default function MatchDetailScreen() {
                             onPress={() => router.push({
                                 pathname: "/match/match-edit-summoned",
                                 params: {
+                                    institutionId,
                                     teamId,
                                     matchId
                                 }

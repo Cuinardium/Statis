@@ -10,6 +10,7 @@ export const Colors = {
     onPrimary: '#fff',
     inputBorder: '#68737b',
     inputBackground: 'rgba(230, 230, 230, 0.5)',
+    playerBackground: 'rgba(230, 230, 230, 0.5)',
     modalBackground: '#f5f5f4',
     activeModalBackground: 'rgba(0,0,0,0.9)',
     activeDropdownItem: '#94a3b8',
@@ -25,6 +26,7 @@ export const Colors = {
     redChipBackground: 'rgba(239, 68, 68, 0.4)',
     yellowChipBackground: 'rgba(255, 200, 0, 0.4)',
     greenChipBackground: 'rgba(50, 210, 100, 0.6)',
+    blueChipBackground: 'rgba(96, 165, 250, 0.5)',
     skeletonBackground: '#9ca3af',
   },
   dark: {
@@ -33,6 +35,7 @@ export const Colors = {
     onPrimary: '#fff',
     inputBorder: '#364153',
     inputBackground: 'rgba(16, 24, 40, 0.5)',
+    playerBackground: 'rgba(46, 54, 70, 0.5)',
     modalBackground: '#101828',
     activeModalBackground: 'rgba(0,0,0,0.9)',
     activeDropdownItem: '#374151',
@@ -48,6 +51,7 @@ export const Colors = {
     redChipBackground: 'rgba(239, 68, 68, 0.2)',
     yellowChipBackground: 'rgba(255, 223, 0, 0.2)',
     greenChipBackground: 'rgba(34, 197, 94, 0.2)',
+    blueChipBackground: 'rgba(96, 165, 250, 0.4)',
     skeletonBackground: '#9ca3af',
   },
 };
