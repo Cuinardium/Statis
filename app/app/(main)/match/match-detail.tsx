@@ -129,7 +129,7 @@ export default function MatchDetailScreen() {
                 }}
             >
                 <ThemedText style={{color: theme.onPrimary}}>
-                    Cargar informacion de partido
+                    Cargar eventos
                 </ThemedText>
             </ThemedButton>
             }

@@ -1,0 +1,39 @@
+import React from 'react';
+import { View } from 'react-native';
+import tw from 'twrnc';
+import { ThemedText } from '@/components/shared/ThemedText';
+import { ThemedCard } from '@/components/shared/ThemedCard';
+import { FoulCount } from '@/api/types';
+
+
+interface FoulStatsProps {
+  foulCount: FoulCount[];
+}
+
+export const FoulStats: React.FC<FoulStatsProps> = ({ foulCount }) => {
+  const foulTypeLabels: Record<string, string> = {
+    WALKING: 'Pasos',
+    DOUBLE_DRIBBLE: 'Doble',
+    FOOT: 'Pie',
+    THREE_SECONDS: '3 Seg',
+    PASSIVE: 'Pasivo',
+    FOUL: 'Falta',
+    PENALTY: '7m'
+  };
+
+  return (
+    <ThemedCard style={tw`mb-4`}>
+      <ThemedText type="subtitle" style={tw`mb-4`}>Faltas</ThemedText>
+      <View style={tw`flex-row flex-wrap`}>
+        {foulCount.map((foul, index) => (
+          <View key={index} style={tw`w-1/2 mb-3`}>
+            <ThemedText style={tw`text-xs opacity-60`}>
+              {foulTypeLabels[foul.foulType] || foul.foulType}
+            </ThemedText>
+            <ThemedText type="defaultSemiBold">{foul.count}</ThemedText>
+          </View>
+        ))}
+      </View>
+    </ThemedCard>
+  );
+};

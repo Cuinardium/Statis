@@ -9,6 +9,7 @@ export default function MainLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="institution" />
         <Stack.Screen name="match" />
+        <Stack.Screen name="stat" />
       </Stack>
     </VerifiedOnly>
   );

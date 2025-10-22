@@ -1,0 +1,33 @@
+import React from 'react';
+import { View } from 'react-native';
+import tw from 'twrnc';
+import { ThemedText } from '@/components/shared/ThemedText';
+import { ThemedCard } from '@/components/shared/ThemedCard';
+import { TurnoverCount } from '@/api/types';
+
+interface TurnoverStatsProps {
+  turnovers: TurnoverCount[];
+}
+
+export const TurnoverStats: React.FC<TurnoverStatsProps> = ({ turnovers }) => {
+  const turnoverLabels: Record<string, string> = {
+    BAD_PASS: 'Mal Pase',
+    BAD_CONTROL: 'Mal Control'
+  };
+
+  return (
+    <ThemedCard style={tw`mb-4`}>
+      <ThemedText type="subtitle" style={tw`mb-4`}>Pérdidas de Balón</ThemedText>
+      <View style={tw`flex-row flex-wrap`}>
+        {turnovers.map((turnover, index) => (
+          <View key={index} style={tw`w-1/2 mb-3`}>
+            <ThemedText style={tw`text-xs opacity-60`}>
+              {turnoverLabels[turnover.reason] || turnover.reason}
+            </ThemedText>
+            <ThemedText type="defaultSemiBold">{turnover.count}</ThemedText>
+          </View>
+        ))}
+      </View>
+    </ThemedCard>
+  );
+};
