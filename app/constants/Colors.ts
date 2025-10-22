@@ -30,7 +30,7 @@ export const Colors = {
   dark: {
     text: '#ECEDEE',
     onBackground: '#fff',
-    onPrimary: '#000',
+    onPrimary: '#fff',
     inputBorder: '#364153',
     inputBackground: 'rgba(16, 24, 40, 0.5)',
     modalBackground: '#101828',

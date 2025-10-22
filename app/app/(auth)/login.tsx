@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React from "react";
-import { Text, TouchableOpacity, View, ScrollView } from "react-native";
+import {Text, TouchableOpacity, View, ScrollView, useColorScheme, Pressable} from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -10,6 +10,9 @@ import { useAuth } from "@/providers/AuthProvider";
 import { emailSchema } from "@/api/schemas/common.schemas";
 import EmailInput from "@/components/ui/EmailInput";
 import PasswordInput from "@/components/ui/PasswordInput";
+import {ThemedView} from "@/components/shared/ThemedView";
+import {ThemedText} from "@/components/shared/ThemedText";
+import {Colors} from "@/constants/Colors";
 
 // Zod validation schema
 const loginSchema = z.object({
@@ -22,6 +25,9 @@ type LoginFormData = z.infer<typeof loginSchema>;
 export default function Login() {
   const router = useRouter();
   const { loginUser } = useAuth();
+
+  const colorScheme = useColorScheme();
+  const theme = Colors[colorScheme ?? "dark"];
 
   const {
     control,
@@ -49,9 +55,8 @@ export default function Login() {
   };
 
   return (
-    <ScrollView
-      contentContainerStyle={tw`flex-grow justify-center bg-black min-h-full`}
-      keyboardShouldPersistTaps="handled"
+    <ThemedView
+      style={tw`flex-grow justify-center min-h-full`}
     >
       {/* Header */}
       <View style={tw`pb-6 px-6`}>
@@ -59,26 +64,24 @@ export default function Login() {
           <View style={tw`bg-green-500/20 p-3 rounded-full mb-3`}>
             <MaterialIcons name="login" size={40} color="#22c55e" />
           </View>
-          <Text style={tw`text-white text-2xl font-bold mb-2`}>
+          <ThemedText type={"title"} style={tw`mb-2`}>
             Iniciar Sesión
-          </Text>
-          <Text style={tw`text-gray-300 text-center text-sm`}>
+          </ThemedText>
+          <ThemedText type={"defaultSemiBold"} style={[tw`text-center`]}>
             Ingresa tus credenciales para continuar
-          </Text>
+          </ThemedText>
         </View>
       </View>
 
       {/* Form */}
       <View style={tw`px-6`}>
         {/* Email */}
-        <Text style={tw`text-white text-sm font-medium mb-1`}>
-          Correo Electrónico
-        </Text>
         <Controller
           control={control}
           name="email"
           render={({ field: { onChange, onBlur, value } }) => (
             <EmailInput
+              label={"Correo Electrónico"}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
@@ -88,19 +91,19 @@ export default function Login() {
           )}
         />
         {errors.email && (
-          <Text style={tw`text-red-400 text-sm mt-1`}>
+          <Text style={[{color: theme.error}, tw`text-sm mt-1`]}>
             {errors.email.message}
           </Text>
         )}
         <View style={tw`mb-3`} />
 
         {/* Password */}
-        <Text style={tw`text-white text-sm font-medium mb-1`}>Contraseña</Text>
         <Controller
           control={control}
           name="password"
           render={({ field: { onChange, onBlur, value } }) => (
             <PasswordInput
+              label={"Contraseña"}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
@@ -111,22 +114,22 @@ export default function Login() {
           )}
         />
         {errors.password && (
-          <Text style={tw`text-red-400 text-sm mt-1`}>
+          <Text style={[{color: theme.error}, tw`text-red-400 text-sm mt-1`]}>
             {errors.password.message}
           </Text>
         )}
         <View style={tw`mb-4`} />
 
         {/* Login Button */}
-        <TouchableOpacity
+        <Pressable
           onPress={handleSubmit(onSubmit)}
           style={tw`${!isSubmitting && isValid ? "bg-green-600" : "bg-green-900"} p-3 rounded-xl items-center mb-4 ${!isValid || isSubmitting ? "opacity-50" : ""}`}
           disabled={!isValid || isSubmitting}
         >
-          <Text style={tw`text-white font-semibold text-base`}>
+          <ThemedText type={"defaultSemiBold"} style={{color: theme.onPrimary}}>
             {isSubmitting ? "Iniciando..." : "Iniciar Sesión"}
-          </Text>
-        </TouchableOpacity>
+          </ThemedText>
+        </Pressable>
 
         {/* Error Message */}
         {errors.root?.message && (
@@ -166,6 +169,6 @@ export default function Login() {
           </TouchableOpacity>
         </View>
       </View>
-    </ScrollView>
+    </ThemedView>
   );
 }
