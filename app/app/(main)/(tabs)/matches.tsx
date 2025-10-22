@@ -11,6 +11,7 @@ import {useCurrentUser} from "@/hooks/users.hooks";
 import {ThemedText} from "@/components/shared/ThemedText";
 import {ThemedView} from "@/components/shared/ThemedView";
 import {Colors} from "@/constants/Colors";
+import {useUserInstitution} from "@/hooks/institutions.hooks";
 
 export default function MatchesScreen() {
     const router = useRouter();
@@ -18,6 +19,7 @@ export default function MatchesScreen() {
     const {teams, isPending: isPendingTeams, error} = useUserTeams();
     const {matches, isPending: isPendingMatches} = useUserMatches();
     const {data: user, isPending: isPendingUser} = useCurrentUser();
+    const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
 
     type Match = {
         id: number;
@@ -54,7 +56,7 @@ export default function MatchesScreen() {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
 
-    if(isPendingRole || isPendingMatches || isPendingTeams || isPendingUser) {
+    if(isPendingRole || isPendingMatches || isPendingTeams || isPendingUser || isPendingInstitution) {
         return (
             <ThemedView style={tw`items-center justify-center`}>
                 <ThemedText>Cargando...</ThemedText>
@@ -82,6 +84,7 @@ export default function MatchesScreen() {
                 keyExtractor={(item) => item.id.toString()}
                 renderItem={({ item }) => (
                     <ThemedMatchRow
+                        institutionId={institutionId!}
                         teamId={item.teamId}
                         matchId={item.id}
                         team={`${teams.find((t) => t?.id === item.teamId)?.name}`}
@@ -112,6 +115,7 @@ export default function MatchesScreen() {
                 keyExtractor={(item) => item.id.toString()}
                 renderItem={({ item }) => (
                     <ThemedMatchRow
+                        institutionId={institutionId!}
                         teamId={item.teamId}
                         matchId={item.id}
                         team={`${teams.find((t) => t?.id === item.teamId)?.name}`}
