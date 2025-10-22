@@ -2,21 +2,26 @@ import { TeamMembersService } from "@/api/team-members.service";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/constants/QueryKeys";
 import { MUTATION_KEYS } from "@/constants/MutationKeys";
+import {useUserInstitution} from "@/hooks/institutions.hooks";
 
-export function useTeamMember(institutionId: number, teamId: number, memberId: number) {
+export function useTeamMember(teamId: number, memberId: number) {
+  const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
+
   return useQuery({
-    queryKey: QUERY_KEYS.teamMember(institutionId, teamId, memberId),
-    queryFn: () => TeamMembersService.getTeamMember(institutionId, teamId, memberId),
-    enabled: !!institutionId && !!teamId && !!memberId,
+    queryKey: QUERY_KEYS.teamMember(institutionId!, teamId, memberId),
+    queryFn: () => TeamMembersService.getTeamMember(institutionId!, teamId, memberId),
+    enabled: !!institutionId && !isPendingInstitution && !!teamId && !!memberId,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }
 
-export function useTeamMembers(institutionId: number, teamId: number, params?: { page?: number; size?: number }) {
+export function useTeamMembers(teamId: number, params?: { page?: number; size?: number }) {
+  const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
+
   return useQuery({
-    queryKey: QUERY_KEYS.teamMembers(institutionId, teamId),
-    queryFn: () => TeamMembersService.getTeamMembers(institutionId, teamId, params),
-    enabled: !!institutionId && !!teamId,
+    queryKey: QUERY_KEYS.teamMembers(institutionId!, teamId),
+    queryFn: () => TeamMembersService.getTeamMembers(institutionId!, teamId, params),
+    enabled: !!institutionId && !isPendingInstitution && !!teamId,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }

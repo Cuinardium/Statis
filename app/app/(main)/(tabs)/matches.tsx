@@ -1,12 +1,11 @@
 import React from 'react';
 import { useRouter } from "expo-router";
-import {View, Text, Pressable, FlatList, useColorScheme} from 'react-native';
+import {View, Pressable, FlatList, useColorScheme} from 'react-native';
 import tw from 'twrnc';
-import { StatusBar } from 'expo-status-bar';
 import {IconSymbol} from "@/components/ui/IconSymbol";
 import ThemedMatchRow from "@/components/shared/ThemedMatchRow";
 import {useUserRole} from "@/hooks/institution-members.hooks";
-import {useMatchPlayers, useUserMatches} from "@/hooks/matches.hooks";
+import {useUserMatches} from "@/hooks/matches.hooks";
 import {useUserTeams} from "@/hooks/teams.hooks";
 import {useCurrentUser} from "@/hooks/users.hooks";
 import {ThemedText} from "@/components/shared/ThemedText";
