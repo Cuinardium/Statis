@@ -13,9 +13,11 @@ import {useCurrentUser} from "@/hooks/users.hooks";
 import {ThemedView} from "@/components/shared/ThemedView";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import ThemedPlayerRow from "@/components/shared/ThemedPlayerRow";
+import {useUserRole} from "@/hooks/institution-members.hooks";
 
 export default function MatchDetailScreen() {
     const router = useRouter();
+    const {role, isLoading: isPendingUserRole} = useUserRole();
     const {teamId, matchId} = useLocalSearchParams();
     const {data: user, isPending: isPendingUser} = useCurrentUser();
     const {teams, isPending: isPendingTeams} = useUserTeams();
@@ -25,7 +27,7 @@ export default function MatchDetailScreen() {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
 
-    if (isPendingUser || isPendingMatch || isPendingTeams || isPendingMatchPlayers) {
+    if (isPendingUserRole || isPendingUser || isPendingMatch || isPendingTeams || isPendingMatchPlayers) {
         return (
             <ThemedView style={tw`items-center justify-center`}>
                 <ThemedText>Cargando...</ThemedText>
@@ -34,6 +36,7 @@ export default function MatchDetailScreen() {
     }
 
     const teamName = teams.find((t) => t?.id === match?.teamId)?.name ?? "Desconocido";
+    const isAdmin = role === "ADMIN" || role === "CREATOR";
 
     return (
         <ThemedView style={tw`px-6`}>
@@ -59,11 +62,11 @@ export default function MatchDetailScreen() {
                 />
 
                 <ThemedCard style={tw`flex-1`}>
-                    <View style={tw`flex-row justify-between align-center items-center mb-1`}>
-                        <ThemedText type={"subtitle"}>
+                    <View style={tw`flex-row justify-between align-center items-center mb-1 p-1`}>
+                        <ThemedText style={tw`py-1`} type={"subtitle"}>
                             Convocados
                         </ThemedText>
-                        <ThemedButton
+                        {isAdmin && <ThemedButton
                             onPress={() => router.push({
                                 pathname: "/match/match-edit-summoned",
                                 params: {
@@ -77,6 +80,7 @@ export default function MatchDetailScreen() {
                                 Editar lista
                             </ThemedText>
                         </ThemedButton>
+                        }
                     </View>
                     <FlatList
                         data={matchPlayers}
