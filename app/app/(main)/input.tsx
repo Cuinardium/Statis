@@ -12,6 +12,7 @@ import { ThemedText } from '@/components/shared/ThemedText';
 import { ThemedView } from '@/components/shared/ThemedView';
 import { ThemedModal } from '@/components/shared/ThemedModal';
 import { ThemedConfirmationModal } from '@/components/shared/ThemedConfirmationModal';
+import { HalftimeStatsModal } from '@/components/stats/HalftimeStatsModal';
 import { 
   ThemedButton,
   ThemedPlayerCard
@@ -154,13 +155,16 @@ export default function MatchInputScreen() {
     eventId: null 
   });
   const [finishMatchModal, setFinishMatchModal] = useState(false);
+  const [halftimeModal, setHalftimeModal] = useState(false);
+  const [hasShownHalftime, setHasShownHalftime] = useState(false);
+  const [isMatchFinished, setIsMatchFinished] = useState(false);
 
   // Timer logic
   useEffect(() => {
     if (isRunning) {
       intervalRef.current = setInterval(() => {
         setSeconds((prev) => prev + 1);
-      }, 250);
+      }, 100);
     } else {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
@@ -172,9 +176,29 @@ export default function MatchInputScreen() {
     };
   }, [isRunning]);
 
+  // Halftime detection
+  useEffect(() => {
+    if (isRunning && !hasShownHalftime) {
+      const halftimeSeconds = halfDuration * 60; // Convert minutes to seconds
+      if (seconds >= halftimeSeconds) {
+        setHalftimeModal(true);
+        setHasShownHalftime(true);
+        setIsRunning(false); // Pause the timer during halftime
+      }
+    }
+  }, [seconds, halfDuration, isRunning, hasShownHalftime]);
+
+
   // Load players from API on mount
   useEffect(() => {
     loadPlayers();
+  }, [matchId, teamId, institutionId]);
+
+  // Load events from API on mount
+  useEffect(() => {
+    if (matchId && teamId && institutionId) {
+      loadEvents();
+    }
   }, [matchId, teamId, institutionId]);
 
   // Load events from API when entering review mode
@@ -244,11 +268,12 @@ export default function MatchInputScreen() {
   useEffect(() => {
     const fullMatchDuration = halfDuration * 2 * 60; // Convert to seconds
     if (seconds >= fullMatchDuration && isRunning) {
+      setIsMatchFinished(true);
       setIsRunning(false);
       Toast.show({
         type: 'info',
-        text1: 'Tiempo Terminado',
-        text2: 'Toca el botón de lista para revisar eventos',
+        text1: 'Partido Terminado',
+        text2: 'El tiempo total del partido ha finalizado',
         visibilityTime: 5000
       });
     }
@@ -279,14 +304,21 @@ export default function MatchInputScreen() {
 
   const formatTime = (totalSeconds: number): string => {
     const mins = Math.floor(totalSeconds / 60);
-    const secs = totalSeconds % 60;
+    const secs = Math.floor(totalSeconds % 60);
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
-  const toggleTimer = () => setIsRunning(!isRunning);
-  const adjustTime = (amount: number) => setSeconds((prev) => Math.max(0, prev + amount));
+  const toggleTimer = () => {
+    if (isMatchFinished) return; // Don't allow timer to start if match is finished
+    setIsRunning(!isRunning);
+  };
+  const adjustTime = (amount: number) => {
+    if (isMatchFinished) return; // Don't allow time adjustment if match is finished
+    setSeconds((prev) => Math.max(0, prev + amount));
+  };
   
   const toggleHalfDuration = () => {
+    if (isMatchFinished) return; // Don't allow duration change if match is finished
     setHalfDuration((prev) => {
       if (prev === 20) return 25;
       if (prev === 25) return 30;
@@ -608,8 +640,7 @@ export default function MatchInputScreen() {
 
       cancelEvent();
       
-      // Auto-resume timer after event submission
-      setIsRunning(true);
+      // Timer remains paused after event submission
     } catch (error: any) {
       console.error('Error submitting event:', error);
       Toast.show({
@@ -1590,7 +1621,8 @@ export default function MatchInputScreen() {
               </ThemedText>
               <TouchableOpacity
                 onPress={toggleHalfDuration}
-                style={tw`bg-gray-800 px-3 py-1.5 rounded-lg`}
+                style={tw`bg-gray-800 px-3 py-1.5 rounded-lg ${isMatchFinished ? 'opacity-50' : ''}`}
+                disabled={isMatchFinished}
               >
                 <Text style={tw`text-green-500 text-sm font-semibold`}>
                   {halfDuration}m
@@ -1600,26 +1632,50 @@ export default function MatchInputScreen() {
             
             {/* Timer Controls */}
             <View style={tw`flex-row items-center justify-center`}>
-              <TouchableOpacity
-                onPress={() => adjustTime(-10)}
-                style={tw`bg-gray-800 w-10 h-10 rounded-full items-center justify-center`}
-              >
-                <MaterialIcons name="replay-10" size={20} color="#22c55e" />
-              </TouchableOpacity>
+              {isMatchFinished ? (
+                <View style={tw`items-center`}>
+                  <ThemedText type="subtitle" style={tw`text-red-500 mb-2`}>
+                    Partido Terminado
+                  </ThemedText>
+                  <ThemedText style={tw`text-sm opacity-70 mb-3`}>
+                    Tiempo total: {halfDuration * 2} minutos
+                  </ThemedText>
+                  <TouchableOpacity
+                    onPress={() => {
+                      setSeconds(prev => Math.max(0, prev - 60)); // Go back 1 minute
+                      setIsMatchFinished(false); // Allow timer to continue
+                    }}
+                    style={tw`bg-orange-500 px-4 py-2 rounded-lg`}
+                  >
+                    <Text style={tw`text-white text-sm font-semibold`}>
+                      Seguir Cargando
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <>
+                  <TouchableOpacity
+                    onPress={() => adjustTime(-10)}
+                    style={tw`bg-gray-800 w-10 h-10 rounded-full items-center justify-center`}
+                  >
+                    <MaterialIcons name="replay-10" size={20} color="#22c55e" />
+                  </TouchableOpacity>
 
-              <TouchableOpacity
-                onPress={toggleTimer}
-                style={tw`bg-green-600 w-14 h-14 rounded-full items-center justify-center mx-4`}
-              >
-                <MaterialIcons name={isRunning ? 'pause' : 'play-arrow'} size={32} color="white" />
-              </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={toggleTimer}
+                    style={tw`bg-green-600 w-14 h-14 rounded-full items-center justify-center mx-4`}
+                  >
+                    <MaterialIcons name={isRunning ? 'pause' : 'play-arrow'} size={32} color="white" />
+                  </TouchableOpacity>
 
-              <TouchableOpacity
-                onPress={() => adjustTime(10)}
-                style={tw`bg-gray-800 w-10 h-10 rounded-full items-center justify-center`}
-              >
-                <MaterialIcons name="forward-10" size={20} color="#22c55e" />
-              </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => adjustTime(10)}
+                    style={tw`bg-gray-800 w-10 h-10 rounded-full items-center justify-center`}
+                  >
+                    <MaterialIcons name="forward-10" size={20} color="#22c55e" />
+                  </TouchableOpacity>
+                </>
+              )}
             </View>
           </>
         )}
@@ -1760,6 +1816,24 @@ export default function MatchInputScreen() {
         confirmText="Finalizar"
         confirmVariant="primary"
       />
+
+      {/* Halftime Stats Modal */}
+      {matchId && teamId && institutionId && (
+        <HalftimeStatsModal
+          visible={halftimeModal}
+          onClose={() => {
+            setHalftimeModal(false);
+            setIsRunning(true); // Resume the timer when closing halftime modal
+          }}
+          matchId={matchId}
+          teamId={teamId}
+          institutionId={institutionId}
+          homeScore={homeScore}
+          awayScore={awayScore}
+          registeredEvents={registeredEvents}
+          halfDuration={halfDuration}
+        />
+      )}
     </SafeAreaView>
     </ThemedView>
   );
