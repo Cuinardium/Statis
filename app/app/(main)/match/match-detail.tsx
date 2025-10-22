@@ -117,6 +117,24 @@ export default function MatchDetailScreen() {
             </View>
 
 
+            <ThemedButton
+                style={tw`mb-0 items-center`}
+                onPress={() => {
+                        router.push({
+                            pathname: '/(main)/stat/match-stats',
+                            params: {
+                                matchId: matchId as string,
+                                teamId: teamId as string,
+                                institutionId: institutionId?.toString() || ''
+                            }
+                        });
+                }}
+            >
+                <ThemedText style={{color: theme.onPrimary}}>
+                    Ir a estadísticas del partido
+                </ThemedText>
+            </ThemedButton>
+
             {isAdmin && <ThemedButton
                 style={tw`mb-6 items-center`}
                 onPress={() => {
