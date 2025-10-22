@@ -90,32 +90,6 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
         }
 
         @Test
-        void shouldReturn400_whenMatchIsInPast() {
-            var scenario = factory.newScenario()
-                .createUser("admin")
-                .createUser("player")
-                .createInstitution("Test Institution")
-                .addMember("admin", InstitutionRole.ADMIN)
-                .addMember("player", InstitutionRole.MEMBER)
-                .createTeam("Test Team")
-                .addTeamMember("Test Team", "player", 10, TeamRole.PLAYER)
-                .createMatch("Test Team", "Test Opponent", PAST_DATETIME, "Test Location")
-                .build();
-
-            String adminToken = tokenHelper.issueAccessToken("admin");
-            long institutionId = scenario.institution().getId();
-            long teamId = scenario.teams().getFirst().getId();
-            long matchId = scenario.matches().getFirst().getId();
-            long playerId = scenario.getUser("player").getId();
-
-            // Try to assign player to past match - this should fail with 400
-            var assignRequest = new AssignPlayerRequest(playerId);
-            var response = assignmentClient.assignPlayerToMatch(adminToken, institutionId, teamId, matchId, assignRequest);
-
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        }
-
-        @Test
         void shouldReturn400_whenPlayerIsNotTeamMember() {
             var scenario = factory.newScenario()
                 .createUser("admin")
@@ -507,32 +481,6 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
             var response = assignmentClient.removePlayerFromMatch(outsiderToken, institutionId, teamId, matchId, playerId);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        }
-
-        @Test
-        void shouldReturn400_whenMatchIsInPast() {
-            var scenario = factory.newScenario()
-                .createUser("admin")
-                .createUser("player")
-                .createInstitution("Test Institution")
-                .addMember("admin", InstitutionRole.ADMIN)
-                .addMember("player", InstitutionRole.MEMBER)
-                .createTeam("Test Team")
-                .addTeamMember("Test Team", "player", 10, TeamRole.PLAYER)
-                .createMatch("Test Team", "Test Opponent", PAST_DATETIME, "Test Location")
-                .build();
-
-            String adminToken = tokenHelper.issueAccessToken("admin");
-            long institutionId = scenario.institution().getId();
-            long teamId = scenario.teams().getFirst().getId();
-            long matchId = scenario.matches().getFirst().getId();
-            long playerId = scenario.getUser("player").getId();
-
-            // Try to assign player to past match - this should fail with 400
-            var assignRequest = new AssignPlayerRequest(playerId);
-            var response = assignmentClient.assignPlayerToMatch(adminToken, institutionId, teamId, matchId, assignRequest);
-
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         }
 
         @Test

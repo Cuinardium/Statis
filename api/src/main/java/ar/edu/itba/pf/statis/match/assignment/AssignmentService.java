@@ -23,8 +23,6 @@ public interface AssignmentService {
      *     requester is not an admin of the institution.
      * @throws ar.edu.itba.pf.statis.match.exception.MatchNotFoundException if the match does not
      *     exist.
-     * @throws ar.edu.itba.pf.statis.match.exception.PastMatchModificationException if the match is
-     *     in the past and cannot be modified.
      * @throws ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotTeamMemberException if the player is
      *     not a member of the team.
      * @throws ar.edu.itba.pf.statis.match.assignment.exception.PlayerAlreadyAssignedException if the player is
@@ -47,8 +45,6 @@ public interface AssignmentService {
      *     requester is not an admin of the institution.
      * @throws ar.edu.itba.pf.statis.match.exception.MatchNotFoundException if the match does not
      *     exist.
-     * @throws ar.edu.itba.pf.statis.match.exception.PastMatchModificationException if the match is
-     *     in the past and cannot be modified.
      * @throws ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotAssignedException if the player is
      *     not assigned to the match.
      */
