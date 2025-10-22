@@ -61,7 +61,7 @@ export default function MatchDetailScreen() {
                     userId={user?.id!}
                 />
 
-                <ThemedCard style={tw`flex-1`}>
+                <ThemedCard style={tw`flex-2`}>
                     <View style={tw`flex-row justify-between align-center items-center mb-1 p-1`}>
                         <ThemedText style={tw`py-1`} type={"subtitle"}>
                             Convocados
@@ -82,18 +82,31 @@ export default function MatchDetailScreen() {
                         </ThemedButton>
                         }
                     </View>
-                    <FlatList
-                        data={matchPlayers}
-                        keyExtractor={(item) => item.userId.toString()}
-                        renderItem={({ item }) => (
-                            <ThemedPlayerRow
-                                teamId={+teamId}
-                                playerId={item.userId}
-                            />
-                        )}
-                        showsVerticalScrollIndicator={true}
-                        style={tw`flex-1`}
+
+                    {/*TODO: no me convence q no este centrado - entre otras cosas*/}
+                    {matchPlayers?.length === 0 ? (
+                        <View style={tw`flex-1 items-center align-center justify-center`}>
+                            <IconSymbol name="rectangle.3.group" size={64} color={theme.icon} />
+                            <ThemedText type="defaultSemiBold">
+                                Aún no hay jugadores convocados
+                            </ThemedText>
+                            {isAdmin && (
+                                <ThemedText style={tw`text-center text-gray-500 mt-2`}>
+                                    Toca “Editar lista” para agregar convocados.
+                                </ThemedText>
+                            )}
+                        </View>
+                    ) : (
+                        <FlatList
+                            data={matchPlayers}
+                            keyExtractor={(item) => item.userId.toString()}
+                            renderItem={({ item }) => (
+                                <ThemedPlayerRow teamId={+teamId} playerId={item.userId} />
+                            )}
+                            showsVerticalScrollIndicator={true}
+                            style={tw`flex-1`}
                         />
+                    )}
 
                 </ThemedCard>
 
