@@ -64,20 +64,28 @@ public class StatServiceImpl implements StatService {
         statRepository.findGoalkeeperSavesPercentagePerShotResultByTeam(teamId);
     final List<FoulCount> foulCount = statRepository.findFoulCountByTeam(teamId);
     final Integer turnovers = statRepository.findTurnoversByTeam(teamId);
+    
+    // Convert null values to 0
+    final Long wins = matchResults.getWins() != null ? matchResults.getWins() : 0L;
+    final Long losses = matchResults.getLosses() != null ? matchResults.getLosses() : 0L;
+    final Long draws = matchResults.getDraws() != null ? matchResults.getDraws() : 0L;
+    final Long matchesPlayed = matchResults.getMatchesPlayed() != null ? matchResults.getMatchesPlayed() : 0L;
+    final Integer safeTurnovers = turnovers != null ? turnovers : 0;
+    
     final double turnoverPerMatch =
-        matchResults.getMatchesPlayed() == 0
+        matchesPlayed == 0
             ? 0
-            : (double) turnovers / matchResults.getMatchesPlayed();
+            : (double) safeTurnovers / matchesPlayed;
 
     return new TeamStatsDto(
-        matchResults.getWins().intValue(),
-        matchResults.getLosses().intValue(),
-        matchResults.getDraws().intValue(),
+        wins.intValue(),
+        losses.intValue(),
+        draws.intValue(),
         shotZoneGoalPercentage,
         shotResultGoalPercentage,
         goalkeeperSavesPerShotZone,
         goalkeeperSavesPerShotResult,
-        (int) (matchResults.getWins() + matchResults.getLosses() + matchResults.getDraws()),
+        (int) (wins + losses + draws),
         foulCount,
         turnoverPerMatch);
   }
@@ -103,13 +111,17 @@ public class StatServiceImpl implements StatService {
     final Integer goals = statRepository.findGoalsByUser(memberId);
     final Integer matchesPlayed = statRepository.findMatchesPlayedByUser(memberId);
 
+    // Convert null values to 0
+    final Integer safeGoals = goals != null ? goals : 0;
+    final Integer safeMatchesPlayed = matchesPlayed != null ? matchesPlayed : 0;
+
     return new TeamMemberStatsDto(
-        goals,
+        safeGoals,
         shotZoneGoalPercentage,
         shotResultGoalPercentage,
         goalkeeperSavesPerShotZone,
         goalkeeperSavesPerShotResult,
-        matchesPlayed,
+        safeMatchesPlayed,
         foulCount);
   }
 
@@ -134,9 +146,13 @@ public class StatServiceImpl implements StatService {
 
     final MatchScore matchScore = statRepository.findMatchScore(matchId);
 
+    // Convert null values to 0
+    final Integer homeGoals = matchScore != null && matchScore.getHomeGoals() != null ? matchScore.getHomeGoals() : 0;
+    final Integer awayGoals = matchScore != null && matchScore.getAwayGoals() != null ? matchScore.getAwayGoals() : 0;
+
     return new MatchStatsDto(
-        matchScore.getHomeGoals(),
-        matchScore.getAwayGoals(),
+        homeGoals,
+        awayGoals,
         shotZoneGoalPercentage,
         shotResultGoalPercentage,
         goalkeeperSavesPerShotZone,
@@ -171,8 +187,11 @@ public class StatServiceImpl implements StatService {
 
     final Integer goals = statRepository.findGoalsByMatchAndUser(matchId, playerId);
 
+    // Convert null values to 0
+    final Integer safeGoals = goals != null ? goals : 0;
+
     return new MatchAssignmentStatsDto(
-        goals,
+        safeGoals,
         shotZoneGoalPercentage,
         shotResultGoalPercentage,
         goalkeeperSavesPerShotZone,

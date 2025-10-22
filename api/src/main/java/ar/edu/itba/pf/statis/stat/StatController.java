@@ -123,7 +123,7 @@ public class StatController {
                 description = "Not Found - Match does not exist or user is not institution member")
     })
     @GetMapping(
-            "/institutions/{institutionId:\\d+}/teams/{teamId:\\d+}/matches/{matchId:\\d+}/assignments/{playerId:\\d+}/stats")
+            "/institutions/{institutionId:\\d+}/teams/{teamId:\\d+}/matches/{matchId:\\d+}/players/{playerId:\\d+}/stats")
     public ResponseEntity<MatchAssignmentStatsDto> getMatchAssignmentStats(
             @CurrentUserId Long currentUserId,
             @PathVariable long institutionId,

@@ -70,7 +70,7 @@ public class StatTestClient {
                         + teamId
                         + "/matches/"
                         + matchId
-                        + "/assignments/"
+                        + "/players/"
                         + playerId
                         + "/stats";
         return restTemplate.exchange(url, HttpMethod.GET, entity, MatchAssignmentStatsDto.class);
