@@ -225,33 +225,6 @@ public class AssignmentServiceImplTest {
     }
 
     @Test
-    public void assignPlayerToMatch_shouldThrowPastMatchModificationException_whenMatchInPast() {
-        Team team = createTestTeam();
-        Match pastMatch = createTestMatch(PAST_DATETIME);
-        AssignPlayerRequest request = new AssignPlayerRequest(TEST_PLAYER_ID);
-
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
-                .thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID))
-                .thenReturn(true);
-        Mockito.when(
-                matchService.getMatchById(
-                        TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
-                .thenReturn(Optional.of(pastMatch));
-
-        assertThrows(
-                PastMatchModificationException.class,
-                () -> assignmentService.assignPlayerToMatch(
-                        TEST_INSTITUTION_ID,
-                        TEST_TEAM_ID,
-                        TEST_MATCH_ID,
-                        request,
-                        TEST_ADMIN_ID));
-
-        Mockito.verify(assignmentRepository, Mockito.never()).save(Mockito.any());
-    }
-
-    @Test
     public void assignPlayerToMatch_shouldThrowPlayerNotTeamMemberException_whenPlayerNotTeamMember() {
         Team team = createTestTeam();
         Match match = createTestMatch(FUTURE_DATETIME);
@@ -435,33 +408,6 @@ public class AssignmentServiceImplTest {
 
         assertThrows(
                 MatchNotFoundException.class,
-                () -> assignmentService.removePlayerFromMatch(
-                        TEST_INSTITUTION_ID,
-                        TEST_TEAM_ID,
-                        TEST_MATCH_ID,
-                        TEST_PLAYER_ID,
-                        TEST_ADMIN_ID));
-
-        Mockito.verify(assignmentRepository, Mockito.never())
-                .deleteByMatchIdAndUserId(Mockito.anyLong(), Mockito.anyLong());
-    }
-
-    @Test
-    public void removePlayerFromMatch_shouldThrowPastMatchModificationException_whenMatchInPast() {
-        Team team = createTestTeam();
-        Match pastMatch = createTestMatch(PAST_DATETIME);
-
-        Mockito.when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_ADMIN_ID))
-                .thenReturn(Optional.of(team));
-        Mockito.when(accessControlService.isAdmin(TEST_ADMIN_ID, TEST_INSTITUTION_ID))
-                .thenReturn(true);
-        Mockito.when(
-                matchService.getMatchById(
-                        TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
-                .thenReturn(Optional.of(pastMatch));
-
-        assertThrows(
-                PastMatchModificationException.class,
                 () -> assignmentService.removePlayerFromMatch(
                         TEST_INSTITUTION_ID,
                         TEST_TEAM_ID,

@@ -11,13 +11,15 @@ import {useCurrentUser} from "@/hooks/users.hooks";
 import {ThemedText} from "@/components/shared/ThemedText";
 import {ThemedView} from "@/components/shared/ThemedView";
 import {Colors} from "@/constants/Colors";
+import {useUserInstitution} from "@/hooks/institutions.hooks";
 
 export default function MatchesScreen() {
     const router = useRouter();
-    const {role, isLoading} = useUserRole();
-    const {teams, isPending: isPendingTeams, error} = useUserTeams();
+    const {role, isLoading: isPendingRole} = useUserRole();
+    const {teams, isPending: isPendingTeams} = useUserTeams();
     const {matches, isPending: isPendingMatches} = useUserMatches();
     const {data: user, isPending: isPendingUser} = useCurrentUser();
+    const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
 
     type Match = {
         id: number;
@@ -54,7 +56,7 @@ export default function MatchesScreen() {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
 
-    if(isPendingMatches || isPendingTeams || isPendingUser) {
+    if(isPendingRole || isPendingMatches || isPendingTeams || isPendingUser || isPendingInstitution) {
         return (
             <ThemedView style={tw`flex-1 items-center justify-center`}>
                 <ThemedText>Cargando...</ThemedText>
@@ -86,20 +88,11 @@ export default function MatchesScreen() {
                 <ThemedText style={tw`text-center opacity-60 mb-6`}>
                     Los administradores pueden crear partidos desde el botón +
                 </ThemedText>
-                {!isLoading && (role === "ADMIN" || role === "CREATOR") && (
-                    <Pressable
-                        onPress={() => router.push("/match/match-create")}
-                        style={[{backgroundColor: theme.primary}, tw`rounded-full px-6 py-3`]}
-                    >
-                        <ThemedText style={{color: theme.onPrimary}}>
-                            Crear Partido
-                        </ThemedText>
-                    </Pressable>
-                )}
             </ThemedView>
         );
     }
 
+    const isAdmin = (role === "ADMIN" || role === "CREATOR");
     const {past: pastMatches, future: futureMatches} = splitMatchesByDate(matches);
 
     return (
@@ -119,6 +112,7 @@ export default function MatchesScreen() {
                 keyExtractor={(item) => item.id.toString()}
                 renderItem={({ item }) => (
                     <ThemedMatchRow
+                        institutionId={institutionId!}
                         teamId={item.teamId}
                         matchId={item.id}
                         team={`${teams.find((t) => t?.id === item.teamId)?.name}`}
@@ -156,6 +150,7 @@ export default function MatchesScreen() {
                 keyExtractor={(item) => item.id.toString()}
                 renderItem={({ item }) => (
                     <ThemedMatchRow
+                        institutionId={institutionId!}
                         teamId={item.teamId}
                         matchId={item.id}
                         team={`${teams.find((t) => t?.id === item.teamId)?.name}`}
@@ -177,7 +172,7 @@ export default function MatchesScreen() {
             />
         </View>
 
-        { !isLoading && (role === "ADMIN" || role === "CREATOR") &&
+        { isAdmin &&
         <Pressable
             onPress={() => router.push("/match/match-create")}
             style={[{backgroundColor: theme.primary}, tw`absolute bottom-6 right-6 rounded-full p-4 shadow-lg`]}

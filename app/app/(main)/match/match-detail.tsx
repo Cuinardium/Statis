@@ -60,6 +60,7 @@ export default function MatchDetailScreen() {
                     opponent={match?.opponent!}
                     location={match?.location!}
                     matchDate={new Date(match?.datetime!)}
+                    institutionId={institutionId!}
                     userId={user?.id!}
                 />
 
@@ -72,6 +73,7 @@ export default function MatchDetailScreen() {
                             onPress={() => router.push({
                                 pathname: "/match/match-edit-summoned",
                                 params: {
+                                    institutionId,
                                     teamId,
                                     matchId
                                 }

@@ -1,17 +1,18 @@
-import {View, Animated, Easing, Pressable, useColorScheme} from "react-native";
+import {View, Animated, Easing, Pressable, useColorScheme, Alert} from "react-native";
 import tw from "twrnc";
 import {IconSymbol} from "../ui/IconSymbol";
 import {ThemedText} from "@/components/shared/ThemedText";
 import {Colors} from "@/constants/Colors";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import {useRouter} from "expo-router";
-import {useMatchPlayers} from "@/hooks/matches.hooks";
+import {useDeleteMatch, useMatchPlayers} from "@/hooks/matches.hooks";
 import {useUserRole} from "@/hooks/institution-members.hooks";
 import {useEffect, useRef} from "react";
 
 
 type ThemedMatchRowProps = {
     pressable?: boolean;
+    institutionId: number;
     teamId: number;
     matchId: number;
     team: string;
@@ -23,6 +24,7 @@ type ThemedMatchRowProps = {
 
 export default function ThemedMatchRow({
                                             pressable = true,
+                                           institutionId,
                                            teamId,
                                            matchId,
                                            team,
@@ -33,6 +35,27 @@ export default function ThemedMatchRow({
                                        }: ThemedMatchRowProps) {
     const colorScheme = useColorScheme()
     const theme = Colors[colorScheme ?? "dark"];
+
+    const {mutate: deleteMatch} = useDeleteMatch();
+
+    const handleDeleteMatch = () => {
+        Alert.alert(
+            "Eliminar partido",
+            "¿Seguro que querés eliminar este partido? Esta acción no se puede deshacer.",
+            [
+                {
+                    text: "Cancelar",
+                    style: "cancel",
+                },
+                {
+                    text: "Eliminar",
+                    style: "destructive",
+                    onPress: () => deleteMatch({ institutionId, teamId, matchId }),
+                },
+            ],
+            { cancelable: true }
+        )
+    };
 
     const SkeletonOpacityStart = 1
     const SkeletonOpacityTarget = 0.15
@@ -157,8 +180,7 @@ export default function ThemedMatchRow({
                                 <IconSymbol name={"pencil"} color={theme.primary} size={24}/>
                             </Pressable>
                             <View style={tw`px-1`}/>
-                            {/*TODO: add action on button*/}
-                            <Pressable onPress={() => console.log("delete - pressed")}>
+                            <Pressable onPress={() => handleDeleteMatch()}>
                                 <IconSymbol name={"trash"} color={theme.error} size={24}/>
                             </Pressable>
                         </View>

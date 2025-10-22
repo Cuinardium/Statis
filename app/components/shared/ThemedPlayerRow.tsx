@@ -7,6 +7,7 @@ import {useEffect, useRef} from "react";
 import {useUser} from "@/hooks/users.hooks";
 import {useTeamMember} from "@/hooks/team-members.hooks";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import {IconSymbol} from "@/components/ui/IconSymbol";
 
 
 type ThemedPlayerRowProps = {
@@ -17,7 +18,6 @@ type ThemedPlayerRowProps = {
     iconBackgroundColor?: string;
     onPress?:((event: GestureResponderEvent) => void);
     disabled?: boolean;
-    skeleton?: boolean;
 };
 
 export default function ThemedPlayerRow({
@@ -28,7 +28,6 @@ export default function ThemedPlayerRow({
                                             iconBackgroundColor,
                                             onPress,
                                             disabled = false,
-    skeleton = false
                                        }: ThemedPlayerRowProps) {
     const colorScheme = useColorScheme()
     const theme = Colors[colorScheme ?? "dark"];
@@ -64,35 +63,53 @@ export default function ThemedPlayerRow({
 
     useEffect(fadeIn);
 
-    if(skeleton || isPendingUser || isPendingTeamMember) {
+    if(isPendingUser || isPendingTeamMember) {
         // skeleton
         return (
-            <ThemedCard style={tw`mb-1 p-1`}>
-                <View style={tw`flex my-2 ml-1`}>
-                    <Animated.View style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground }, tw`w-7/10 h-3 p-1 rounded-lg`]}/>
-                    <View style={tw`h-3`}/>
-                    <Animated.View style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground }, tw`w-7/10 h-3 p-1 rounded-lg`]}/>
+            <ThemedCard style={[{}, tw`mb-1 px-3 py-3`]}>
+                <View style={tw`flex-row items-center justify-between`}>
+                    <View style={tw`flex-row items-center`}>
+                        <Animated.View style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground}, tw`w-8 h-8 rounded-md`]}/>
+                        <Animated.View style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground }, tw`ml-2 w-6 h-6 rounded-lg`]}/>
+                        <View style={tw`w-2`}/>
+                    <Animated.View style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground }, tw`w-6/10 h-6 rounded-xl`]}/>
+                    </View>
+                        {onPress &&
+                    <View>
+                        <Animated.View style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground }, tw`w-8 h-8 rounded-md`]}/>
+                    </View>}
                 </View>
             </ThemedCard>
         );
     }
 
+    const playerIcon = teamMember?.teamRole === "PLAYER"? "figure.handball.circle.fill" :"hands.and.sparkles";
+    const playerIconBackground = teamMember?.teamRole === "PLAYER" ? theme.greenChipBackground : theme.blueChipBackground;
+
     return (
-        <View style={[{backgroundColor: theme.skeletonBackground},tw`flex-row justify-between rounded-lg p-1 my-1 items-center`]}>
-            <ThemedText type={"defaultSemiBold"}> {`${user?.name} \n ${teamMember?.shirtNumber} | ${teamMember?.teamRole} | ${(new Date(user?.birthDate!)).getFullYear()}`} </ThemedText>
+        <ThemedCard style={tw`flex-row justify-between py-3 px-2 my-1 items-center`}>
+            <View style={tw`flex-row items-center`}>
+                <View style={[{backgroundColor: playerIconBackground}, tw`mx-1 p-2 rounded-md`]}>
+                    <IconSymbol name={playerIcon} size={16} color={theme.onPrimary} />
+                </View>
+                <ThemedText type={"defaultSemiBold"}> {`${teamMember?.shirtNumber} - ${user?.name}`} </ThemedText>
+            </View>
             {
                 onPress &&
                 <Pressable
                     disabled={disabled}
                     onPress={onPress}
                     style={[
-                        tw`rounded-lg mr-2`,
-                        {backgroundColor: disabled ? theme.inputBackground : iconBackgroundColor}
+                        tw`rounded-lg mr-1`,
+                        {
+                            backgroundColor: iconBackgroundColor,
+                            opacity: disabled? 0.3:1
+                        }
                     ]}
                     >
-                    <MaterialIcons name={icon} color={disabled ? theme.icon : iconColor} size={32}/>
+                    <MaterialIcons name={icon} color={iconColor} size={32}/>
                 </Pressable>
             }
-        </View>
+        </ThemedCard>
     );
 }

@@ -43,7 +43,7 @@ public class AssignmentController {
             description = "Assigns a player to a match. Only institution admins can assign players. Cannot assign to matches in the past.")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Player assigned successfully"),
-        @ApiResponse(responseCode = "400", description = "Bad Request - Match is in the past, player not team member"),
+        @ApiResponse(responseCode = "400", description = "Bad Request - Player not team member"),
         @ApiResponse(
                 responseCode = "403",
                 description = "Forbidden - User is not an admin of the institution"),
@@ -97,7 +97,7 @@ public class AssignmentController {
             description = "Removes a player from a match. Only institution admins can remove players. Cannot remove from matches in the past.")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Player removed successfully"),
-        @ApiResponse(responseCode = "400", description = "Bad Request - Match is in the past or player not assigned"),
+        @ApiResponse(responseCode = "400", description = "Bad Request - Player not assigned"),
         @ApiResponse(
                 responseCode = "403",
                 description = "Forbidden - User is not an admin of the institution"),

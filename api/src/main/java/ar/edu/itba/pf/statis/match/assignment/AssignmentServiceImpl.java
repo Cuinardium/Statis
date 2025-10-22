@@ -77,7 +77,7 @@ public class AssignmentServiceImpl implements AssignmentService {
                 .getMatchById(institutionId, teamId, matchId, requesterId)
                 .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
 
-        validateNotPastMatch(match);
+        //validateNotPastMatch(match);
 
         // Check if user is a team member
         boolean isTeamMember = accessControlService.isTeamMember(playerId, teamId);
@@ -135,7 +135,7 @@ public class AssignmentServiceImpl implements AssignmentService {
                 .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
 
         // Validate match is not in the past
-        validateNotPastMatch(match);
+        //validateNotPastMatch(match);
 
         // Check if assignment exists
         if (!assignmentRepository.existsByMatchIdAndUserId(matchId, playerId)) {
