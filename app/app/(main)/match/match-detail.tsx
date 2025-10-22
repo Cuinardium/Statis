@@ -100,7 +100,7 @@ export default function MatchDetailScreen() {
             </View>
 
 
-            <ThemedButton
+            {isAdmin && <ThemedButton
                 style={tw`mb-6 items-center`}
                 onPress={() => console.log("bottom button pressed")}
             >
@@ -108,6 +108,8 @@ export default function MatchDetailScreen() {
                     Cargar informacion de partido
                 </ThemedText>
             </ThemedButton>
+            }
+            {!isAdmin && <View style={tw`py-3`}/>}
         </ThemedView>
     );
 }
