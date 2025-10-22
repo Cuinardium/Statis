@@ -68,7 +68,7 @@ export const EditTeamMemberModal: React.FC<EditTeamMemberModalProps> = ({
       onRequestClose={onClose}
     >
       <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-        <ThemedView style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
+        <View style={tw`bg-gray-800 rounded-lg p-6 `}>
           <ThemedText style={tw`text-lg font-semibold mb-4 text-center`}>
             Editar Miembro
           </ThemedText>
@@ -99,7 +99,7 @@ export const EditTeamMemberModal: React.FC<EditTeamMemberModalProps> = ({
               </ThemedText>
             </ThemedButton>
           </View>
-        </ThemedView>
+        </View>
       </View>
     </Modal>
   );
