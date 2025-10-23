@@ -99,12 +99,33 @@ export default function MatchesScreen() {
     if (!matches || matches.length === 0) {
         return (
             <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
-                <ThemedText type="title" style={tw`mb-4 text-center`}>
-                    No hay partidos
-                </ThemedText>
-                <ThemedText style={tw`text-center opacity-60 mb-6`}>
-                    Los administradores pueden crear partidos desde el botón +
-                </ThemedText>
+                {isAdmin? (
+                    <View>
+                        <ThemedText type="title" style={tw`mb-4 text-center`}>
+                            No hay partidos
+                        </ThemedText>
+                        <ThemedText style={tw`text-center opacity-60 mb-6`}>
+                            Podes crear partidos desde el botón +
+                        </ThemedText>
+                    </View>
+                ) : (
+                    <View>
+                        <ThemedText type="title" style={tw`mb-4 text-center`}>
+                            No hay partidos para tu/s equipo/s
+                        </ThemedText>
+                        <ThemedText style={tw`text-center opacity-60 mb-6`}>
+                            Un administrador debe crear partidos con tu/s equipo/s para poder verlos
+                        </ThemedText>
+                    </View>
+                )}
+                {isAdmin &&
+                    <Pressable
+                        onPress={() => router.push("/match/create")}
+                        style={[{backgroundColor: theme.primary}, tw`absolute bottom-6 right-6 rounded-full p-4 shadow-lg`]}
+                    >
+                        <IconSymbol name="plus" size={28} color={theme.onPrimary} />
+                    </Pressable>
+                }
             </ThemedView>
         );
     }
