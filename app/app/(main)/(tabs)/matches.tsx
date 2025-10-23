@@ -96,7 +96,7 @@ export default function MatchesScreen() {
             {`'${institution?.name}' no tiene equipos`}
           </ThemedText>
           <ThemedText type={"body_02"} style={tw`text-center`}>
-            Podes agregar equipos en la tab de org
+            Podes agregar equipos en la tab institución
           </ThemedText>
         </ThemedView>
       );
