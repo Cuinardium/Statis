@@ -11,6 +11,7 @@ import tw from "twrnc";
 import SignOutButton from "@/components/auth/SignOutButton";
 import { StatusBar } from "expo-status-bar";
 import { ThemedCard } from "@/components/shared/ThemedCard";
+import {ThemedText} from "@/components/shared/ThemedText";
 
 export default function ProfileScreen() {
   const { data: user, isPending: isPendingUser } = useCurrentUser();
@@ -141,10 +142,14 @@ export default function ProfileScreen() {
                     </Text>
                   </View>
                 ))
+            ) : !isAdmin ? (
+                <ThemedText style={tw`text-sm`}>
+                  Podes agregar equipos en la tab de org
+                </ThemedText>
             ) : (
-              <Text style={tw`text-gray-400 text-sm`}>
-                No perteneces a ningún equipo
-              </Text>
+                <ThemedText style={tw`text-sm`}>
+                  No perteneces a ningún equipo
+                </ThemedText>
             )}
           </ThemedCard>
 
