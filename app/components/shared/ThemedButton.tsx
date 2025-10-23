@@ -3,7 +3,7 @@ import {Pressable, PressableProps, useColorScheme, ViewStyle, StyleProp} from "r
 import {Colors} from "@/constants/Colors";
 import React from "react";
 
-function ThemedButton({ style, ...rest }: PressableProps) {
+function ThemedButton({ style, disabled, ...rest }: PressableProps) {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
 
@@ -11,8 +11,8 @@ function ThemedButton({ style, ...rest }: PressableProps) {
         <Pressable
             style={({ pressed }): StyleProp<ViewStyle> => [
                 { backgroundColor: theme.primary },
-                tw`rounded-xl p-3 my-4`,
-                pressed && tw`opacity-50`,
+                tw`rounded-xl p-3`,
+                (pressed || disabled) && tw`opacity-50`,
                 style as StyleProp<ViewStyle>,
             ]}
             {...rest}

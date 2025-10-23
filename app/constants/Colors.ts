@@ -6,6 +6,7 @@
 export const Colors = {
   light: {
     text: '#11181C',
+    textBody02: '#6b7280',
     onBackground: '#000',
     onPrimary: '#fff',
     inputBorder: '#68737b',
@@ -31,6 +32,7 @@ export const Colors = {
   },
   dark: {
     text: '#ECEDEE',
+    textBody02: '#9ca3af',
     onBackground: '#fff',
     onPrimary: '#fff',
     inputBorder: '#364153',

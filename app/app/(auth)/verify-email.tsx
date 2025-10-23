@@ -1,25 +1,31 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity } from "react-native";
+import {View, useColorScheme} from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import tw from "twrnc";
 import { useAuth } from "../../providers/AuthProvider";
 import SignOutButton from "@/components/auth/SignOutButton";
 import Toast from "react-native-toast-message";
-import { SafeAreaView } from "react-native-safe-area-context";
+import ThemedButton from "@/components/shared/ThemedButton";
+import {ThemedText} from "@/components/shared/ThemedText";
+import {Colors} from "@/constants/Colors";
+import {ThemedCard} from "@/components/shared/ThemedCard";
+import {ThemedView} from "@/components/shared/ThemedView";
 
 export default function VerifyEmail() {
   const { user, sendVerificationEmail, refreshUser } =
     useAuth();
-  const [loading, setLoading] = useState(false);
+  const [resendingEmail, setResendingEmail] = useState(false);
   const [checkingVerification, setCheckingVerification] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
   const router = useRouter();
+  const colorScheme = useColorScheme()
+  const theme = Colors[colorScheme ?? "dark"];
 
   const handleResendEmail = async () => {
     if (!user) return;
 
-    setLoading(true);
+    setResendingEmail(true);
     try {
       await sendVerificationEmail();
       setEmailSent(true);
@@ -43,7 +49,7 @@ export default function VerifyEmail() {
         });
       }
     } finally {
-      setLoading(false);
+      setResendingEmail(false);
     }
   };
 
@@ -82,89 +88,89 @@ export default function VerifyEmail() {
   };
 
   return (
-    <SafeAreaView style={tw`flex-1 bg-black`}>
+    <ThemedView style={tw`py-6`}>
       <View style={tw`items-end p-2`}>
         <SignOutButton />
       </View>
 
-      <View style={tw`flex-1 justify-center px-6 relative`}>
+      <View style={tw`flex-1 justify-center px-6`}>
         {/* Mail Icon */}
         <View style={tw`items-center mb-8`}>
           <View
-            style={tw`w-24 h-24 bg-green-500/20 rounded-full items-center justify-center mb-4`}
+            style={[{backgroundColor: theme.greenChipBackground}, tw`w-24 h-24 rounded-full items-center justify-center mb-4`]}
           >
-            <MaterialIcons name="email" size={48} color="#22c55e" />
+            <MaterialIcons name="email" size={48} color={theme.primary} />
           </View>
 
           {emailSent && (
             <View
-              style={tw`flex-row items-center bg-green-500/20 px-3 py-1 rounded-full`}
+              style={[{backgroundColor: theme.greenChipBackground}, tw`flex-row items-center px-3 py-1 rounded-full`]}
             >
-              <MaterialIcons name="check-circle" size={16} color="#22c55e" />
-              <Text style={tw`text-green-500 text-sm ml-2 font-medium`}>
+              <MaterialIcons name="check-circle" size={16} color={theme.primary} />
+              <ThemedText type={"body_01_sm"} style={[{color:theme.primary}, tw` ml-2`]}>
                 Email enviado
-              </Text>
+              </ThemedText>
             </View>
           )}
         </View>
 
         {/* Title */}
-        <Text style={tw`text-green-500 text-3xl font-bold text-center mb-4`}>
+        <ThemedText type={"title"} style={[{color: theme.primary}, tw`text-center mb-4`]}>
           Verifica tu email
-        </Text>
+        </ThemedText>
 
         {/* Subtitle */}
-        <Text style={tw`text-gray-300 text-lg text-center mb-2`}>
+        <ThemedText type={"subtitle"} style={tw`text-center mb-2`}>
           Te hemos enviado un enlace de verificación
-        </Text>
+        </ThemedText>
 
         {/* Email display */}
-        <View style={tw`bg-gray-900 rounded-xl p-4 mb-8`}>
-          <Text style={tw`text-white text-center font-medium`}>
+        <ThemedCard style={tw`mb-4`}>
+          <ThemedText type={"body_01_sm"} style={tw`text-center`}>
             {user?.email}
-          </Text>
-          <Text style={tw`text-gray-400 text-sm text-center mt-1`}>
+          </ThemedText>
+          <ThemedText type={"body_02"} style={tw`text-center mt-1`}>
             Revisa tu bandeja de entrada y carpeta de spam
-          </Text>
-        </View>
+          </ThemedText>
+        </ThemedCard>
 
         {/* Action Buttons */}
         <View>
           {/* Check Verification Button */}
-          <TouchableOpacity
-            onPress={handleCheckVerification}
-            style={tw`py-3 rounded-xl flex-row items-center justify-center mb-4 ${checkingVerification ? "bg-green-600/50" : "bg-green-600"}`}
-            disabled={checkingVerification}
+          <ThemedButton
+              onPress={handleCheckVerification}
+              style={tw`flex-row items-center justify-center mb-4`}
+              disabled={checkingVerification}
           >
-            {checkingVerification ? (
-              <MaterialIcons name="refresh" size={18} color="#000" />
-            ) : (
-              <MaterialIcons name="check-circle" size={18} color="#000" />
-            )}
-            <Text style={tw`text-black text-base font-bold ml-2`}>
+            <MaterialIcons name={checkingVerification ? "refresh":"check-circle"} size={18} color={theme.onPrimary} />
+            <ThemedText type={"button"} style={tw`ml-2`}>
               {checkingVerification
-                ? "Verificando..."
-                : "Ya verifiqué mi email"}
-            </Text>
-          </TouchableOpacity>
+                  ? "Verificando..."
+                  : "Ya verifiqué mi email"}
+            </ThemedText>
+          </ThemedButton>
 
           {/* Resend Email Button */}
-          <TouchableOpacity
+          <ThemedButton
             onPress={handleResendEmail}
-            style={tw`py-3 rounded-xl border-2 border-gray-600 flex-row items-center justify-center ${loading ? "bg-gray-800" : "bg-transparent"}`}
-            disabled={loading}
+            style={
+              [
+                  {
+                    backgroundColor: theme.inputBackground,
+                    borderColor: theme.inputBorder
+                  },
+                tw`border-2 flex-row items-center justify-center`
+              ]
+          }
+            disabled={resendingEmail}
           >
-            {loading ? (
-              <MaterialIcons name="refresh" size={18} color="#9ca3af" />
-            ) : (
-              <MaterialIcons name="email" size={18} color="#9ca3af" />
-            )}
-            <Text style={tw`text-gray-300 text-base font-semibold ml-2`}>
-              {loading ? "Enviando..." : "Reenviar email"}
-            </Text>
-          </TouchableOpacity>
+            <MaterialIcons name={resendingEmail ? "refresh":"email"} size={18} color={theme.onBackground} />
+            <ThemedText type={"button"} style={[{color:theme.onBackground},tw`ml-2`]}>
+              {resendingEmail ? "Enviando..." : "Reenviar email"}
+            </ThemedText>
+          </ThemedButton>
         </View>
       </View>
-    </SafeAreaView>
+    </ThemedView>
   );
 }

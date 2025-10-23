@@ -2,12 +2,12 @@ import {StyleSheet, Text, type TextProps, useColorScheme} from 'react-native';
 import {Colors} from "@/constants/Colors";
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'defaultSemiBold' | 'subtitle' | 'link';
+  type: 'title' | 'body_01' | 'body_01_sm' | 'body_02' | 'subtitle' | 'link' | 'error' | 'button';
 };
 
 export function ThemedText({
   style,
-  type = 'default',
+  type,
   ...rest
 }: ThemedTextProps) {
   const colorScheme = useColorScheme()
@@ -16,42 +16,66 @@ export function ThemedText({
 
   return (
     <Text
-      style={[
-        { color: theme.text },
-        type === 'default' ? styles.default : undefined,
-        type === 'title' ? styles.title : undefined,
-        type === 'defaultSemiBold' ? styles.defaultSemiBold : undefined,
-        type === 'subtitle' ? styles.subtitle : undefined,
-        type === 'link' ? styles.link : undefined,
-        style,
-      ]}
-      {...rest}
+        style={[
+            { color: theme.text },
+            type === 'title' ? styles.title : undefined,
+            type === 'body_01' ? styles.body_01 : undefined,
+            type === 'body_01_sm' ? styles.body_01_sm : undefined,
+            type === 'body_02' ? [styles.body_02, {color: theme.textBody02}] : undefined,
+            type === 'subtitle' ? styles.subtitle : undefined,
+            type === 'link' ? styles.link : undefined,
+            type === 'button' ? [styles.button, {color: theme.onPrimary}] : undefined,
+            type === 'error' ? [styles.error, {color: theme.error}] : undefined,
+            style,
+            ]}
+        {...rest}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  default: {
-    fontSize: 16,
-    lineHeight: 24,
-  },
-  defaultSemiBold: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: '600',
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    lineHeight: 32,
-  },
-  subtitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  link: {
-    lineHeight: 30,
-    fontSize: 16,
-    color: '#0a7ea4',
-  },
+    error: {
+        fontSize: 16,
+        lineHeight: 24,
+        fontWeight: '600',
+    },
+    body_01: {
+        fontSize: 14,
+        lineHeight: 20,
+        fontWeight: '400',
+        letterSpacing: 0.25
+    },
+    body_01_sm: {
+        fontSize: 14,
+        lineHeight: 20,
+        fontWeight: '600',
+        letterSpacing: 0.25
+    },
+    body_02: {
+        fontSize: 14,
+        lineHeight: 16,
+        fontWeight: '400',
+    },
+    title: {
+        fontSize: 32,
+        fontWeight: 'bold',
+        lineHeight: 32,
+    },
+    subtitle: {
+        fontSize: 16,
+        height: 24,
+        fontWeight: '400',
+        letterSpacing: 0.15
+    },
+    button: {
+        fontSize: 14,
+        lineHeight: 20,
+        fontWeight: "500",
+        letterSpacing: 0.1
+    },
+    link: {
+        lineHeight: 30,
+        fontSize: 16,
+        color: '#0a7ea4',
+    },
 });
