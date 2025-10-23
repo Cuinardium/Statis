@@ -49,7 +49,6 @@ export default function Login() {
     } catch (e: any) {
       const msg = e?.message ?? "No se pudo iniciar sesión. Intentá de nuevo.";
       setError("root", { message: msg });
-      setValue("email", "");
       setValue("password", "");
     }
   };
