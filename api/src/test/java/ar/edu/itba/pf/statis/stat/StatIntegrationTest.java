@@ -903,4 +903,106 @@ class StatIntegrationTest {
              }
          }
     }
+
+    @Nested
+    class EmptyStatsTests {
+        @Test
+        void teamStatsWithNoEvents_shouldReturnAllZeros() {
+            String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.EMPTY_MEMBER_SUB);
+            Team team = StatIntegrationTestScenario.EMPTY_TEAM;
+            Institution institution = StatIntegrationTestScenario.EMPTY_INSTITUTION;
+
+            var response = statTestClient.getTeamStats(token, institution.getId(), team.getId());
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            TeamStatsDto body = response.getBody();
+            assertThat(body).isNotNull();
+
+            TeamStatsDto expected = StatIntegrationTestScenario.getExpectedEmptyTeamStatsDto();
+            assertThat(body.getWins()).isEqualTo(expected.getWins());
+            assertThat(body.getLosses()).isEqualTo(expected.getLosses());
+            assertThat(body.getDraws()).isEqualTo(expected.getDraws());
+            assertThat(body.getMatchesPlayed()).isEqualTo(expected.getMatchesPlayed());
+            assertThat(body.getTurnoverPerMatch()).isEqualTo(expected.getTurnoverPerMatch());
+            assertThat(body.getShotZoneStats()).isEmpty();
+            assertThat(body.getShotResultStats()).isEmpty();
+            assertThat(body.getGoalkeeperSavesPerShotZone()).isEmpty();
+            assertThat(body.getGoalkeeperSavesPerShotResult()).isEmpty();
+            assertThat(body.getFoulCount()).isEmpty();
+        }
+
+        @Test
+        void teamMemberStatsWithNoEvents_shouldReturnAllZeros() {
+            String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.EMPTY_MEMBER_SUB);
+            Team team = StatIntegrationTestScenario.EMPTY_TEAM;
+            Institution institution = StatIntegrationTestScenario.EMPTY_INSTITUTION;
+            User member = StatIntegrationTestScenario.EMPTY_MEMBER;
+
+            var response = statTestClient.getTeamMemberStats(
+                    token, institution.getId(), team.getId(), member.getId());
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            TeamMemberStatsDto body = response.getBody();
+            assertThat(body).isNotNull();
+
+            TeamMemberStatsDto expected = StatIntegrationTestScenario.getExpectedEmptyTeamMemberStatsDto();
+            assertThat(body.getGoals()).isEqualTo(expected.getGoals());
+            assertThat(body.getMatchesPlayed()).isEqualTo(expected.getMatchesPlayed());
+            assertThat(body.getShotZoneStats()).isEmpty();
+            assertThat(body.getShotResultStats()).isEmpty();
+            assertThat(body.getGoalkeeperSavesPerShotZone()).isEmpty();
+            assertThat(body.getGoalkeeperSavesPerShotResult()).isEmpty();
+            assertThat(body.getFoulCount()).isEmpty();
+        }
+
+        @Test
+        void matchStatsWithNoEvents_shouldReturnAllZeros() {
+            String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.EMPTY_MEMBER_SUB);
+            Team team = StatIntegrationTestScenario.EMPTY_TEAM;
+            Institution institution = StatIntegrationTestScenario.EMPTY_INSTITUTION;
+            Match match = StatIntegrationTestScenario.EMPTY_MATCH;
+
+            var response = statTestClient.getMatchStats(
+                    token, institution.getId(), team.getId(), match.getId());
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            MatchStatsDto body = response.getBody();
+            assertThat(body).isNotNull();
+
+            MatchStatsDto expected = StatIntegrationTestScenario.getExpectedEmptyMatchStatsDto();
+            assertThat(body.getHomeGoals()).isEqualTo(expected.getHomeGoals());
+            assertThat(body.getAwayGoals()).isEqualTo(expected.getAwayGoals());
+            assertThat(body.getShotZoneStats()).isEmpty();
+            assertThat(body.getShotResultStats()).isEmpty();
+            assertThat(body.getGoalkeeperSavesPerShotZone()).isEmpty();
+            assertThat(body.getGoalkeeperSavesPerShotResult()).isEmpty();
+            assertThat(body.getFoulCount()).isEmpty();
+            assertThat(body.getTurnovers()).isEmpty();
+        }
+
+        @Test
+        void matchAssignmentStatsWithNoEvents_shouldReturnAllZeros() {
+            String token = tokenHelper.issueAccessToken(StatIntegrationTestScenario.EMPTY_MEMBER_SUB);
+            Team team = StatIntegrationTestScenario.EMPTY_TEAM;
+            Institution institution = StatIntegrationTestScenario.EMPTY_INSTITUTION;
+            Match match = StatIntegrationTestScenario.EMPTY_MATCH;
+            User player = StatIntegrationTestScenario.EMPTY_PLAYER;
+
+            var response = statTestClient.getMatchAssignmentStats(
+                    token, institution.getId(), team.getId(), match.getId(), player.getId());
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            MatchAssignmentStatsDto body = response.getBody();
+            assertThat(body).isNotNull();
+
+            MatchAssignmentStatsDto expected = StatIntegrationTestScenario.getExpectedEmptyMatchAssignmentStatsDto();
+            assertThat(body.getGoals()).isEqualTo(expected.getGoals());
+            assertThat(body.getShotZoneGoalPercentage()).isEmpty();
+            assertThat(body.getShotResultGoalPercentage()).isEmpty();
+            assertThat(body.getGoalkeeperSavesPerShotZone()).isEmpty();
+            assertThat(body.getGoalkeeperSavesPerShotResult()).isEmpty();
+            assertThat(body.getFoulCount()).isEmpty();
+            assertThat(body.getTurnovers()).isEmpty();
+        }
+    }
 }

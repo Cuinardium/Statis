@@ -72,13 +72,26 @@ public class StatIntegrationTestScenario {
     public static List<Match> MAIN_MATCHES;
     public static List<User> MAIN_USERS;
 
+    public static Institution EMPTY_INSTITUTION;
+    public static Team EMPTY_TEAM;
+    public static Match EMPTY_MATCH;
+    public static User EMPTY_MEMBER;
+    public static User EMPTY_PLAYER;
+
     public static String OUTSIDER_SUB;
     public static String MEMBER_SUB;
+    public static String EMPTY_MEMBER_SUB;
 
     private static final Map<Long, TeamMemberStatsDto> expectedMemberStats = new HashMap<>();
     private static TeamStatsDto expectedTeamStats;
     private static final Map<Long, MatchStatsDto> expectedMatchStats = new HashMap<>();
     private static final Map<String, MatchAssignmentStatsDto> expectedMatchAssignmentStats = new HashMap<>();
+
+    // Empty scenario expected DTOs
+    private static TeamStatsDto expectedEmptyTeamStats;
+    private static TeamMemberStatsDto expectedEmptyTeamMemberStats;
+    private static MatchStatsDto expectedEmptyMatchStats;
+    private static MatchAssignmentStatsDto expectedEmptyMatchAssignmentStats;
 
     @PostConstruct
     public void populateHandballScenario() {
@@ -752,6 +765,9 @@ public class StatIntegrationTestScenario {
         expectedTeamStats.setFoulCount(foulCount);
 
         expectedTeamStats.setTurnoverPerMatch(2.0);
+
+        // Create empty scenario with no events
+        populateEmptyScenario();
     }
 
     public static TeamMemberStatsDto getExpectedTeamMemberStatsDto(Long userId) {
@@ -830,5 +846,152 @@ public class StatIntegrationTestScenario {
     public static MatchAssignmentStatsDto getExpectedMatchAssignmentStatsDto(Long matchId, Long userId) {
         String key = matchId + "-" + userId;
         return expectedMatchAssignmentStats.get(key);
+    }
+
+    private void populateEmptyScenario() {
+        // Empty institution
+        Institution emptyInstitution = new Institution();
+        emptyInstitution.setName("Empty Institution");
+        emptyInstitution = institutionRepository.save(emptyInstitution);
+        EMPTY_INSTITUTION = emptyInstitution;
+
+        // Empty team
+        Team emptyTeam = new Team();
+        emptyTeam.setName("Empty Team");
+        emptyTeam.setInstitution(emptyInstitution);
+        emptyTeam = teamRepository.save(emptyTeam);
+        EMPTY_TEAM = emptyTeam;
+
+        // Empty match
+        Match emptyMatch = new Match();
+        emptyMatch.setOpponent("Empty Opponent");
+        emptyMatch.setDatetime(LocalDateTime.now());
+        emptyMatch.setLocation("Empty Stadium");
+        emptyMatch.setTeam(emptyTeam);
+        emptyMatch = matchRepository.save(emptyMatch);
+        EMPTY_MATCH = emptyMatch;
+
+        // Empty member
+        User emptyMember = new User("empty-member-sub", "Empty Member", "empty@empty.com", LocalDate.of(2000, 1, 1));
+        emptyMember = userRepository.save(emptyMember);
+        EMPTY_MEMBER = emptyMember;
+        EMPTY_MEMBER_SUB = emptyMember.getSub();
+
+        // Empty player
+        User emptyPlayer = new User("empty-player-sub", "Empty Player", "player@empty.com", LocalDate.of(2000, 1, 2));
+        emptyPlayer = userRepository.save(emptyPlayer);
+        EMPTY_PLAYER = emptyPlayer;
+
+        // Add empty member to team
+        TeamMember emptyTeamMember = new TeamMember();
+        TeamMemberId emptyMemberId = new TeamMemberId();
+        emptyMemberId.setTeamId(emptyTeam.getId());
+        emptyMemberId.setUserId(emptyMember.getId());
+        emptyTeamMember.setId(emptyMemberId);
+        emptyTeamMember.setTeam(emptyTeam);
+        emptyTeamMember.setUser(emptyMember);
+        emptyTeamMember.setShirtNumber(99);
+        emptyTeamMember.setTeamRole(TeamRole.PLAYER);
+        teamMemberRepository.save(emptyTeamMember);
+
+        // Add empty player to team
+        TeamMember emptyTeamPlayer = new TeamMember();
+        TeamMemberId emptyPlayerId = new TeamMemberId();
+        emptyPlayerId.setTeamId(emptyTeam.getId());
+        emptyPlayerId.setUserId(emptyPlayer.getId());
+        emptyTeamPlayer.setId(emptyPlayerId);
+        emptyTeamPlayer.setTeam(emptyTeam);
+        emptyTeamPlayer.setUser(emptyPlayer);
+        emptyTeamPlayer.setShirtNumber(98);
+        emptyTeamPlayer.setTeamRole(TeamRole.PLAYER);
+        teamMemberRepository.save(emptyTeamPlayer);
+
+        // Add empty player to match assignment
+        Assignment emptyAssignment = new Assignment();
+        AssignmentId emptyAssignmentId = new AssignmentId();
+        emptyAssignmentId.setUserId(emptyPlayer.getId());
+        emptyAssignmentId.setMatchId(emptyMatch.getId());
+        emptyAssignment.setId(emptyAssignmentId);
+        emptyAssignment.setUser(emptyPlayer);
+        emptyAssignment.setMatch(emptyMatch);
+        assignmentRepository.save(emptyAssignment);
+
+        // Add members to institution
+        InstitutionMember emptyInstMember = new InstitutionMember();
+        InstitutionMemberId emptyInstMemberId = new InstitutionMemberId();
+        emptyInstMemberId.setInstitutionId(emptyInstitution.getId());
+        emptyInstMemberId.setUserId(emptyMember.getId());
+        emptyInstMember.setId(emptyInstMemberId);
+        emptyInstMember.setUser(emptyMember);
+        emptyInstMember.setInstitution(emptyInstitution);
+        emptyInstMember.setRole(InstitutionRole.MEMBER);
+        institutionMemberRepository.save(emptyInstMember);
+
+        InstitutionMember emptyInstPlayer = new InstitutionMember();
+        InstitutionMemberId emptyInstPlayerId = new InstitutionMemberId();
+        emptyInstPlayerId.setInstitutionId(emptyInstitution.getId());
+        emptyInstPlayerId.setUserId(emptyPlayer.getId());
+        emptyInstPlayer.setId(emptyInstPlayerId);
+        emptyInstPlayer.setUser(emptyPlayer);
+        emptyInstPlayer.setInstitution(emptyInstitution);
+        emptyInstPlayer.setRole(InstitutionRole.MEMBER);
+        institutionMemberRepository.save(emptyInstPlayer);
+
+        // Initialize expected empty DTOs
+        expectedEmptyTeamStats = new TeamStatsDto();
+        expectedEmptyTeamStats.setWins(0);
+        expectedEmptyTeamStats.setLosses(0);
+        expectedEmptyTeamStats.setDraws(0);
+        expectedEmptyTeamStats.setMatchesPlayed(0);
+        expectedEmptyTeamStats.setShotZoneStats(new ArrayList<>());
+        expectedEmptyTeamStats.setShotResultStats(new ArrayList<>());
+        expectedEmptyTeamStats.setGoalkeeperSavesPerShotZone(new ArrayList<>());
+        expectedEmptyTeamStats.setGoalkeeperSavesPerShotResult(new ArrayList<>());
+        expectedEmptyTeamStats.setFoulCount(new ArrayList<>());
+        expectedEmptyTeamStats.setTurnoverPerMatch(0.0);
+
+        expectedEmptyTeamMemberStats = new TeamMemberStatsDto();
+        expectedEmptyTeamMemberStats.setGoals(0);
+        expectedEmptyTeamMemberStats.setMatchesPlayed(0);
+        expectedEmptyTeamMemberStats.setShotZoneStats(new ArrayList<>());
+        expectedEmptyTeamMemberStats.setShotResultStats(new ArrayList<>());
+        expectedEmptyTeamMemberStats.setGoalkeeperSavesPerShotZone(new ArrayList<>());
+        expectedEmptyTeamMemberStats.setGoalkeeperSavesPerShotResult(new ArrayList<>());
+        expectedEmptyTeamMemberStats.setFoulCount(new ArrayList<>());
+
+        expectedEmptyMatchStats = new MatchStatsDto();
+        expectedEmptyMatchStats.setHomeGoals(0);
+        expectedEmptyMatchStats.setAwayGoals(0);
+        expectedEmptyMatchStats.setShotZoneStats(new ArrayList<>());
+        expectedEmptyMatchStats.setShotResultStats(new ArrayList<>());
+        expectedEmptyMatchStats.setGoalkeeperSavesPerShotZone(new ArrayList<>());
+        expectedEmptyMatchStats.setGoalkeeperSavesPerShotResult(new ArrayList<>());
+        expectedEmptyMatchStats.setFoulCount(new ArrayList<>());
+        expectedEmptyMatchStats.setTurnovers(new ArrayList<>());
+
+        expectedEmptyMatchAssignmentStats = new MatchAssignmentStatsDto();
+        expectedEmptyMatchAssignmentStats.setGoals(0);
+        expectedEmptyMatchAssignmentStats.setShotZoneGoalPercentage(new ArrayList<>());
+        expectedEmptyMatchAssignmentStats.setShotResultGoalPercentage(new ArrayList<>());
+        expectedEmptyMatchAssignmentStats.setGoalkeeperSavesPerShotZone(new ArrayList<>());
+        expectedEmptyMatchAssignmentStats.setGoalkeeperSavesPerShotResult(new ArrayList<>());
+        expectedEmptyMatchAssignmentStats.setFoulCount(new ArrayList<>());
+        expectedEmptyMatchAssignmentStats.setTurnovers(new ArrayList<>());
+    }
+
+    public static TeamStatsDto getExpectedEmptyTeamStatsDto() {
+        return expectedEmptyTeamStats;
+    }
+
+    public static TeamMemberStatsDto getExpectedEmptyTeamMemberStatsDto() {
+        return expectedEmptyTeamMemberStats;
+    }
+
+    public static MatchStatsDto getExpectedEmptyMatchStatsDto() {
+        return expectedEmptyMatchStats;
+    }
+
+    public static MatchAssignmentStatsDto getExpectedEmptyMatchAssignmentStatsDto() {
+        return expectedEmptyMatchAssignmentStats;
     }
 }

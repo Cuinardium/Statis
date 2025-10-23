@@ -564,4 +564,136 @@ public class StatServiceImplTest {
         assertTrue(result.getFoulCount().isEmpty());
         assertTrue(result.getTurnovers().isEmpty());
     }
+
+    // ========== NULL HANDLING TESTS ==========
+
+    @Test
+    public void getTeamStats_shouldHandleNullRepositoryResponses_whenAllQueriesReturnNull() {
+        // 1. Preconditions
+        Team team = createTestTeam();
+        when(teamService.getTeamById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID))
+                .thenReturn(Optional.of(team));
+
+        // Mock all repository methods to return null or empty
+        when(statRepository.findTeamMatchResults(TEST_TEAM_ID)).thenReturn(null);
+        when(statRepository.findShotZoneStatsByTeam(TEST_TEAM_ID)).thenReturn(List.of());
+        when(statRepository.findShotResultStatsByTeam(TEST_TEAM_ID)).thenReturn(List.of());
+        when(statRepository.findGoalkeeperSavesPercentagePerShotZoneByTeam(TEST_TEAM_ID)).thenReturn(List.of());
+        when(statRepository.findGoalkeeperSavesPercentagePerShotResultByTeam(TEST_TEAM_ID)).thenReturn(List.of());
+        when(statRepository.findFoulCountByTeam(TEST_TEAM_ID)).thenReturn(List.of());
+        when(statRepository.findTurnoversByTeam(TEST_TEAM_ID)).thenReturn(null);
+
+        // 2. Exercise class under test
+        TeamStatsDto result = statService.getTeamStats(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_REQUESTER_ID);
+
+        // 3. Assertions - should not throw and return zeros
+        assertNotNull(result);
+        assertEquals(0, result.getWins());
+        assertEquals(0, result.getLosses());
+        assertEquals(0, result.getDraws());
+        assertEquals(0, result.getMatchesPlayed());
+        assertEquals(0.0, result.getTurnoverPerMatch(), 0.01);
+        assertTrue(result.getShotZoneStats().isEmpty());
+        assertTrue(result.getShotResultStats().isEmpty());
+        assertTrue(result.getGoalkeeperSavesPerShotZone().isEmpty());
+        assertTrue(result.getGoalkeeperSavesPerShotResult().isEmpty());
+        assertTrue(result.getFoulCount().isEmpty());
+    }
+
+    @Test
+    public void getTeamMemberStats_shouldHandleNullRepositoryResponses_whenAllQueriesReturnNull() {
+        // 1. Preconditions
+        when(teamMemberService.getTeamMember(
+                        TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MEMBER_ID, TEST_REQUESTER_ID))
+                .thenReturn(Optional.of(new TeamMember()));
+
+        // Mock all repository methods to return null or empty
+        when(statRepository.findShotZoneStatsByUser(TEST_MEMBER_ID)).thenReturn(List.of());
+        when(statRepository.findShotResultStatsByUser(TEST_MEMBER_ID)).thenReturn(List.of());
+        when(statRepository.findGoalkeeperSavesPercentagePerShotZoneByUser(TEST_MEMBER_ID)).thenReturn(List.of());
+        when(statRepository.findGoalkeeperSavesPercentagePerShotResultByUser(TEST_MEMBER_ID)).thenReturn(List.of());
+        when(statRepository.findFoulCountByUser(TEST_MEMBER_ID)).thenReturn(List.of());
+        when(statRepository.findGoalsByUser(TEST_MEMBER_ID)).thenReturn(null);
+        when(statRepository.findMatchesPlayedByUser(TEST_MEMBER_ID)).thenReturn(null);
+
+        // 2. Exercise class under test
+        TeamMemberStatsDto result = statService.getTeamMemberStats(
+                TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MEMBER_ID, TEST_REQUESTER_ID);
+
+        // 3. Assertions - should not throw and return zeros
+        assertNotNull(result);
+        assertEquals(0, result.getGoals());
+        assertEquals(0, result.getMatchesPlayed());
+        assertTrue(result.getShotZoneStats().isEmpty());
+        assertTrue(result.getShotResultStats().isEmpty());
+        assertTrue(result.getGoalkeeperSavesPerShotZone().isEmpty());
+        assertTrue(result.getGoalkeeperSavesPerShotResult().isEmpty());
+        assertTrue(result.getFoulCount().isEmpty());
+    }
+
+    @Test
+    public void getMatchStats_shouldHandleNullRepositoryResponses_whenAllQueriesReturnNull() {
+        // 1. Preconditions
+        Match match = createTestMatch();
+        when(matchService.getMatchById(
+                        TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_REQUESTER_ID))
+                .thenReturn(Optional.of(match));
+
+        // Mock all repository methods to return null or empty
+        when(statRepository.findShotZoneStatsByMatch(TEST_MATCH_ID)).thenReturn(List.of());
+        when(statRepository.findShotResultStatsByMatch(TEST_MATCH_ID)).thenReturn(List.of());
+        when(statRepository.findGoalkeeperSavesPercentagePerShotZoneByMatch(TEST_MATCH_ID)).thenReturn(List.of());
+        when(statRepository.findGoalkeeperSavesPercentagePerShotResultByMatch(TEST_MATCH_ID)).thenReturn(List.of());
+        when(statRepository.findFoulCountByMatch(TEST_MATCH_ID)).thenReturn(List.of());
+        when(statRepository.findTurnoverCountByMatch(TEST_MATCH_ID)).thenReturn(List.of());
+        when(statRepository.findMatchScore(TEST_MATCH_ID)).thenReturn(null);
+
+        // 2. Exercise class under test
+        MatchStatsDto result = statService.getMatchStats(
+                TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_REQUESTER_ID);
+
+        // 3. Assertions - should not throw and return zeros
+        assertNotNull(result);
+        assertEquals(0, result.getHomeGoals());
+        assertEquals(0, result.getAwayGoals());
+        assertTrue(result.getShotZoneStats().isEmpty());
+        assertTrue(result.getShotResultStats().isEmpty());
+        assertTrue(result.getGoalkeeperSavesPerShotZone().isEmpty());
+        assertTrue(result.getGoalkeeperSavesPerShotResult().isEmpty());
+        assertTrue(result.getFoulCount().isEmpty());
+        assertTrue(result.getTurnovers().isEmpty());
+    }
+
+    @Test
+    public void getMatchAssignmentStats_shouldHandleNullRepositoryResponses_whenAllQueriesReturnNull() {
+        // 1. Preconditions
+        Match match = createTestMatch();
+        when(matchService.getMatchById(
+                        TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_REQUESTER_ID))
+                .thenReturn(Optional.of(match));
+        when(accessControlService.isAssigned(TEST_PLAYER_ID, TEST_MATCH_ID)).thenReturn(true);
+
+        // Mock all repository methods to return null or empty
+        when(statRepository.findShotZoneStatsByMatchAndUser(TEST_MATCH_ID, TEST_PLAYER_ID)).thenReturn(List.of());
+        when(statRepository.findShotResultStatsByMatchAndUser(TEST_MATCH_ID, TEST_PLAYER_ID)).thenReturn(List.of());
+        when(statRepository.findGoalkeeperSavesPercentagePerShotZoneByMatchAndUser(TEST_MATCH_ID, TEST_PLAYER_ID)).thenReturn(List.of());
+        when(statRepository.findGoalkeeperSavesPercentagePerShotResultByMatchAndUser(TEST_MATCH_ID, TEST_PLAYER_ID)).thenReturn(List.of());
+        when(statRepository.findFoulCountByMatchAndUser(TEST_MATCH_ID, TEST_PLAYER_ID)).thenReturn(List.of());
+        when(statRepository.findTurnoverCountByMatchAndUser(TEST_MATCH_ID, TEST_PLAYER_ID)).thenReturn(List.of());
+        when(statRepository.findGoalsByMatchAndUser(TEST_MATCH_ID, TEST_PLAYER_ID)).thenReturn(null);
+
+        // 2. Exercise class under test
+        MatchAssignmentStatsDto result = statService.getMatchAssignmentStats(
+                TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_PLAYER_ID, TEST_REQUESTER_ID);
+
+        // 3. Assertions - should not throw and return zeros
+        assertNotNull(result);
+        assertEquals(0, result.getGoals());
+        assertTrue(result.getShotZoneGoalPercentage().isEmpty());
+        assertTrue(result.getShotResultGoalPercentage().isEmpty());
+        assertTrue(result.getGoalkeeperSavesPerShotZone().isEmpty());
+        assertTrue(result.getGoalkeeperSavesPerShotResult().isEmpty());
+        assertTrue(result.getFoulCount().isEmpty());
+        assertTrue(result.getTurnovers().isEmpty());
+    }
 }

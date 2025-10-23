@@ -66,10 +66,10 @@ public class StatServiceImpl implements StatService {
     final Integer turnovers = statRepository.findTurnoversByTeam(teamId);
     
     // Convert null values to 0
-    final Long wins = matchResults.getWins() != null ? matchResults.getWins() : 0L;
-    final Long losses = matchResults.getLosses() != null ? matchResults.getLosses() : 0L;
-    final Long draws = matchResults.getDraws() != null ? matchResults.getDraws() : 0L;
-    final Long matchesPlayed = matchResults.getMatchesPlayed() != null ? matchResults.getMatchesPlayed() : 0L;
+    final Long wins = matchResults != null && matchResults.getWins() != null ? matchResults.getWins() : 0L;
+    final Long losses = matchResults != null && matchResults.getLosses() != null ? matchResults.getLosses() : 0L;
+    final Long draws = matchResults != null && matchResults.getDraws() != null ? matchResults.getDraws() : 0L;
+    final Long matchesPlayed = matchResults != null && matchResults.getMatchesPlayed() != null ? matchResults.getMatchesPlayed() : 0L;
     final Integer safeTurnovers = turnovers != null ? turnovers : 0;
     
     final double turnoverPerMatch =
