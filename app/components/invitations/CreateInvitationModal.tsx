@@ -92,7 +92,7 @@ export default function CreateInvitationModal({
       <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
         <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
           <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
-            Invitar a la Organización
+            Invitar a la Institución
           </Text>
 
           <Text style={tw`text-gray-300 mb-2`}>Email del usuario</Text>

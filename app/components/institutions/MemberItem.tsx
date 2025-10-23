@@ -224,7 +224,7 @@ export const MemberItem = ({
             </Text>
             <Text style={tw`text-gray-300 text-center mb-6`}>
               Esta acción eliminará permanentemente a {user.name} de la
-              organización.
+              institución.
             </Text>
 
             <View style={tw`flex-row`}>

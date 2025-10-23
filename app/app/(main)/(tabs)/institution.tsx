@@ -27,7 +27,7 @@ import {
 } from "@/components/institutions/MembersSortModal";
 import { CreateTeamModal } from "@/components/teams/CreateTeamModal";
 
-export default function OrganizationScreen() {
+export default function InstitutionScreen() {
   const router = useRouter();
   const { institution, institutionId } = useUserInstitution();
   const [showEditModal, setShowEditModal] = useState(false);
@@ -139,7 +139,7 @@ export default function OrganizationScreen() {
               style={tw`flex-1 items-center`}
             >
               <Text style={tw`text-white text-lg font-medium`}>
-                Organización
+                Institución
               </Text>
             </TouchableOpacity>
 
@@ -244,7 +244,7 @@ export default function OrganizationScreen() {
               ) : (
                 <View style={tw`flex-1 justify-center items-center`}>
                   <Text style={tw`text-gray-400 text-center`}>
-                    No hay miembros en esta organización
+                    No hay miembros en esta institución
                   </Text>
                 </View>
               )}
@@ -300,7 +300,7 @@ export default function OrganizationScreen() {
               ) : (
                 <View style={tw`flex-1 justify-center items-center`}>
                   <Text style={tw`text-gray-400 text-center`}>
-                    No hay equipos en esta organización
+                    No hay equipos en esta institución
                   </Text>
                 </View>
               )}

@@ -64,7 +64,7 @@ export default function StatsScreen() {
           {/* Description Card */}
           <ThemedCard style={tw`mb-6`}>
             <ThemedText style={tw`text-sm text-gray-600 dark:text-gray-400`}>
-              Accede a las estadísticas detalladas de cada equipo de tu organización
+              Accede a las estadísticas detalladas de cada equipo de tu institución
             </ThemedText>
           </ThemedCard>
 
@@ -96,7 +96,7 @@ export default function StatsScreen() {
             ) : (
               <View style={tw`items-center py-8`}>
                 <ThemedText style={tw`text-center`}>
-                  No hay equipos en esta organización
+                  No hay equipos en esta institución
                 </ThemedText>
               </View>
             )}
