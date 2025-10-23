@@ -6,23 +6,27 @@ import { HapticTab } from '@/components/navigation/HapticTab';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import TabBarBackground from '@/components/navigation/TabBarBackground';
 import { WithinstitutionOnly } from '@/components/auth/WithinstitutionOnly';
+import { useColorScheme } from '@/hooks/useColorScheme';
+import { Colors } from '@/constants/Colors';
 
 export default function TabLayout() {
+  const colorScheme = useColorScheme();
+  const theme = Colors[colorScheme ?? 'dark'];
+
   return (
     <WithinstitutionOnly>
       <Tabs
-        initialRouteName="profile"
         screenOptions={{
           headerShown: false,
           tabBarButton: HapticTab,
           tabBarBackground: TabBarBackground,
 
-          // ✅ Colores personalizados
-          tabBarActiveTintColor: '#22c55e', // verde sobrio (equiv. a Tailwind green-500/600)
-          tabBarInactiveTintColor: '#9ca3af', // gris (equiv. a Tailwind gray-400)
+          // ✅ Colores temáticos
+          tabBarActiveTintColor: (theme as any).tabIconSelected || (theme as any).tabIconActive || theme.primary,
+          tabBarInactiveTintColor: (theme as any).tabIconInactive || (theme as any).tabIconDefault || theme.icon,
 
           tabBarStyle: {
-            backgroundColor: '#000000', // fondo negro
+            backgroundColor: theme.background,
             borderTopWidth: 0,
             paddingBottom: Platform.OS === 'android' ? 8 : 16,
             paddingTop: 8,
