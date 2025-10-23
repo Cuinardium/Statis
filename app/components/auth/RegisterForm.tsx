@@ -230,7 +230,7 @@ export default function RegisterForm({ loading, onSubmit }: RegisterFormProps) {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={tw`flex-1 bg-green-600 py-2.5 rounded-xl items-center ${
+                  style={tw`flex-1 bg-green-600 py-2.5 rounded-xl items-center justify-center ${
                     loading ? "opacity-50" : ""
                   }`}
                   onPress={submit}
