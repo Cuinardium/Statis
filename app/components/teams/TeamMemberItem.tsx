@@ -136,7 +136,7 @@ export const TeamMemberItem = ({
         </View>
 
         {/* Action Buttons */}
-        <View style={tw`flex-row items-center space-x-2`}>
+        <View style={tw`flex-row items-center`}>
           {/* Edit Button */}
           {showEditButton && (
             <TouchableOpacity
@@ -191,7 +191,7 @@ export const TeamMemberItem = ({
                 Esta acción eliminará permanentemente a {user.name} del equipo.
               </Text>
 
-              <View style={tw`flex-row justify-end space-x-3`}>
+              <View style={tw`flex-row justify-end`}>
                 <TouchableOpacity
                   onPress={() => setShowDeleteModal(false)}
                   style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}

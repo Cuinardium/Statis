@@ -177,7 +177,7 @@ export const MemberItem = ({
         </View>
 
         {/* Action Buttons */}
-        <View style={tw`flex-row items-center space-x-2`}>
+        <View style={tw`flex-row items-center`}>
           {/* Promote Button */}
           {showPromoteButton && (
             <TouchableOpacity

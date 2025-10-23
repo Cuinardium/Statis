@@ -97,7 +97,7 @@ export const EditInstitutionModal: React.FC<EditInstitutionModalProps> = ({
             autoFocus={true}
           />
 
-          <View style={tw`flex-row justify-end space-x-3`}>
+          <View style={tw`flex-row justify-end`}>
             <TouchableOpacity
               onPress={handleCancel}
               style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
