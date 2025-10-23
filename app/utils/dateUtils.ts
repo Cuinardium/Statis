@@ -69,24 +69,6 @@ export const convertDMYToISO = (dmyString: string): string | null => {
   return partsToISO(parts);
 };
 
-/**
- * Formats an ISO date string to DMY format (DD/MM/YYYY)
- * @param isoDateString - ISO date string (e.g., "2024-01-15T00:00:00.000Z" or "2024-01-15")
- * @returns Formatted date string in DD/MM/YYYY format or fallback message
- */
-export const formatISOToDMY = (isoDateString: string): string => {
-  if (!isoDateString) return 'No disponible';
-  try {
-    const date = new Date(isoDateString);
-    if (isNaN(date.getTime())) {
-      return 'Fecha inválida';
-    }
-    return formatDateToString(date);
-  } catch {
-    return 'Fecha inválida';
-  }
-};
-
 
 // Ignores UTC
 export function parseLocalDateTime(naiveIso: string): Date {
@@ -95,6 +77,17 @@ export function parseLocalDateTime(naiveIso: string): Date {
   const [year, month, day] = datePart.split("-").map(Number);
   const [hour, minute, second] = timePart.split(":").map(Number);
   return new Date(year, month - 1, day, hour, minute, second || 0);
+}
+
+export function parseLocalDate(isoDate: string): Date {
+  // Accepts strings like "2025-11-06" or "2025-11-06T00:00:00"
+  const [datePart] = isoDate.split("T");
+  const [year, month, day] = datePart.split("-").map(Number);
+  if (!year || !month || !day) {
+    throw new Error(`Invalid date string: ${isoDate}`);
+  }
+  // Construct a local date ignoring any time zone
+  return new Date(year, month - 1, day);
 }
 
 

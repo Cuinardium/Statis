@@ -6,12 +6,12 @@ import { useUserInstitution } from "@/hooks/institutions.hooks";
 import { useUserTeams } from "@/hooks/teams.hooks";
 import { useUserRole } from "@/hooks/institution-members.hooks";
 import { translateUserRole } from "@/utils/enumTranslations";
-import { formatISOToDMY } from "@/utils/dateUtils";
+import { parseLocalDate } from "@/utils/dateUtils";
 import tw from "twrnc";
 import SignOutButton from "@/components/auth/SignOutButton";
 import { StatusBar } from "expo-status-bar";
 import { ThemedCard } from "@/components/shared/ThemedCard";
-import {ThemedText} from "@/components/shared/ThemedText";
+import { ThemedText } from "@/components/shared/ThemedText";
 
 export default function ProfileScreen() {
   const { data: user, isPending: isPendingUser } = useCurrentUser();
@@ -41,6 +41,13 @@ export default function ProfileScreen() {
       </View>
     );
   }
+
+  const date = parseLocalDate(user.birthDate); // ignores TZ
+  const dateStr = date.toLocaleDateString("es-AR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 
   return (
     <View style={tw`flex-1 bg-black`}>
@@ -101,9 +108,8 @@ export default function ProfileScreen() {
                     color={isAdmin ? "#22c55e" : "#9ca3af"}
                   />
                   <Text
-                    style={tw`text-sm ml-2 font-medium ${
-                      isAdmin ? "text-green-500" : "text-gray-400"
-                    }`}
+                    style={tw`text-sm ml-2 font-medium ${isAdmin ? "text-green-500" : "text-gray-400"
+                      }`}
                   >
                     {role ? translateUserRole(role) : "Miembro"}
                   </Text>
@@ -143,13 +149,13 @@ export default function ProfileScreen() {
                   </View>
                 ))
             ) : !isAdmin ? (
-                <ThemedText style={tw`text-sm`}>
-                  Podes agregar equipos en la tab de org
-                </ThemedText>
+              <ThemedText style={tw`text-sm`}>
+                Podes agregar equipos en la tab de org
+              </ThemedText>
             ) : (
-                <ThemedText style={tw`text-sm`}>
-                  No perteneces a ningún equipo
-                </ThemedText>
+              <ThemedText style={tw`text-sm`}>
+                No perteneces a ningún equipo
+              </ThemedText>
             )}
           </ThemedCard>
 
@@ -172,11 +178,7 @@ export default function ProfileScreen() {
               <Text style={tw`text-gray-400 text-sm ml-2`}>
                 Fecha de nacimiento:
               </Text>
-              <Text style={tw`text-gray-300 text-sm ml-2`}>
-                {user.birthDate
-                  ? formatISOToDMY(user.birthDate)
-                  : "No especificada"}
-              </Text>
+              <Text style={tw`text-gray-300 text-sm ml-2`}>{dateStr}</Text>
             </View>
           </ThemedCard>
         </View>
