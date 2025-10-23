@@ -34,7 +34,7 @@ export const partsToISO = ({ year, month, day }: DateParts) =>
 export const partsToDMY = ({ year, month, day }: DateParts) =>
   `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year}`;
 
-export const isPastOrToday = ({ year, month, day }: DateParts) => {
+export const isPast = ({ year, month, day }: DateParts) => {
   const now = new Date();
   const today = {
     year: now.getFullYear(),
@@ -43,7 +43,7 @@ export const isPastOrToday = ({ year, month, day }: DateParts) => {
   };
   const a = Number(partsToISO({ year, month, day }).replaceAll("-", ""));
   const b = Number(partsToISO(today).replaceAll("-", ""));
-  return a <= b;
+  return a < b;
 };
 
 export const formatDateToString = (date: Date): string => {

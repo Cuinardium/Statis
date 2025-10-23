@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { parseDMY, isValidDateParts, isPastOrToday } from '@/utils/dateUtils';
+import { parseDMY, isValidDateParts, isPast } from '@/utils/dateUtils';
 
 export const createUserRequestSchema = z.object({
   name: z.string()
@@ -16,7 +16,7 @@ export const createUserRequestSchema = z.object({
         });
         return;
       }
-      if (!isPastOrToday(parts)) {
+      if (!isPast(parts)) {
         ctx.addIssue({
           code: "custom",
           message: "La fecha de nacimiento debe ser en el pasado",

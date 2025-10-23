@@ -42,6 +42,9 @@ export default function DatePickerInput({
     setShow(true);
   };
 
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+
   return (
     <View>
       <TouchableOpacity
@@ -73,7 +76,7 @@ export default function DatePickerInput({
           display="spinner"
           onChange={onChangeDate}
           minimumDate={new Date(1950, 0, 1)} 
-          maximumDate={new Date()}
+          maximumDate={yesterday}
         />
       )}
 
