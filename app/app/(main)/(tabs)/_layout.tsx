@@ -11,6 +11,7 @@ export default function TabLayout() {
   return (
     <WithinstitutionOnly>
       <Tabs
+        initialRouteName="profile"
         screenOptions={{
           headerShown: false,
           tabBarButton: HapticTab,
@@ -28,12 +29,6 @@ export default function TabLayout() {
           },
         }}
       >
-        <Tabs.Screen
-          name="index"
-          options={{
-            href: null, // Hide from tab bar
-          }}
-        />
         <Tabs.Screen
           name="stats"
           options={{

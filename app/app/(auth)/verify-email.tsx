@@ -9,7 +9,7 @@ import Toast from "react-native-toast-message";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function VerifyEmail() {
-  const { user, sendVerificationEmail, refreshUser, isEmailVerified } =
+  const { user, sendVerificationEmail, refreshUser } =
     useAuth();
   const [loading, setLoading] = useState(false);
   const [checkingVerification, setCheckingVerification] = useState(false);
@@ -62,7 +62,7 @@ export default function VerifyEmail() {
           text1: "Verificado",
           text2: "Tu email ha sido verificado exitosamente.",
         });
-        router.replace("/(main)/(tabs)");
+        router.replace("/welcome");
       } else {
         Toast.show({
           type: "info",

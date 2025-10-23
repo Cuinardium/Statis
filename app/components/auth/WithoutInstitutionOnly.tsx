@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { View, ActivityIndicator, Text } from 'react-native';
 import { useUserInstitution } from '@/hooks/institutions.hooks';
+import { logger } from '@/utils/logger';
 
 interface WithoutInstitutionOnlyProps {
   children?: React.ReactNode;
@@ -13,7 +14,8 @@ export function WithoutInstitutionOnly({ children }: WithoutInstitutionOnlyProps
 
   useEffect(() => {
     if (!isPending && hasInstitution) {
-      router.replace('/(main)/(tabs)');
+      logger.debug("Has institution, redirecting to /profile")
+      router.replace('/profile');
     }
   }, [hasInstitution, isPending, router]);
 
@@ -31,7 +33,7 @@ export function WithoutInstitutionOnly({ children }: WithoutInstitutionOnlyProps
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'black' }}>
         <ActivityIndicator size="large" />
-        <Text style={{ marginTop: 10, color: 'white' }}>Redirecting to dashboard...</Text>
+        <Text style={{ marginTop: 10, color: 'white' }}>Redirigiendo...</Text>
       </View>
     );
   }

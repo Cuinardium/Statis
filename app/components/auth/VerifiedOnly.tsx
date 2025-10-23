@@ -5,6 +5,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import { UsersService } from "@/api/users.service";
 import { UserRecoveryService } from "@/services/userRecovery.service";
 import Toast from "react-native-toast-message";
+import { logger } from "@/utils/logger";
 
 interface VerifiedOnlyProps {
   children?: React.ReactNode;
@@ -17,9 +18,11 @@ export function VerifiedOnly({ children }: VerifiedOnlyProps) {
   useEffect(() => {
     if (!isLoading) {
       if (!user) {
-        router.replace("/(auth)/login");
+        logger.debug("User is not authenticated, redirecting to /login")
+        router.replace("/login");
       } else if (!isEmailVerified) {
-        router.replace("/(auth)/verify-email");
+        logger.debug("User is authenticated but not verified, redirecting to /verify-email")
+        router.replace("/verify-email");
       }
     }
   }, [user, isEmailVerified, isLoading, router]);

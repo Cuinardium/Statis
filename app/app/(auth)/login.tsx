@@ -45,7 +45,7 @@ export default function Login() {
     clearErrors();
     try {
       await loginUser(data.email.trim(), data.password.trim());
-      router.replace("/(main)/(tabs)");
+      router.replace("/welcome");
     } catch (e: any) {
       const msg = e?.message ?? "No se pudo iniciar sesión. Intentá de nuevo.";
       setError("root", { message: msg });

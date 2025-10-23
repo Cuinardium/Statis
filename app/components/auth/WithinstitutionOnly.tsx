@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { View, ActivityIndicator, Text } from 'react-native';
 import { useUserInstitution } from '@/hooks/institutions.hooks';
+import { logger } from '@/utils/logger';
 
 interface WithinstitutionOnlyProps {
   children?: React.ReactNode;
@@ -14,7 +15,8 @@ export function WithinstitutionOnly({ children }: WithinstitutionOnlyProps) {
   useEffect(() => {
     if (!isPending) {
       if (noInstitution) {
-        router.replace('/(main)/welcome');
+        logger.debug("No institution, redirecting to /welcome")
+        router.replace('/welcome');
       }
     }
   }, [noInstitution, isPending, router]);

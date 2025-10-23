@@ -1,11 +1,12 @@
 import React, { useEffect } from "react";
-import { useRouter } from "expo-router";
+import { Href, useRouter } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 import { useUserRole } from "@/hooks/institution-members.hooks";
+import { logger } from "@/utils/logger";
 
 interface AdminOnlyProps {
   children: React.ReactNode;
-  redirectTo: string;
+  redirectTo: Href;
 }
 
 export function AdminOnly({ children, redirectTo }: AdminOnlyProps) {
@@ -16,7 +17,8 @@ export function AdminOnly({ children, redirectTo }: AdminOnlyProps) {
     if (!isLoading) {
       const isAdmin = role === "ADMIN" || role === "CREATOR";
       if (!isAdmin) {
-        router.replace(redirectTo as any); // as any to prevent typecheker yelling
+        logger.debug(`User not admin, redirecting to ${redirectTo}`)
+        router.replace(redirectTo);
       }
     }
   }, [role, isLoading, router, redirectTo]);

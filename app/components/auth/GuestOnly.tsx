@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { View, ActivityIndicator, Text } from 'react-native';
 import { useAuth } from '@/providers/AuthProvider';
+import { logger } from '@/utils/logger';
 
 interface GuestOnlyProps {
   children?: React.ReactNode;
@@ -15,7 +16,8 @@ export function GuestOnly({ children }: GuestOnlyProps) {
     if (!isLoading) {
       // If user is authenticated AND verified, redirect to main
       if (user && isEmailVerified) {
-        router.replace('/(main)/welcome');
+        logger.debug("User is authenticated and verified, redirecting to /welcome")
+        router.replace('/welcome');
       }
     }
   }, [user, isEmailVerified, isLoading, router]);

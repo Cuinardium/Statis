@@ -6,7 +6,6 @@ import {
   Platform,
   TouchableOpacity,
 } from "react-native";
-import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import Toast from "react-native-toast-message";
 import tw from "twrnc";
@@ -24,7 +23,6 @@ import { WithoutInstitutionOnly } from "@/components/auth/WithoutInstitutionOnly
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const WelcomeScreen: React.FC = () => {
-  const router = useRouter();
   const { data } = useCurrentUser();
   const {
     data: invitations,
@@ -38,9 +36,6 @@ const WelcomeScreen: React.FC = () => {
         text1: "Invitación aceptada",
       });
       // Navigate after a short delay to let the user see the success message
-      setTimeout(() => {
-        router.replace("/(main)/(tabs)");
-      }, 1500);
     },
     () => {
       Toast.show({
@@ -78,10 +73,6 @@ const WelcomeScreen: React.FC = () => {
         type: "success",
         text1: "Institución creada",
       });
-      // Navigate after a short delay to let the user see the success message
-      setTimeout(() => {
-        router.replace("/(main)/(tabs)");
-      }, 1500);
     },
     () => {
       Toast.show({
