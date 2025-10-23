@@ -2,7 +2,7 @@ import {StyleSheet, Text, type TextProps, useColorScheme} from 'react-native';
 import {Colors} from "@/constants/Colors";
 
 export type ThemedTextProps = TextProps & {
-  type: 'title' | 'body_01' | 'body_01_sm' | 'body_02' | 'subtitle' | 'link' | 'error' | 'button' | 'headline_02';
+  type: 'title' | 'body_01' | 'body_01_sm' | 'body_02' | 'subtitle' | 'link' | 'error' | 'button' | 'headline_02' | 'headline_03';
 };
 
 export function ThemedText({
@@ -27,6 +27,7 @@ export function ThemedText({
             type === 'button' ? [styles.button, {color: theme.onPrimary}] : undefined,
             type === 'error' ? [styles.error, {color: theme.error}] : undefined,
             type === 'headline_02' ? styles.headline_02 : undefined,
+            type === 'headline_03' ? styles.headline_03 : undefined,
             style,
             ]}
         {...rest}
@@ -66,6 +67,11 @@ const styles = StyleSheet.create({
         fontSize: 24,
         fontWeight: 'bold',
         lineHeight: 24,
+    },
+    headline_03: {
+        fontSize: 20,
+        fontWeight: 'bold',
+        lineHeight: 20,
     },
     subtitle: {
         fontSize: 16,
