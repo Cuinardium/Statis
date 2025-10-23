@@ -65,8 +65,8 @@ const eventKindLabels: Record<EventKind, string> = {
   FOUL: 'Falta',
   SUBSTITUTION: 'Cambio',
   TURNOVER: 'Pérdida',
+  THROW_IN: 'Lateral',
   TIMEOUT: 'Tiempo Muerto',
-  THROW_IN: 'Lateral'
 };
 
 const zoneLabels: Record<Zone, string> = {
@@ -1586,7 +1586,7 @@ export default function MatchInputScreen() {
                     <TouchableOpacity
                       key={kind}
                       onPress={() => startNewEvent(kind)}
-                      style={tw`${colors[kind]} rounded-lg px-4 py-4 m-2 w-[45%]`}
+                      style={tw`${colors[kind]} rounded-lg px-4 py-4 m-2 w-[40%]`}
                     >
                       <Text style={tw`text-white font-bold text-lg text-center`}>
                         {eventKindLabels[kind]}
