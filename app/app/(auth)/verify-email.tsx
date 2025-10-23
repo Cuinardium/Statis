@@ -32,20 +32,17 @@ export default function VerifyEmail() {
       Toast.show({
         type: "success",
         text1: "Email enviado",
-        text2: "Revisa tu bandeja de entrada y carpeta de spam.",
       });
     } catch (error: any) {
       if (error.message.includes("too many requests")) {
         Toast.show({
           type: "error",
           text1: "Demasiadas solicitudes",
-          text2: "Inténtalo de nuevo más tarde.",
         });
       } else {
         Toast.show({
           type: "error",
-          text1: "Error",
-          text2: error.message || "No se pudo enviar el email",
+          text1: "No se pudo enviar el mail",
         });
       }
     } finally {
@@ -65,22 +62,20 @@ export default function VerifyEmail() {
       if (verified) {
         Toast.show({
           type: "success",
-          text1: "Verificado",
-          text2: "Tu email ha sido verificado exitosamente.",
+          text1: "Tu email ha sido verificado.",
         });
         router.replace("/welcome");
       } else {
         Toast.show({
           type: "info",
-          text1: "No verificado",
-          text2: "Tu email aún no ha sido verificado. Revisa tu correo.",
+          text1: "Email no verificado",
+          text2: "Revisa tu correo",
         });
       }
     } catch (error) {
       Toast.show({
         type: "error",
-        text1: "Error",
-        text2: "No se pudo verificar el estado del email. Inténtalo de nuevo.",
+        text2: "No se pudo verificar el estado del email",
       });
     } finally {
       setCheckingVerification(false);
