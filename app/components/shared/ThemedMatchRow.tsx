@@ -4,7 +4,6 @@ import {
   Easing,
   Pressable,
   useColorScheme,
-  Alert,
   Modal,
   TouchableOpacity,
 } from "react-native";
@@ -17,7 +16,6 @@ import { useRouter } from "expo-router";
 import { useDeleteMatch, useMatchPlayers } from "@/hooks/matches.hooks";
 import { useUserRole } from "@/hooks/institution-members.hooks";
 import { useEffect, useRef, useState } from "react";
-import CustomToast from "./CustomToast";
 import Toast from "react-native-toast-message";
 
 type ThemedMatchRowProps = {
@@ -53,7 +51,14 @@ export default function ThemedMatchRow({
     });
   };
 
-  const { mutate: deleteMatch } = useDeleteMatch(onDeleteMatchSuccess);
+  const onDeleteMatchError = () => {
+    Toast.show({
+      type: "error",
+      text1: "No se pudo eliminar el partido",
+    });
+  };
+
+  const { mutate: deleteMatch } = useDeleteMatch(onDeleteMatchSuccess, onDeleteMatchError);
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 

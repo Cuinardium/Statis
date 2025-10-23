@@ -12,6 +12,7 @@ import {useTeam} from "@/hooks/teams.hooks";
 import ThemedDateTimePicker from "@/components/shared/ThemedDateTimePicker";
 import {IconSymbol} from "@/components/ui/IconSymbol";
 import {Colors} from "@/constants/Colors";
+import Toast from 'react-native-toast-message';
 
 export default function EditMatchScreen() {
 
@@ -30,14 +31,23 @@ export default function EditMatchScreen() {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
 
+  const onUpdateMatchSuccess = () => {
+    Toast.show({
+      type: "success",
+      text1: "Partido actualizado",
+    });
+    router.back();
+  };
+
+  const onUpdateMatchError = () => {
+    Toast.show({
+      type: "error",
+      text1: "No se pudo actualizar el partido",
+    });
+  };
+
     const {mutate: updateMatch, isPending: isPendingUpdateMatch} = useUpdateMatch(
-        () => {
-            console.log("Match updated successfully!");
-            router.back();
-        },
-        (error) => {
-            console.error("Error updating match:", error);
-        }
+      onUpdateMatchSuccess, onUpdateMatchError
     );
 
     useEffect(() => {

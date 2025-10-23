@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
   Modal,
   View,
-  Alert,
   TouchableOpacity,
 } from "react-native";
 import Toast from 'react-native-toast-message';
@@ -11,7 +10,6 @@ import { useUpdateTeamMember } from "@/hooks/team-members.hooks";
 import ThemedTextInput from "../shared/ThemedTextInput";
 import { ThemedText } from "../shared/ThemedText";
 import ThemedButton from "../shared/ThemedButton";
-import { ThemedView } from "../shared/ThemedView";
 import { TeamRole } from "@/api/types";
 
 interface EditTeamMemberModalProps {

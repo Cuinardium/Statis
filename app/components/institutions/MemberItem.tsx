@@ -8,7 +8,6 @@ import { useState } from "react";
 import {
   Text,
   ActivityIndicator,
-  Alert,
   View,
   TouchableOpacity,
   Modal,

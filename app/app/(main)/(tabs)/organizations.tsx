@@ -3,7 +3,6 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Alert,
   FlatList,
   ActivityIndicator,
 } from "react-native";

@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   Modal,
   FlatList,
-  Alert,
 } from "react-native";
 import Toast from 'react-native-toast-message';
 import tw from "twrnc";
