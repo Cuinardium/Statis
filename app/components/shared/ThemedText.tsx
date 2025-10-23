@@ -17,7 +17,7 @@ export function ThemedText({
   return (
     <Text
         style={[
-            { color: theme.text },
+            { color: type === 'link' ? theme.primary : theme.text },
             type === 'title' ? styles.title : undefined,
             type === 'body_01' ? styles.body_01 : undefined,
             type === 'body_01_sm' ? styles.body_01_sm : undefined,
@@ -88,6 +88,5 @@ const styles = StyleSheet.create({
     link: {
         lineHeight: 30,
         fontSize: 16,
-        color: '#0a7ea4',
     },
 });
