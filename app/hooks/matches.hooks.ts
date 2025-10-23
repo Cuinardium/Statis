@@ -2,8 +2,8 @@ import { MatchesService } from "@/api/matches.service";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/constants/QueryKeys";
 import { MUTATION_KEYS } from "@/constants/MutationKeys";
-import {useUserTeams} from "@/hooks/teams.hooks";
-import {useUserInstitution} from "@/hooks/institutions.hooks";
+import { useTeamsByInstitution, useUserTeams } from "@/hooks/teams.hooks";
+import { useUserInstitution } from "@/hooks/institutions.hooks";
 
 export function useMatch(institutionId: number, teamId: number, matchId: number) {
   return useQuery({
@@ -15,7 +15,7 @@ export function useMatch(institutionId: number, teamId: number, matchId: number)
 }
 
 export function useMatchDetails(teamId: number, matchId: number) {
-  const { institutionId, isPending: isPendingInstitution} = useUserInstitution();
+  const { institutionId, isPending: isPendingInstitution } = useUserInstitution();
 
   const matchDetailsQuery = useQuery({
     queryKey: QUERY_KEYS.match(matchId, teamId, institutionId!),
@@ -30,27 +30,25 @@ export function useMatchDetails(teamId: number, matchId: number) {
   }
 }
 
-export function useUserMatches(params?: {
+export function useInstitutionMatches(institutionId: number | undefined | null, params?: {
   page?: number;
   size?: number;
   date?: string;
 }) {
-  const { teams, isPending: isPendingTeams } = useUserTeams();
-  const { institutionId, isPending: isPendingInstitution} = useUserInstitution();
+  const { data: teams, isLoading: isLoadingTeams } = useTeamsByInstitution(institutionId);
 
   const teamIds = teams?.filter((t) => !!t).map((t) => t.id) ?? [];
 
   const matchesQuery = useQuery({
     queryKey: ['matches', 'institution', institutionId],
     queryFn: () => MatchesService.getMatchesByInstitution(institutionId!, teamIds, params),
-    enabled: !!institutionId && teamIds.length > 0 && !isPendingTeams && !isPendingInstitution,
+    enabled: !!institutionId && teamIds.length > 0 && !isLoadingTeams,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 
   // If dependencies are loading, we're pending
   // If user has no teams, we're not pending (empty result)
-  const isPending = isPendingTeams || isPendingInstitution || 
-    (teamIds.length > 0 && matchesQuery.isPending);
+  const isPending = isLoadingTeams || (teamIds.length > 0 && matchesQuery.isPending);
 
   return {
     matches: matchesQuery.data,
@@ -146,7 +144,7 @@ export function useMatchPlayers(teamId: number, matchId: number, params?: {
   size?: number;
   userId?: number;
 }) {
-  const { institutionId, isPending: isPendingInstitution} = useUserInstitution();
+  const { institutionId, isPending: isPendingInstitution } = useUserInstitution();
 
   const matchPlayersQuery = useQuery({
     queryKey: QUERY_KEYS.matchPlayers(matchId, teamId, institutionId!),

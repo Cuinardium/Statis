@@ -94,12 +94,12 @@ export function useDeleteTeam(onSuccess?: () => void, onError?: (error: Error) =
 }
 
 export function useTeamsByInstitution(
-  institutionId: number,
+  institutionId?: number | undefined | null,
   params?: { page?: number; size?: number; userId?: number },
 ) {
   return useQuery({
-    queryKey: QUERY_KEYS.teams(institutionId),
-    queryFn: () => TeamsService.getTeamsByInstitution(institutionId, params),
+    queryKey: QUERY_KEYS.teams(institutionId!),
+    queryFn: () => TeamsService.getTeamsByInstitution(institutionId!, params),
     enabled: !!institutionId,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });

@@ -17,7 +17,7 @@ import { useDeleteMatch, useMatchPlayers } from "@/hooks/matches.hooks";
 import { useUserRole } from "@/hooks/institution-members.hooks";
 import { useEffect, useRef, useState } from "react";
 import Toast from "react-native-toast-message";
-import { logger } from "@/utils/logger";
+import { useUserTeams } from "@/hooks/teams.hooks";
 
 type ThemedMatchRowProps = {
   pressable?: boolean;
@@ -59,14 +59,16 @@ export default function ThemedMatchRow({
     });
   };
 
-  const { mutate: deleteMatch } = useDeleteMatch(onDeleteMatchSuccess, onDeleteMatchError);
+  const { mutate: deleteMatch } = useDeleteMatch(
+    onDeleteMatchSuccess,
+    onDeleteMatchError,
+  );
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const handleDeleteMatch = () => {
     setShowDeleteModal(true);
   };
-
 
   const handleCardPress = () => {
     router.push({
@@ -100,6 +102,7 @@ export default function ThemedMatchRow({
     teamId,
     matchId,
   );
+  const { teams, isPending: isPendingTeams } = useUserTeams();
 
   const fadeIn = () => {
     const animate = () => {
@@ -124,7 +127,9 @@ export default function ThemedMatchRow({
 
   useEffect(fadeIn);
 
-  if (isPendingMatchPlayers || isPendingUserRole) {
+  const isInTeam = teams.map((team) => team?.id).some((id) => id === teamId);
+
+  if (isPendingMatchPlayers || isPendingUserRole || isPendingTeams) {
     // skeleton
     return (
       <ThemedCard style={tw`mb-2`}>
@@ -227,10 +232,16 @@ export default function ThemedMatchRow({
   const onPlayerList =
     Array.isArray(matchPlayers) &&
     matchPlayers.some((p) => p.userId === userId);
-  const onPlayerListStatusText = onPlayerList ? "CONVOCADO" : "NO CONVOCADO";
-  const onPlayerListBackground = onPlayerList
-    ? theme.greenChipBackground
-    : theme.redChipBackground;
+  const playerStatusText = isInTeam
+    ? onPlayerList
+      ? "CONVOCADO"
+      : "NO CONVOCADO"
+    : "OTRO EQUIPO";
+  const playerBackground = isInTeam
+    ? onPlayerList
+      ? theme.greenChipBackground
+      : theme.redChipBackground
+    : theme.blueChipBackground;
 
   const formatedMatchDate = matchDate.toLocaleDateString("es-AR", {
     day: "2-digit",
@@ -271,18 +282,20 @@ export default function ThemedMatchRow({
                 color={theme.icon}
                 size={iconSize}
               />
-              <ThemedText type={"body_01"} style={tw`pl-2`}>{location}</ThemedText>
+              <ThemedText type={"body_01"} style={tw`pl-2`}>
+                {location}
+              </ThemedText>
             </View>
             <View style={tw`flex-row`}>
               {!isAdmin && (
                 <View
                   style={[
-                    { backgroundColor: onPlayerListBackground },
+                    { backgroundColor: playerBackground },
                     tw`rounded-lg`,
                   ]}
                 >
                   <ThemedText type={"body_01"} style={tw`px-2 py-1`}>
-                    {onPlayerListStatusText}
+                    {playerStatusText}
                   </ThemedText>
                 </View>
               )}
@@ -294,8 +307,8 @@ export default function ThemedMatchRow({
                   ]}
                 >
                   <ThemedText
-                      type={"body_01"}
-                      style={tw`px-2 py-1`}
+                    type={"body_01"}
+                    style={tw`px-2 py-1`}
                   >{`${listCompleteStatusText} : ${playerCount}/16`}</ThemedText>
                 </View>
               )}
@@ -303,7 +316,7 @@ export default function ThemedMatchRow({
             </View>
           </View>
           <View style={tw`items-end justify-end`}>
-            <ThemedText type={"body_01"} > {formatedMatchDate}</ThemedText>
+            <ThemedText type={"body_01"}> {formatedMatchDate}</ThemedText>
             <ThemedText type={"title"}>{formatedMatchTime}</ThemedText>
           </View>
         </View>

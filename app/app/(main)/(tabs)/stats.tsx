@@ -1,31 +1,37 @@
-import React from 'react';
-import { View, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native';
-import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import tw from 'twrnc';
-import { ThemedText } from '@/components/shared/ThemedText';
-import { ThemedView } from '@/components/shared/ThemedView';
-import { ThemedCard } from '@/components/shared/ThemedCard';
-import { useTeamsByInstitution } from '@/hooks/teams.hooks';
-import { useUserInstitution } from '@/hooks/institutions.hooks';
-import { TeamDto } from '@/api/types';
+import React from "react";
+import {
+  View,
+  TouchableOpacity,
+  FlatList,
+  ActivityIndicator,
+} from "react-native";
+import { useRouter } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import tw from "twrnc";
+import { ThemedText } from "@/components/shared/ThemedText";
+import { ThemedView } from "@/components/shared/ThemedView";
+import { ThemedCard } from "@/components/shared/ThemedCard";
+import { useTeamsByInstitution } from "@/hooks/teams.hooks";
+import { useUserInstitution } from "@/hooks/institutions.hooks";
+import { TeamDto } from "@/api/types";
 
 export default function StatsScreen() {
   const router = useRouter();
   const { institutionId } = useUserInstitution();
 
-  const { data: teams, isLoading: isLoadingTeams, error: teamsError } = useTeamsByInstitution(
-    institutionId || 0,
-    { size: 50 } // Get up to 50 teams
-  );
+  const {
+    data: teams,
+    isLoading: isLoadingTeams,
+    error: teamsError,
+  } = useTeamsByInstitution(institutionId);
 
   const handleTeamPress = (teamId: number) => {
     router.push({
-      pathname: '/(main)/stat/team-stats',
+      pathname: "/(main)/stat/team-stats",
       params: {
-        institutionId: institutionId?.toString() || '0',
-        teamId: teamId.toString()
-      }
+        institutionId: institutionId?.toString() || "0",
+        teamId: teamId.toString(),
+      },
     });
   };
 
@@ -36,15 +42,24 @@ export default function StatsScreen() {
     >
       <View style={tw`flex-row items-center justify-between`}>
         <View style={tw`flex-1`}>
-          <ThemedText type={"body_01"} style={tw`text-base font-semibold text-primary`}>
+          <ThemedText
+            type={"body_01"}
+            style={tw`text-base font-semibold text-primary`}
+          >
             {item.name}
           </ThemedText>
-          <ThemedText type={"body_01"} style={tw`text-sm text-gray-500 dark:text-gray-400 mt-1`}>
+          <ThemedText
+            type={"body_01"}
+            style={tw`text-sm text-gray-500 dark:text-gray-400 mt-1`}
+          >
             ID: {item.id}
           </ThemedText>
         </View>
         <View style={tw`px-3 py-1 rounded-full`}>
-          <ThemedText type={"body_01"} style={tw`text-xs font-semibold text-primary`}>
+          <ThemedText
+            type={"body_01"}
+            style={tw`text-xs font-semibold text-primary`}
+          >
             Ver Estadísticas
           </ThemedText>
         </View>
@@ -64,7 +79,8 @@ export default function StatsScreen() {
           {/* Description Card */}
           <ThemedCard style={tw`mb-6`}>
             <ThemedText type={"body_02"} style={tw`text-sm`}>
-              Accede a las estadísticas detalladas de cada equipo de tu institución
+              Accede a las estadísticas detalladas de cada equipo de tu
+              institución
             </ThemedText>
           </ThemedCard>
 
@@ -73,11 +89,13 @@ export default function StatsScreen() {
             <ThemedText type="subtitle" style={tw`mb-4`}>
               Selecciona un Equipo
             </ThemedText>
-            
+
             {isLoadingTeams ? (
               <View style={tw`flex-1 justify-center items-center`}>
                 <ActivityIndicator size="large" color="#22c55e" />
-                <ThemedText type={"body_01"} style={tw`mt-4`}>Cargando equipos...</ThemedText>
+                <ThemedText type={"body_01"} style={tw`mt-4`}>
+                  Cargando equipos...
+                </ThemedText>
               </View>
             ) : teamsError ? (
               <View style={tw`flex-1 justify-center items-center`}>
