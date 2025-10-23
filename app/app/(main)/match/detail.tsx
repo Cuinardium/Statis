@@ -10,7 +10,6 @@ import {Colors} from "@/constants/Colors";
 import ThemedButton from "@/components/shared/ThemedButton";
 import ThemedMatchRow from "@/components/shared/ThemedMatchRow";
 import {useCurrentUser} from "@/hooks/users.hooks";
-import {useUserInstitution} from "@/hooks/institutions.hooks";
 import {ThemedView} from "@/components/shared/ThemedView";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import ThemedPlayerRow from "@/components/shared/ThemedPlayerRow";
@@ -19,17 +18,16 @@ import {useUserRole} from "@/hooks/institution-members.hooks";
 export default function MatchDetailScreen() {
     const router = useRouter();
     const {role, isLoading: isPendingUserRole} = useUserRole();
-    const {teamId, matchId} = useLocalSearchParams();
+    const {institutionId, teamId, matchId} = useLocalSearchParams();
     const {data: user, isPending: isPendingUser} = useCurrentUser();
     const {teams, isPending: isPendingTeams} = useUserTeams();
     const {match, isPending: isPendingMatch} = useMatchDetails(+teamId, +matchId);
     const {matchPlayers, isPending: isPendingMatchPlayers} = useMatchPlayers(+teamId, +matchId);
-    const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
 
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
 
-    if (isPendingInstitution || isPendingUserRole || isPendingUser || isPendingMatch || isPendingTeams || isPendingMatchPlayers) {
+    if (isPendingUserRole || isPendingUser || isPendingMatch || isPendingTeams || isPendingMatchPlayers) {
         return (
             <ThemedView style={tw`items-center justify-center`}>
                 <ThemedText>Cargando...</ThemedText>
@@ -53,6 +51,7 @@ export default function MatchDetailScreen() {
 
             <View style={tw`flex-1`}>
                 <ThemedMatchRow
+                    institutionId={+institutionId}
                     pressable={false}
                     teamId={match?.teamId!}
                     matchId={match?.id!}
@@ -60,7 +59,6 @@ export default function MatchDetailScreen() {
                     opponent={match?.opponent!}
                     location={match?.location!}
                     matchDate={new Date(match?.datetime!)}
-                    institutionId={institutionId!}
                     userId={user?.id!}
                 />
 
@@ -71,7 +69,7 @@ export default function MatchDetailScreen() {
                         </ThemedText>
                         {isAdmin && <ThemedButton
                             onPress={() => router.push({
-                                pathname: "/match/match-edit-summoned",
+                                pathname: "/match/edit-summoned",
                                 params: {
                                     institutionId,
                                     teamId,

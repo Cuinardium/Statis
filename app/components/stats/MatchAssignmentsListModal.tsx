@@ -151,6 +151,15 @@ export const MatchAssignmentsListModal: React.FC<
       a.shirtNumber - b.shirtNumber,
   );
 
+  if (sortedAssignments?.length === 0) {
+    sortedAssignments = [
+      { userId: 2, shirtNumber: 1, teamRole: "GOALKEEPER" },
+      { userId: 3, shirtNumber: 2, teamRole: "PLAYER" },
+      { userId: 4, shirtNumber: 3, teamRole: "PLAYER" },
+      { userId: 5, shirtNumber: 4, teamRole: "PLAYER" },
+    ];
+  }
+
   return (
     <Modal
       visible={visible}

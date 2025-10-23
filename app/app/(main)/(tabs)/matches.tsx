@@ -174,7 +174,7 @@ export default function MatchesScreen() {
 
         { isAdmin &&
         <Pressable
-            onPress={() => router.push("/match/match-create")}
+            onPress={() => router.push("/match/create")}
             style={[{backgroundColor: theme.primary}, tw`absolute bottom-6 right-6 rounded-full p-4 shadow-lg`]}
         >
             <IconSymbol name="plus" size={28} color={theme.onPrimary} />

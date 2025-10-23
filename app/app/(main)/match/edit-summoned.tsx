@@ -6,7 +6,6 @@ import {IconSymbol} from "@/components/ui/IconSymbol";
 import {ThemedText} from "@/components/shared/ThemedText";
 import {useAssignPlayerToMatch, useMatchPlayers, useRemovePlayerFromMatch} from "@/hooks/matches.hooks";
 import {Colors} from "@/constants/Colors";
-import ThemedButton from "@/components/shared/ThemedButton";
 import {ThemedView} from "@/components/shared/ThemedView";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import ThemedPlayerRow from "@/components/shared/ThemedPlayerRow";
