@@ -161,7 +161,7 @@ export default function ThemedMatchRow({
     return (
         <Pressable onPress={pressable? () =>
             router.push({
-                pathname: "/match/match-detail",
+                pathname: "/match/detail",
                 params: {
                     teamId,
                     matchId

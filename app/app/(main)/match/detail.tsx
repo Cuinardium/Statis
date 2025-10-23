@@ -53,6 +53,7 @@ export default function MatchDetailScreen() {
 
             <View style={tw`flex-1`}>
                 <ThemedMatchRow
+                    institutionId={institutionId!}
                     pressable={false}
                     teamId={match?.teamId!}
                     matchId={match?.id!}
@@ -70,7 +71,7 @@ export default function MatchDetailScreen() {
                         </ThemedText>
                         {isAdmin && <ThemedButton
                             onPress={() => router.push({
-                                pathname: "/match/match-edit-summoned",
+                                pathname: "/match/edit-summoned",
                                 params: {
                                     institutionId,
                                     teamId,
