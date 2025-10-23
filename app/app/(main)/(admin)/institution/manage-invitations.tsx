@@ -3,7 +3,6 @@ import {
   View,
   Text,
   TouchableOpacity,
-  ActivityIndicator,
 } from "react-native";
 import Toast from 'react-native-toast-message';
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -16,6 +15,7 @@ import {
 import InvitationList from "@/components/invitations/InvitationList";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import CreateInvitationModal from "@/components/invitations/CreateInvitationModal";
+import { ThemedLoader } from "@/components/shared/ThemedLoader";
 
 export default function ManageInvitations() {
   const router = useRouter();
@@ -71,10 +71,7 @@ export default function ManageInvitations() {
           </View>
 
           {isLoadingInvitations ? (
-            <View style={tw`flex-1 justify-center items-center`}>
-              <ActivityIndicator size="large" color="#22c55e" />
-              <Text style={tw`text-white mt-4`}>Cargando invitaciones...</Text>
-            </View>
+            <ThemedLoader/>
           ) : invitationsError ? (
             <View style={tw`flex-1 justify-center items-center`}>
               <Text style={tw`text-red-400 text-center`}>

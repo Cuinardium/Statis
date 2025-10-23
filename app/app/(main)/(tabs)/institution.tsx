@@ -3,7 +3,6 @@ import {
   View,
   TouchableOpacity,
   FlatList,
-  ActivityIndicator,
 } from "react-native";
 import Toast from 'react-native-toast-message';
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -30,6 +29,7 @@ import {
 } from "@/components/institutions/MembersSortModal";
 import { CreateTeamModal } from "@/components/teams/CreateTeamModal";
 import { ThemedTeamCard } from "@/components/shared/ThemedTeamCard";
+import { ThemedLoader } from "@/components/shared/ThemedLoader";
 
 export default function InstitutionScreen() {
   const router = useRouter();
@@ -65,7 +65,7 @@ export default function InstitutionScreen() {
 
   // Get current user data to determine their role
   const { data: currentUser } = useCurrentUser();
-  const { role, isLoading } = useUserRole();
+  const { role } = useUserRole();
 
   const handleEditPress = () => {
     setShowEditModal(true);
@@ -222,10 +222,7 @@ export default function InstitutionScreen() {
 
               {/* Members List */}
               {isLoadingMembers ? (
-                <View style={tw`flex-1 justify-center items-center`}>
-                  <ActivityIndicator size="large" color={theme.primary} />
-                  <ThemedText type="body_01" style={tw`mt-4`}>Cargando miembros...</ThemedText>
-                </View>
+                <ThemedLoader/>
               ) : membersError ? (
                 <View style={tw`flex-1 justify-center items-center`}>
                   <ThemedText type="error" style={tw`text-center`}>
@@ -261,10 +258,7 @@ export default function InstitutionScreen() {
 
               {/* Teams List */}
               {isLoadingTeams ? (
-                <View style={tw`flex-1 justify-center items-center`}>
-                  <ActivityIndicator size="large" color={theme.primary} />
-                  <ThemedText type="body_01" style={tw`mt-4`}>Cargando equipos...</ThemedText>
-                </View>
+                <ThemedLoader/>
               ) : teamsError ? (
                 <View style={tw`flex-1 justify-center items-center`}>
                   <ThemedText type="error" style={tw`text-center`}>

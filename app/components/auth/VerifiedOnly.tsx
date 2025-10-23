@@ -1,11 +1,11 @@
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { View, ActivityIndicator, Text } from "react-native";
 import { useAuth } from "@/providers/AuthProvider";
 import { UsersService } from "@/api/users.service";
 import { UserRecoveryService } from "@/services/userRecovery.service";
 import Toast from "react-native-toast-message";
 import { logger } from "@/utils/logger";
+import { ThemedLoader } from "../shared/ThemedLoader";
 
 interface VerifiedOnlyProps {
   children?: React.ReactNode;
@@ -86,21 +86,11 @@ export function VerifiedOnly({ children }: VerifiedOnlyProps) {
 
 
   if (isLoading || checking) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" />
-        <Text style={{ marginTop: 10 }}>Verificando cuenta...</Text>
-      </View>
-    );
+    return <ThemedLoader/>
   }
 
   if (!user || !isEmailVerified) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" />
-        <Text style={{ marginTop: 10 }}>Redirigiendo...</Text>
-      </View>
-    );
+    return <ThemedLoader message="Redirigiendo..."/>
   }
 
   return <>{children}</>;

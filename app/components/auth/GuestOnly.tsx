@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { View, ActivityIndicator, Text } from 'react-native';
 import { useAuth } from '@/providers/AuthProvider';
 import { logger } from '@/utils/logger';
+import { ThemedLoader } from '../shared/ThemedLoader';
 
 interface GuestOnlyProps {
   children?: React.ReactNode;
@@ -23,12 +23,7 @@ export function GuestOnly({ children }: GuestOnlyProps) {
   }, [user, isEmailVerified, isLoading, router]);
 
   if (isLoading) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'black' }}>
-        <ActivityIndicator size="large" />
-        <Text style={{ marginTop: 10, color: 'white' }}>Checking authentication...</Text>
-      </View>
-    );
+    return <ThemedLoader/>
   }
 
   // Allow access if: not authenticated OR authenticated but unverified
@@ -37,10 +32,5 @@ export function GuestOnly({ children }: GuestOnlyProps) {
   }
 
   // If authenticated and verified, show loading while redirecting
-  return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'black' }}>
-      <ActivityIndicator size="large" />
-      <Text style={{ marginTop: 10, color: 'white' }}>Redirecting...</Text>
-    </View>
-  );
+  return <ThemedLoader message={"Redirigiendo..."}/>;
 }

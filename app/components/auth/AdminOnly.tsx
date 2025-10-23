@@ -1,8 +1,8 @@
 import React, { useEffect } from "react";
 import { Href, useRouter } from "expo-router";
-import { ActivityIndicator, View } from "react-native";
 import { useUserRole } from "@/hooks/institution-members.hooks";
 import { logger } from "@/utils/logger";
+import { ThemedLoader } from "../shared/ThemedLoader";
 
 interface AdminOnlyProps {
   children: React.ReactNode;
@@ -24,11 +24,7 @@ export function AdminOnly({ children, redirectTo }: AdminOnlyProps) {
   }, [role, isLoading, router, redirectTo]);
 
   if (isLoading || (role !== "ADMIN" && role !== "CREATOR")) {
-    return (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <ActivityIndicator size="large" />
-        </View>
-    );
+    return <ThemedLoader/>
   }
 
   return <>{children}</>;

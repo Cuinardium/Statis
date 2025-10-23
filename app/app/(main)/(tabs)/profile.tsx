@@ -14,6 +14,7 @@ import { ThemedText } from "@/components/shared/ThemedText";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { Colors } from "@/constants/Colors";
 import { MaterialIcons } from "@expo/vector-icons";
+import { ThemedLoader } from "@/components/shared/ThemedLoader";
 
 export default function ProfileScreen() {
   const { data: user, isPending: isPendingUser } = useCurrentUser();
@@ -38,12 +39,7 @@ export default function ProfileScreen() {
   };
 
   if (isPendingUser || isPendingRole || !user) {
-    return (
-      <ThemedView style={tw`flex-1 items-center justify-center`}>
-        <ActivityIndicator  color={theme.primary} size="large" />
-        <ThemedText type="body_01" style={tw`mt-4`}>Cargando perfil...</ThemedText>
-      </ThemedView>
-    );
+    return <ThemedLoader/>
   }
 
   const date = parseLocalDate(user.birthDate); // ignores TZ

@@ -76,19 +76,11 @@ export const MemberItem = ({
     },
   );
 
-  if (isLoading) {
+  if (isLoading || !user) {
     return (
       <View style={tw`flex-row items-center py-3 mb-2`}>
         <ActivityIndicator size="small" color="#22c55e" />
         <Text style={tw`text-white ml-3`}>Cargando...</Text>
-      </View>
-    );
-  }
-
-  if (!user) {
-    return (
-      <View style={tw`flex-row items-center py-3 mb-2`}>
-        <Text style={tw`text-gray-400`}>Usuario no encontrado</Text>
       </View>
     );
   }

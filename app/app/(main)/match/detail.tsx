@@ -14,7 +14,6 @@ import {ThemedView} from "@/components/shared/ThemedView";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import ThemedPlayerRow from "@/components/shared/ThemedPlayerRow";
 import {useUserRole} from "@/hooks/institution-members.hooks";
-import { logger } from "@/utils/logger";
 import { parseLocalDateTime } from "@/utils/dateUtils";
 
 export default function MatchDetailScreen() {
@@ -118,7 +117,7 @@ export default function MatchDetailScreen() {
 
 
             <ThemedButton
-                style={tw`mb-0 mt-2 items-center`}
+                style={tw`my-2 items-center`}
                 onPress={() => {
                         router.push({
                             pathname: '/(main)/stat/match-stats',

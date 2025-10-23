@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   FlatList,
-  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -17,6 +16,7 @@ import { useCurrentUser } from "@/hooks/users.hooks";
 import { TeamMemberItem } from "@/components/teams/TeamMemberItem";
 import { EditTeamNameModal } from "@/components/teams/EditTeamNameModal";
 import { AddTeamMembersModal } from "@/components/teams/AddTeamMembersModal";
+import { ThemedLoader } from "@/components/shared/ThemedLoader";
 
 export default function TeamDetailsScreen() {
   const router = useRouter();
@@ -66,14 +66,7 @@ export default function TeamDetailsScreen() {
   const currentUserRole = currentUserMember?.role;
 
   if (isLoadingTeam) {
-    return (
-      <SafeAreaView style={tw`flex-1 bg-black`}>
-        <View style={tw`flex-1 justify-center items-center`}>
-          <ActivityIndicator size="large" color="#22c55e" />
-          <Text style={tw`text-white mt-4`}>Cargando equipo...</Text>
-        </View>
-      </SafeAreaView>
-    );
+    return <ThemedLoader/>
   }
 
   if (teamError || !team) {
@@ -126,10 +119,7 @@ export default function TeamDetailsScreen() {
 
         {/* Members List */}
         {isLoadingMembers ? (
-          <View style={tw`flex-1 justify-center items-center`}>
-            <ActivityIndicator size="large" color="#22c55e" />
-            <Text style={tw`text-white mt-4`}>Cargando miembros...</Text>
-          </View>
+          <ThemedLoader/>
         ) : membersError ? (
           <View style={tw`flex-1 justify-center items-center`}>
             <Text style={tw`text-red-400 text-center`}>

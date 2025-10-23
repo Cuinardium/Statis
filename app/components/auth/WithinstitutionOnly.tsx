@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { View, ActivityIndicator, Text } from 'react-native';
 import { useUserInstitution } from '@/hooks/institutions.hooks';
 import { logger } from '@/utils/logger';
+import { ThemedLoader } from '../shared/ThemedLoader';
 
 interface WithinstitutionOnlyProps {
   children?: React.ReactNode;
@@ -22,21 +22,11 @@ export function WithinstitutionOnly({ children }: WithinstitutionOnlyProps) {
   }, [noInstitution, isPending, router]);
 
   if (isPending) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'black' }}>
-        <ActivityIndicator size="large" />
-        <Text style={{ marginTop: 10, color: 'white' }}>Checking institution access...</Text>
-      </View>
-    );
+    return <ThemedLoader/>
   }
 
   if (noInstitution) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'black' }}>
-        <ActivityIndicator size="large" />
-        <Text style={{ marginTop: 10, color: 'white' }}>Redirecting...</Text>
-      </View>
-    );
+    return <ThemedLoader message="Redirigiendo..."/>
   }
 
   return <>{children}</>;

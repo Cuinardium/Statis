@@ -51,12 +51,12 @@ const MemberRow: React.FC<MemberRowProps> = ({
     }
   };
 
-  if (isLoading) {
+  if (!isLoading) {
     return (
       <View style={tw`bg-gray-800 p-4 rounded-lg border border-gray-700 mb-3`}>
         <View style={tw`flex-row items-center`}>
           <ActivityIndicator size="small" color="#22c55e" />
-          <ThemedText style={tw`text-gray-400 ml-3`}>Cargando...</ThemedText>
+          <ThemedText type={"body_01"} style={tw`text-gray-400 ml-3`}>Cargando...</ThemedText>
         </View>
       </View>
     );
