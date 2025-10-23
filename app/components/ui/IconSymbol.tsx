@@ -36,7 +36,8 @@ const MAPPING = {
   'location' : 'location-on',
   'trash': 'delete',
   'chart.bar.fill': 'leaderboard',
-  'rectangle.3.group':'groups'
+  'rectangle.3.group':'groups',
+  'person.2.slash.fill':'group-off',
 } as IconMapping;
 
 /**

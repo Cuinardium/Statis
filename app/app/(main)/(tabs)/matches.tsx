@@ -19,7 +19,7 @@ export default function MatchesScreen() {
     const {teams, isPending: isPendingTeams} = useUserTeams();
     const {matches, isPending: isPendingMatches} = useUserMatches();
     const {data: user, isPending: isPendingUser} = useCurrentUser();
-    const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
+    const {institution, institutionId, isPending: isPendingInstitution} = useUserInstitution();
 
     type Match = {
         id: number;
@@ -64,15 +64,32 @@ export default function MatchesScreen() {
         );
     }
 
+    const isAdmin = (role === "ADMIN" || role === "CREATOR");
+
     // Check if user has no teams
     if (!teams || teams.length === 0) {
+        if(isAdmin) {
+            return (
+                <ThemedView style={tw`items-center justify-center px-6`}>
+                    <IconSymbol name={"person.2.slash.fill"} color={theme.icon} size={64}/>
+                    <ThemedText type="title" style={tw`my-4 text-center`}>
+                        {`'${institution?.name}' no tiene equipos`}
+                    </ThemedText>
+                    <ThemedText style={tw`text-center opacity-60`}>
+                        Podes agregar equipos en la tab de org
+                    </ThemedText>
+                </ThemedView>
+            );
+        }
+
         return (
-            <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
-                <ThemedText type="title" style={tw`mb-4 text-center`}>
-                    No tienes equipos
+            <ThemedView style={tw`items-center justify-center px-6`}>
+                <IconSymbol name={"person.2.slash.fill"} color={theme.icon} size={64}/>
+                <ThemedText type="title" style={tw`my-4 text-center`}>
+                    {`No perteneces a ningún equipo de '${institution?.name}'`}
                 </ThemedText>
                 <ThemedText style={tw`text-center opacity-60`}>
-                    Debes ser agregado a un equipo para ver partidos
+                    Un administrador te debe agregar a un equipo para poder ver sus partidos
                 </ThemedText>
             </ThemedView>
         );
@@ -92,7 +109,6 @@ export default function MatchesScreen() {
         );
     }
 
-    const isAdmin = (role === "ADMIN" || role === "CREATOR");
     const {past: pastMatches, future: futureMatches} = splitMatchesByDate(matches);
 
     return (
