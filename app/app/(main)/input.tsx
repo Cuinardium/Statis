@@ -18,8 +18,7 @@ import {
   ThemedPlayerCard
 } from '@/components/match-input/ThemedMatchComponents';
 import { useMatchEvents, useCreateEvent, useUpdateEvent, useDeleteEvent } from '@/hooks/events.hooks';
-import { useTeamMembersWithDetails } from '@/hooks/team-members.hooks';
-import { useMatchPlayers } from '@/hooks/matches.hooks';
+import { useMatchAssignedPlayersWithDetails } from '@/hooks/team-members.hooks';
 import type {
   EventKind,
   ShotResult,
@@ -128,8 +127,11 @@ export default function MatchInputScreen() {
   const [homeScore, setHomeScore] = useState(0);
   const [awayScore, setAwayScore] = useState(0);
 
-  // Players state - using hooks
-  const { data: ourPlayers = [], isPending: isLoadingPlayers } = useTeamMembersWithDetails(teamId as number);
+  // Players state - using hooks (only players assigned to the match)
+  const { data: ourPlayers = [], isPending: isLoadingPlayers } = useMatchAssignedPlayersWithDetails(
+    teamId as number, 
+    matchId as number
+  );
 
   // Event registration state
   const [selectedEventKind, setSelectedEventKind] = useState<EventKind | null>(null);

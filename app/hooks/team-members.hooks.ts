@@ -1,5 +1,6 @@
 import { TeamMembersService } from "@/api/team-members.service";
 import { UsersService } from "@/api/users.service";
+import { MatchesService } from "@/api/matches.service";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/constants/QueryKeys";
 import { MUTATION_KEYS } from "@/constants/MutationKeys";
@@ -62,6 +63,54 @@ export function useTeamMembersWithDetails(teamId: number) {
       return playersWithDetails;
     },
     enabled: !!institutionId && !isPendingInstitution && !!teamId,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  });
+}
+
+export function useMatchAssignedPlayersWithDetails(teamId: number, matchId: number) {
+  const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
+
+  return useQuery({
+    queryKey: ['match-assigned-players-with-details', institutionId, teamId, matchId],
+    queryFn: async () => {
+      if (!institutionId) throw new Error('Institution ID required');
+      
+      // Get players assigned to the match
+      const matchAssignments = await MatchesService.getMatchPlayers(institutionId, teamId, matchId);
+      const assignedUserIds = matchAssignments.map((assignment: any) => assignment.userId);
+      
+      // Get team members to get shirt numbers
+      const teamMembers = await TeamMembersService.getTeamMembers(institutionId, teamId);
+      
+      // Filter team members to only those assigned to the match
+      const assignedTeamMembers = teamMembers.filter(member => 
+        assignedUserIds.includes(member.userId)
+      );
+      
+      // Get user details for each assigned member
+      const playersWithDetails = await Promise.all(
+        assignedTeamMembers.map(async (member) => {
+          try {
+            const user = await UsersService.getUser(member.userId);
+            return {
+              id: member.userId,
+              number: member.shirtNumber,
+              name: user.name
+            };
+          } catch (error) {
+            console.error(`Error loading user ${member.userId}:`, error);
+            return {
+              id: member.userId,
+              number: member.shirtNumber,
+              name: `Jugador #${member.shirtNumber}`
+            };
+          }
+        })
+      );
+
+      return playersWithDetails;
+    },
+    enabled: !!institutionId && !isPendingInstitution && !!teamId && !!matchId,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }
