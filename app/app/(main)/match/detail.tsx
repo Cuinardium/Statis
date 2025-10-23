@@ -32,7 +32,7 @@ export default function MatchDetailScreen() {
     if (isPendingUserRole || isPendingUser || isPendingMatch || isPendingTeams || isPendingMatchPlayers) {
         return (
             <ThemedView style={tw`items-center justify-center`}>
-                <ThemedText>Cargando...</ThemedText>
+                <ThemedText type={"body_01"} >Cargando...</ThemedText>
             </ThemedView>
         );
     }
@@ -80,7 +80,7 @@ export default function MatchDetailScreen() {
                             })}
                             style={tw`items-center m-0 py-1 px-2`}
                         >
-                            <ThemedText style={{color: theme.onPrimary}} type={"defaultSemiBold"}>
+                            <ThemedText style={{color: theme.onPrimary}} type={"body_01_sm"}>
                                 Editar lista
                             </ThemedText>
                         </ThemedButton>
@@ -91,11 +91,11 @@ export default function MatchDetailScreen() {
                     {matchPlayers?.length === 0 ? (
                         <View style={tw`flex-1 items-center align-center justify-center`}>
                             <IconSymbol name="rectangle.3.group" size={64} color={theme.icon} />
-                            <ThemedText type="defaultSemiBold">
+                            <ThemedText type={"body_01_sm"}>
                                 Aún no hay jugadores convocados
                             </ThemedText>
                             {isAdmin && (
-                                <ThemedText style={tw`text-center text-gray-500 mt-2`}>
+                                <ThemedText type={"body_02"} style={tw`text-center mt-2`}>
                                     Toca “Editar lista” para agregar convocados.
                                 </ThemedText>
                             )}
@@ -130,7 +130,7 @@ export default function MatchDetailScreen() {
                         });
                 }}
             >
-                <ThemedText style={{color: theme.onPrimary}}>
+                <ThemedText type={"body_01"} style={{color: theme.onPrimary}}>
                     Ir a estadísticas del partido
                 </ThemedText>
             </ThemedButton>
@@ -148,7 +148,7 @@ export default function MatchDetailScreen() {
                         });
                 }}
             >
-                <ThemedText style={{color: theme.onPrimary}}>
+                <ThemedText type={"button"} style={{color: theme.onPrimary}}>
                     Cargar eventos
                 </ThemedText>
             </ThemedButton>

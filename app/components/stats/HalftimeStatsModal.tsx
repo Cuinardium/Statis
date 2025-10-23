@@ -51,7 +51,7 @@ export const HalftimeStatsModal: React.FC<HalftimeStatsModalProps> = ({
         <View style={[tw`flex-1`, { backgroundColor: theme.background }]}>
           <SafeAreaView style={tw`flex-1`}>
             <View style={tw`flex-1 items-center justify-center px-6`}>
-              <ThemedText>Cargando estadísticas del primer tiempo...</ThemedText>
+              <ThemedText type={"body_01"}>Cargando estadísticas del primer tiempo...</ThemedText>
             </View>
           </SafeAreaView>
         </View>
@@ -65,7 +65,7 @@ export const HalftimeStatsModal: React.FC<HalftimeStatsModalProps> = ({
         <View style={[tw`flex-1`, { backgroundColor: theme.background }]}>
           <SafeAreaView style={tw`flex-1`}>
             <View style={tw`flex-1 items-center justify-center px-6`}>
-              <ThemedText>Error al cargar estadísticas: {error.message}</ThemedText>
+              <ThemedText type={"body_01"}>Error al cargar estadísticas: {error.message}</ThemedText>
             </View>
           </SafeAreaView>
         </View>
@@ -79,7 +79,7 @@ export const HalftimeStatsModal: React.FC<HalftimeStatsModalProps> = ({
         <View style={[tw`flex-1`, { backgroundColor: theme.background }]}>
           <SafeAreaView style={tw`flex-1`}>
             <View style={tw`flex-1 items-center justify-center px-6`}>
-              <ThemedText>No hay estadísticas disponibles</ThemedText>
+              <ThemedText type={"body_01"}>No hay estadísticas disponibles</ThemedText>
             </View>
           </SafeAreaView>
         </View>
@@ -114,13 +114,13 @@ export const HalftimeStatsModal: React.FC<HalftimeStatsModalProps> = ({
             {/* Basic Match Info */}
             <ThemedCard style={tw`mb-4`}>
               <ThemedText type="subtitle" style={tw`mb-2`}>Resumen del Primer Tiempo</ThemedText>
-              <ThemedText style={tw`text-sm mb-1`}>
+              <ThemedText type={"body_01_sm"} style={tw`mb-1`}>
                 Marcador: {homeScore} - {awayScore}
               </ThemedText>
-              <ThemedText style={tw`text-sm mb-1`}>
+              <ThemedText type={"body_01_sm"} style={tw`mb-1`}>
                 Eventos registrados: {registeredEvents?.length || 0}
               </ThemedText>
-              <ThemedText style={tw`text-sm`}>
+              <ThemedText type={"body_01_sm"}>
                 Duración del primer tiempo: {halfDuration} minutos
               </ThemedText>
             </ThemedCard>
@@ -208,7 +208,7 @@ export const HalftimeStatsModal: React.FC<HalftimeStatsModalProps> = ({
                 onPress={onClose}
                 style={tw`bg-green-500 px-6 py-4 rounded-lg items-center`}
               >
-                <ThemedText style={tw`text-white font-semibold text-lg`}>
+                <ThemedText type={"body_01_sm"} style={tw`text-lg`}>
                   Continuar Segundo Tiempo
                 </ThemedText>
               </TouchableOpacity>

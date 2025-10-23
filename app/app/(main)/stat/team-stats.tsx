@@ -67,7 +67,7 @@ export default function TeamStatsScreen() {
   if (isPending || isPendingStats) {
     return (
       <ThemedView style={tw`flex-1 items-center justify-center`}>
-        <ThemedText>Cargando estadísticas del equipo...</ThemedText>
+        <ThemedText type={"body_01"} >Cargando estadísticas del equipo...</ThemedText>
       </ThemedView>
     );
   }
@@ -75,7 +75,7 @@ export default function TeamStatsScreen() {
   if (error || statsError) {
     return (
         <ThemedView style={tw`flex-1 items-center justify-center`}>
-          <ThemedText>Error al cargar estadísticas del equipo</ThemedText>
+          <ThemedText type={"body_01"} >Error al cargar estadísticas del equipo</ThemedText>
         </ThemedView>
     );
   }
@@ -83,7 +83,7 @@ export default function TeamStatsScreen() {
   if(!stats) {
     return (
         <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
-          <ThemedText style={tw`text-center`}>
+          <ThemedText type={"body_01"} style={tw`text-center`}>
             {"Todavia no hay estadísticas del equipo.\nCuando se carguen para los partidos las vas a poder ver acá."}
           </ThemedText>
         </ThemedView>
@@ -122,7 +122,7 @@ export default function TeamStatsScreen() {
               onPress={() => setIsMatchModalVisible(true)}
               style={tw`flex-1 bg-green-500/10 border border-green-500/30 px-4 py-3 rounded-lg flex-row items-center justify-center`}
             >
-              <ThemedText style={tw`text-green-500 font-semibold ml-2`}>
+              <ThemedText  type={"body_01_sm"} style={tw`text-green-500 ml-2`}>
                 Ver Partidos
               </ThemedText>
             </TouchableOpacity>
@@ -132,7 +132,7 @@ export default function TeamStatsScreen() {
               onPress={() => setIsMembersModalVisible(true)}
               style={tw`flex-1 bg-blue-500/10 border border-blue-500/30 px-4 py-3 rounded-lg flex-row items-center justify-center`}
             >
-              <ThemedText style={tw`text-blue-400 font-semibold ml-2`}>
+              <ThemedText  type={"body_01_sm"} style={tw`text-blue-400 ml-2`}>
                 Ver Miembros
               </ThemedText>
             </TouchableOpacity>

@@ -53,7 +53,7 @@ export default function MatchEditSummoned() {
     if (isPendingTeamMembers || isPendingMatchPlayers) {
         return (
             <ThemedView style={tw`items-center justify-center`}>
-                <ThemedText>Cargando...</ThemedText>
+                <ThemedText type={"body_01"}>Cargando...</ThemedText>
             </ThemedView>
         );
     }

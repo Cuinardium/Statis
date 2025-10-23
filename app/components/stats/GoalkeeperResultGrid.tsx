@@ -38,9 +38,9 @@ export const GoalkeeperResultGrid: React.FC<GoalkeeperResultGridProps> = ({ goal
                     { borderColor: '#6b7280' }
                   ]}
                 >
-                  <ThemedText style={tw`text-xs opacity-60`}>{total > 0 ? total : '-'}</ThemedText>
+                  <ThemedText type={"body_01"} style={tw`text-xs opacity-60`}>{total > 0 ? total : '-'}</ThemedText>
                   {total > 0 && (
-                    <ThemedText style={tw`text-xs font-bold text-blue-500`}>
+                    <ThemedText type={"body_01"} style={tw`text-xs font-bold text-blue-500`}>
                       {percentage}%
                     </ThemedText>
                   )}

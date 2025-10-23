@@ -21,10 +21,10 @@ export const TurnoverStats: React.FC<TurnoverStatsProps> = ({ turnovers }) => {
       <View style={tw`flex-row flex-wrap`}>
         {turnovers.map((turnover, index) => (
           <View key={index} style={tw`w-1/2 mb-3`}>
-            <ThemedText style={tw`text-xs opacity-60`}>
+            <ThemedText type={"body_01"} style={tw`text-xs opacity-60`}>
               {turnoverLabels[turnover.reason] || turnover.reason}
             </ThemedText>
-            <ThemedText type="defaultSemiBold">{turnover.count}</ThemedText>
+            <ThemedText type={"body_01_sm"}>{turnover.count}</ThemedText>
           </View>
         ))}
       </View>

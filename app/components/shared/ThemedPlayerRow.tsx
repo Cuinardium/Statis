@@ -92,7 +92,7 @@ export default function ThemedPlayerRow({
                 <View style={[{backgroundColor: playerIconBackground}, tw`mx-1 p-2 rounded-md`]}>
                     <IconSymbol name={playerIcon} size={16} color={theme.onPrimary} />
                 </View>
-                <ThemedText type={"defaultSemiBold"}> {`${teamMember?.shirtNumber} - ${user?.name}`} </ThemedText>
+                <ThemedText type={"body_01_sm"}> {`${teamMember?.shirtNumber} - ${user?.name}`} </ThemedText>
             </View>
             {
                 onPress &&

@@ -44,7 +44,7 @@ export default function MemberStatsScreen() {
   if (isPending || isPendingMember || isPendingUser) {
     return (
       <ThemedView style={tw`flex-1 items-center justify-center`}>
-        <ThemedText>Cargando estadísticas del miembro...</ThemedText>
+        <ThemedText type={"body_01"} >Cargando estadísticas del miembro...</ThemedText>
       </ThemedView>
     );
   }
@@ -52,7 +52,7 @@ export default function MemberStatsScreen() {
   if (error) {
     return (
       <ThemedView style={tw`flex-1 items-center justify-center`}>
-        <ThemedText>Error al cargar estadísticas del miembro</ThemedText>
+        <ThemedText type={"body_01"} >Error al cargar estadísticas del miembro</ThemedText>
       </ThemedView>
     );
   }
@@ -81,11 +81,11 @@ export default function MemberStatsScreen() {
               <ThemedText type="title">{user?.name}</ThemedText>
               <View style={tw`flex-row items-center mt-1`}>
                 <View style={tw`bg-primary/20 px-2 py-1 rounded mr-2`}>
-                  <ThemedText style={tw`text-primary font-bold text-xs`}>
+                  <ThemedText type={"body_01"} style={tw`text-primary font-bold text-xs`}>
                     #{member?.shirtNumber}
                   </ThemedText>
                 </View>
-                <ThemedText style={tw`text-gray-400 text-sm`}>
+                <ThemedText type={"body_01_sm"} style={tw`text-gray-400`}>
                   {getRoleText(member?.teamRole || "PLAYER")}
                 </ThemedText>
               </View>
@@ -102,11 +102,11 @@ export default function MemberStatsScreen() {
             style={tw`bg-gray-800 rounded-lg p-6 mb-6 border border-gray-700`}
           >
             <View style={tw`flex-row justify-between items-center mb-4`}>
-              <ThemedText style={tw`text-lg font-semibold text-white`}>
+              <ThemedText type={"body_01_sm"} style={tw`text-lg `}>
                 Resumen
               </ThemedText>
               <View style={tw`bg-primary/10 px-3 py-1 rounded-full`}>
-                <ThemedText style={tw`text-primary font-bold text-sm`}>
+                <ThemedText  type={"body_01_sm"} style={tw`text-primary text-sm`}>
                   {stats?.matchesPlayed || 0} Partidos
                 </ThemedText>
               </View>
@@ -115,10 +115,10 @@ export default function MemberStatsScreen() {
               {/* Show goals only for non-goalkeepers */}
               {member?.teamRole !== "GOALKEEPER" && (
                 <View style={tw`items-center`}>
-                  <ThemedText style={tw`text-2xl font-bold text-primary`}>
+                  <ThemedText  type={"body_01"}  style={tw`text-2xl font-bold text-primary`}>
                     {stats?.goals || 0}
                   </ThemedText>
-                  <ThemedText style={tw`text-sm text-gray-400`}>
+                  <ThemedText  type={"body_01_sm"}  style={tw` text-gray-400`}>
                     Goles
                   </ThemedText>
                 </View>

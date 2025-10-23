@@ -81,11 +81,11 @@ export const EditTeamMemberModal: React.FC<EditTeamMemberModalProps> = ({
     >
       <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
         <View style={tw`bg-gray-800 rounded-lg p-6 `}>
-          <ThemedText style={tw`text-lg font-semibold mb-4 text-center`}>
+          <ThemedText type={"body_01_sm"} style={tw`text-lg mb-4 text-center`}>
             Editar Miembro
           </ThemedText>
 
-          <ThemedText style={tw`mb-2`}>Número de jugador</ThemedText>
+          <ThemedText type={"body_01"} style={tw`mb-2`}>Número de jugador</ThemedText>
           <ThemedTextInput
             value={newPlayerNumber}
             onChangeText={setNewPlayerNumber}
@@ -98,7 +98,7 @@ export const EditTeamMemberModal: React.FC<EditTeamMemberModalProps> = ({
               onPress={onClose}
               style={tw`bg-gray-600 px-6 py-3 mr-3`}
             >
-              <ThemedText style={tw`font-semibold`}>Cancelar</ThemedText>
+              <ThemedText type={"button"}>Cancelar</ThemedText>
             </ThemedButton>
 
             <ThemedButton
@@ -106,7 +106,7 @@ export const EditTeamMemberModal: React.FC<EditTeamMemberModalProps> = ({
               disabled={updateMember.isPending}
               style={tw`px-6 py-3`}
             >
-              <ThemedText style={tw`font-semibold`}>
+              <ThemedText type={"button"}>
                 {updateMember.isPending ? "Actualizando..." : "Actualizar"}
               </ThemedText>
             </ThemedButton>
@@ -126,7 +126,7 @@ export const EditTeamMemberModal: React.FC<EditTeamMemberModalProps> = ({
             <ThemedText type="subtitle" style={tw`text-center mb-4`}>
               Error
             </ThemedText>
-            <ThemedText style={tw`text-center mb-6`}>
+            <ThemedText type={"body_01"} style={tw`text-center mb-6`}>
               {errorMessage}
             </ThemedText>
 
@@ -135,7 +135,7 @@ export const EditTeamMemberModal: React.FC<EditTeamMemberModalProps> = ({
                 onPress={() => setShowErrorModal(false)}
                 style={tw`bg-gray-600 px-6 py-3 rounded-lg flex-1 mr-2`}
               >
-                <ThemedText style={tw`text-center font-semibold`}>Aceptar</ThemedText>
+                <ThemedText type={"body_01_sm"} style={tw`text-center`}>Aceptar</ThemedText>
               </TouchableOpacity>
             </View>
           </View>

@@ -60,7 +60,7 @@ export default function MatchStatsScreen() {
   if (isPending || isPendingMatch || !stats || !match) {
     return (
       <ThemedView style={tw`flex-1 items-center justify-center`}>
-        <ThemedText>Cargando estadísticas...</ThemedText>
+        <ThemedText type={"body_01"} >Cargando estadísticas...</ThemedText>
       </ThemedView>
     );
   }
@@ -68,7 +68,7 @@ export default function MatchStatsScreen() {
   if (error || matchError) {
     return (
       <ThemedView style={tw`flex-1 items-center justify-center`}>
-        <ThemedText>Error al cargar estadísticas</ThemedText>
+        <ThemedText type={"body_01"} >Error al cargar estadísticas</ThemedText>
       </ThemedView>
     );
   }
@@ -101,7 +101,7 @@ export default function MatchStatsScreen() {
             onPress={() => setIsAssignmentsModalVisible(true)}
             style={tw`bg-blue-500/10 border border-blue-500/30 px-4 py-3 rounded-lg flex-row items-center justify-center mb-6`}
           >
-            <ThemedText style={tw`text-blue-400 font-semibold`}>
+            <ThemedText type={"body_01_sm"} style={tw`text-blue-400`}>
               Ver Jugadores del Partido
             </ThemedText>
           </TouchableOpacity>

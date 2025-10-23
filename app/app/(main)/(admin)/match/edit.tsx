@@ -62,7 +62,7 @@ export default function EditMatchScreen() {
     if(isPendingMatch || isPendingTeam || isPendingUpdateMatch) {
         return (
             <ThemedView style={tw`items-center justify-center`}>
-                <ThemedText>Cargando...</ThemedText>
+                <ThemedText type={"body_01"}>Cargando...</ThemedText>
             </ThemedView>
         );
     }
@@ -171,7 +171,7 @@ export default function EditMatchScreen() {
 
 
             <ThemedButton onPress={handleSubmit} disabled={isPendingUpdateMatch} style={tw`w-full mt-4`}>
-                <ThemedText type={"defaultSemiBold"} style={[{color: theme.onPrimary}, tw`text-center`]}>
+                <ThemedText type={"body_01_sm"} style={[{color: theme.onPrimary}, tw`text-center`]}>
                     {isPendingUpdateMatch ? "Guardando..." : "Guardar cambios"}
                 </ThemedText>
             </ThemedButton>

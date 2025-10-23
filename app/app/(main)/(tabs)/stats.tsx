@@ -36,15 +36,15 @@ export default function StatsScreen() {
     >
       <View style={tw`flex-row items-center justify-between`}>
         <View style={tw`flex-1`}>
-          <ThemedText style={tw`text-base font-semibold text-primary`}>
+          <ThemedText type={"body_01"} style={tw`text-base font-semibold text-primary`}>
             {item.name}
           </ThemedText>
-          <ThemedText style={tw`text-sm text-gray-500 dark:text-gray-400 mt-1`}>
+          <ThemedText type={"body_01"} style={tw`text-sm text-gray-500 dark:text-gray-400 mt-1`}>
             ID: {item.id}
           </ThemedText>
         </View>
         <View style={tw`px-3 py-1 rounded-full`}>
-          <ThemedText style={tw`text-xs font-semibold text-primary`}>
+          <ThemedText type={"body_01"} style={tw`text-xs font-semibold text-primary`}>
             Ver Estadísticas
           </ThemedText>
         </View>
@@ -63,7 +63,7 @@ export default function StatsScreen() {
         <View style={tw`flex-1 px-6`}>
           {/* Description Card */}
           <ThemedCard style={tw`mb-6`}>
-            <ThemedText style={tw`text-sm text-gray-600 dark:text-gray-400`}>
+            <ThemedText type={"body_02"} style={tw`text-sm`}>
               Accede a las estadísticas detalladas de cada equipo de tu institución
             </ThemedText>
           </ThemedCard>
@@ -77,11 +77,11 @@ export default function StatsScreen() {
             {isLoadingTeams ? (
               <View style={tw`flex-1 justify-center items-center`}>
                 <ActivityIndicator size="large" color="#22c55e" />
-                <ThemedText style={tw`text-white mt-4`}>Cargando equipos...</ThemedText>
+                <ThemedText type={"body_01"} style={tw`mt-4`}>Cargando equipos...</ThemedText>
               </View>
             ) : teamsError ? (
               <View style={tw`flex-1 justify-center items-center`}>
-                <ThemedText style={tw`text-red-400 text-center`}>
+                <ThemedText type={"error"} style={tw`text-red-400 text-center`}>
                   Error al cargar los equipos
                 </ThemedText>
               </View>
@@ -95,7 +95,7 @@ export default function StatsScreen() {
               />
             ) : (
               <View style={tw`items-center py-8`}>
-                <ThemedText style={tw`text-center`}>
+                <ThemedText type={"body_01"} style={tw`text-center`}>
                   No hay equipos en esta institución
                 </ThemedText>
               </View>

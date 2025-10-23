@@ -66,7 +66,7 @@ export default function Login() {
           <ThemedText type={"title"} style={tw`mb-2`}>
             Iniciar Sesión
           </ThemedText>
-          <ThemedText type={"defaultSemiBold"} style={[tw`text-center`]}>
+          <ThemedText type={"body_01_sm"} style={[tw`text-center`]}>
             Ingresa tus credenciales para continuar
           </ThemedText>
         </View>
@@ -125,7 +125,7 @@ export default function Login() {
           style={tw`${!isSubmitting && isValid ? "bg-green-600" : "bg-green-900"} p-3 rounded-xl items-center mb-4 ${!isValid || isSubmitting ? "opacity-50" : ""}`}
           disabled={!isValid || isSubmitting}
         >
-          <ThemedText type={"defaultSemiBold"} style={{color: theme.onPrimary}}>
+          <ThemedText type={"body_01_sm"} style={{color: theme.onPrimary}}>
             {isSubmitting ? "Iniciando..." : "Iniciar Sesión"}
           </ThemedText>
         </Pressable>

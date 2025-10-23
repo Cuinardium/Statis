@@ -28,8 +28,8 @@ export const GoalkeeperZoneStats: React.FC<GoalkeeperZoneStatsProps> = ({ goalke
         return (
           <View key={index} style={tw`mb-3`}>
             <View style={tw`flex-row justify-between mb-1`}>
-              <ThemedText style={tw`text-sm`}>{zoneLabels[zoneStat.shotZone] || zoneStat.shotZone}</ThemedText>
-              <ThemedText style={tw`text-sm`}>
+              <ThemedText type={"body_01_sm"} >{zoneLabels[zoneStat.shotZone] || zoneStat.shotZone}</ThemedText>
+              <ThemedText type={"body_01_sm"} >
                 {zoneStat.saves}/{total} ({percentage}%)
               </ThemedText>
             </View>

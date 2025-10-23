@@ -42,7 +42,7 @@ export default function MatchAssignmentStatsScreen() {
   if (isPending || isPendingUser || !stats) {
     return (
       <ThemedView style={tw`flex-1 items-center justify-center`}>
-        <ThemedText>Cargando estadísticas del jugador...</ThemedText>
+        <ThemedText type={"body_01"} >Cargando estadísticas del jugador...</ThemedText>
       </ThemedView>
     );
   }
@@ -50,7 +50,7 @@ export default function MatchAssignmentStatsScreen() {
   if (error) {
     return (
       <ThemedView style={tw`flex-1 items-center justify-center`}>
-        <ThemedText>Error al cargar estadísticas del jugador</ThemedText>
+        <ThemedText type={"body_01"} >Error al cargar estadísticas del jugador</ThemedText>
       </ThemedView>
     );
   }
@@ -79,11 +79,11 @@ export default function MatchAssignmentStatsScreen() {
               <ThemedText type="title">{user?.name}</ThemedText>
               <View style={tw`flex-row items-center mt-1`}>
                 <View style={tw`bg-primary/20 px-2 py-1 rounded mr-2`}>
-                  <ThemedText style={tw`text-primary font-bold text-xs`}>
+                  <ThemedText type={"body_01_sm"}  style={tw`text-primary font-bold text-xs`}>
                     #{player?.shirtNumber || 0}
                   </ThemedText>
                 </View>
-                <ThemedText style={tw`text-gray-400 text-sm`}>
+                <ThemedText  type={"body_01_sm"} style={tw`text-gray-400 text-sm`}>
                   {getRoleText(player?.teamRole || 'PLAYER')}
                 </ThemedText>
               </View>
@@ -95,14 +95,14 @@ export default function MatchAssignmentStatsScreen() {
           {/* Stats Summary Card */}
           <View style={tw`bg-gray-800 rounded-lg p-6 mb-6 border border-gray-700`}>
             <View style={tw`flex-row justify-between items-center mb-4`}>
-              <ThemedText style={tw`text-lg font-semibold text-white`}>Resumen del Partido</ThemedText>
+              <ThemedText type={"body_01"} style={tw`text-lg font-semibold text-white`}>Resumen del Partido</ThemedText>
             </View>
             <View style={tw`flex-row justify-around`}>
               {/* Show goals only for non-goalkeepers */}
               {player?.teamRole !== 'GOALKEEPER' && (
                 <View style={tw`items-center`}>
-                  <ThemedText style={tw`text-2xl font-bold text-primary`}>{stats?.goals || 0}</ThemedText>
-                  <ThemedText style={tw`text-sm text-gray-400`}>Goles</ThemedText>
+                  <ThemedText type={"body_01"}  style={tw`text-2xl font-bold text-primary`}>{stats?.goals || 0}</ThemedText>
+                  <ThemedText type={"body_01"} style={tw`text-sm text-gray-400`}>Goles</ThemedText>
                 </View>
               )}
             </View>

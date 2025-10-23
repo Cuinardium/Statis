@@ -110,14 +110,14 @@ export const AddTeamMembersModal: React.FC<AddTeamMembersModalProps> = ({
     >
       <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
         <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-md max-h-96`}>
-          <ThemedText style={tw`text-lg font-semibold mb-4 text-center`}>
+          <ThemedText type={"body_01_sm"} style={tw`text-lg mb-4 text-center`}>
             Agregar Miembros
           </ThemedText>
 
           {membersToAdd.length > 0 ? (
             <>
               <View style={tw`mb-2`}>
-                <ThemedText style={tw`text-xs text-gray-300 text-center mb-2`}>
+                <ThemedText type={"body_02"} style={tw`text-xs text-center mb-2`}>
                   Seleccione el rol que quiere asignar al miembro:
                 </ThemedText>
                 <View style={tw`flex-row items-center justify-center mb-2`}>
@@ -127,7 +127,7 @@ export const AddTeamMembersModal: React.FC<AddTeamMembersModalProps> = ({
                       size={16}
                       color="#22c55e"
                     />
-                    <ThemedText style={tw`ml-1 text-green-400 text-xs`}>
+                    <ThemedText type={"body_01"} style={tw`ml-1 text-green-400 text-xs`}>
                       Jugador
                     </ThemedText>
                   </View>
@@ -137,7 +137,7 @@ export const AddTeamMembersModal: React.FC<AddTeamMembersModalProps> = ({
                       size={16}
                       color="#3b82f6"
                     />
-                    <ThemedText style={tw`ml-1 text-blue-400 text-xs`}>
+                    <ThemedText type={"body_01"} style={tw`ml-1 text-blue-400 text-xs`}>
                       Arquero
                     </ThemedText>
                   </View>
@@ -166,7 +166,7 @@ export const AddTeamMembersModal: React.FC<AddTeamMembersModalProps> = ({
               />
             </>
           ) : (
-            <ThemedText style={tw`text-center`}>
+            <ThemedText type={"body_01"} style={tw`text-center`}>
               No hay miembros para agregar
             </ThemedText>
           )}

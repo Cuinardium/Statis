@@ -37,7 +37,7 @@ export const ThemedConfirmationModal: React.FC<ThemedConfirmationModalProps> = (
 
   return (
     <ThemedModal visible={visible} onClose={onClose} title={title}>
-      <ThemedText style={tw`mb-6`}>{message}</ThemedText>
+      <ThemedText type={"body_01"} style={tw`mb-6`}>{message}</ThemedText>
       <View style={tw`flex-row`}>
         <TouchableOpacity
           onPress={onClose}

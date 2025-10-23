@@ -27,10 +27,10 @@ export const FoulStats: React.FC<FoulStatsProps> = ({ foulCount }) => {
       <View style={tw`flex-row flex-wrap`}>
         {foulCount.map((foul, index) => (
           <View key={index} style={tw`w-1/2 mb-3`}>
-            <ThemedText style={tw`text-xs opacity-60`}>
+            <ThemedText type={"body_01"} style={tw`text-xs opacity-60`}>
               {foulTypeLabels[foul.foulType] || foul.foulType}
             </ThemedText>
-            <ThemedText type="defaultSemiBold">{foul.count}</ThemedText>
+            <ThemedText type={"body_01_sm"}>{foul.count}</ThemedText>
           </View>
         ))}
       </View>

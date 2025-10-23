@@ -16,10 +16,10 @@ export const StatsFallback: React.FC<StatsFallbackProps> = ({
   return (
     <View style={tw`bg-gray-800/50 border border-gray-700 rounded-lg p-6 mb-6 items-center`}>
       <IconSymbol name="chart.bar" size={32} color="#9ca3af" />
-      <ThemedText style={tw`text-gray-300 font-semibold text-lg mt-3 text-center`}>
+      <ThemedText type={"body_01_sm"} style={tw`text-gray-300 text-lg mt-3 text-center`}>
         {title}
       </ThemedText>
-      <ThemedText style={tw`text-gray-400 text-sm mt-2 text-center leading-relaxed`}>
+      <ThemedText type={"body_01_sm"} style={tw`text-gray-400 mt-2 text-center leading-relaxed`}>
         {description}
       </ThemedText>
     </View>

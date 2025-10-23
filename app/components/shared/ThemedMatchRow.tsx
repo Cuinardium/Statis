@@ -271,7 +271,7 @@ export default function ThemedMatchRow({
                 color={theme.icon}
                 size={iconSize}
               />
-              <ThemedText style={tw`pl-2`}>{location}</ThemedText>
+              <ThemedText type={"body_01"} style={tw`pl-2`}>{location}</ThemedText>
             </View>
             <View style={tw`flex-row`}>
               {!isAdmin && (
@@ -281,7 +281,7 @@ export default function ThemedMatchRow({
                     tw`rounded-lg`,
                   ]}
                 >
-                  <ThemedText style={tw`px-2 py-1`}>
+                  <ThemedText type={"body_01"} style={tw`px-2 py-1`}>
                     {onPlayerListStatusText}
                   </ThemedText>
                 </View>
@@ -294,7 +294,8 @@ export default function ThemedMatchRow({
                   ]}
                 >
                   <ThemedText
-                    style={tw`px-2 py-1`}
+                      type={"body_01"}
+                      style={tw`px-2 py-1`}
                   >{`${listCompleteStatusText} : ${playerCount}/16`}</ThemedText>
                 </View>
               )}
@@ -302,7 +303,7 @@ export default function ThemedMatchRow({
             </View>
           </View>
           <View style={tw`items-end justify-end`}>
-            <ThemedText> {formatedMatchDate}</ThemedText>
+            <ThemedText type={"body_01"} > {formatedMatchDate}</ThemedText>
             <ThemedText type={"title"}>{formatedMatchTime}</ThemedText>
           </View>
         </View>
@@ -319,7 +320,7 @@ export default function ThemedMatchRow({
               <ThemedText type="subtitle" style={tw`text-center mb-4`}>
                 Eliminar partido
               </ThemedText>
-              <ThemedText style={tw`text-center mb-6`}>
+              <ThemedText type={"body_01"} style={tw`text-center mb-6`}>
                 ¿Seguro que querés eliminar este partido? Esta acción no se
                 puede deshacer.
               </ThemedText>
@@ -329,7 +330,7 @@ export default function ThemedMatchRow({
                   onPress={() => setShowDeleteModal(false)}
                   style={tw`bg-gray-600 px-6 py-3 rounded-lg flex-1 mr-2`}
                 >
-                  <ThemedText style={tw`text-center font-semibold`}>
+                  <ThemedText type={"body_01_sm"} style={tw`text-center`}>
                     Cancelar
                   </ThemedText>
                 </TouchableOpacity>
@@ -341,7 +342,7 @@ export default function ThemedMatchRow({
                   }}
                   style={tw`bg-red-600 px-6 py-3 rounded-lg flex-1`}
                 >
-                  <ThemedText style={tw`text-center font-semibold`}>
+                  <ThemedText type={"body_01_sm"} style={tw`text-center`}>
                     Eliminar
                   </ThemedText>
                 </TouchableOpacity>

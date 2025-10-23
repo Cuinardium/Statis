@@ -746,12 +746,12 @@ export default function MatchInputScreen() {
         {isLoadingEvents ? (
           <View style={tw`flex-1 justify-center items-center py-20`}>
             <ActivityIndicator size="large" color="#22c55e" />
-            <ThemedText style={tw`text-lg mt-4 opacity-60`}>Cargando eventos...</ThemedText>
+            <ThemedText  type={"body_01"} style={tw`text-lg mt-4 opacity-60`}>Cargando eventos...</ThemedText>
           </View>
         ) : registeredEvents.length === 0 ? (
           <View style={tw`flex-1 justify-center items-center py-20`}>
             <MaterialIcons name="event-note" size={64} color={theme.icon} />
-            <ThemedText style={tw`text-lg mt-4 opacity-60`}>No hay eventos registrados</ThemedText>
+            <ThemedText  type={"body_01"} style={tw`text-lg mt-4 opacity-60`}>No hay eventos registrados</ThemedText>
             <View style={tw`mt-6`}>
               <ThemedButton
                 onPress={() => setViewMode('input')}
@@ -783,11 +783,11 @@ export default function MatchInputScreen() {
                             {formatTime(item.clockSeconds)}
                           </Text>
                         </View>
-                        <ThemedText type="defaultSemiBold" style={tw`text-base`}>
+                        <ThemedText  type={"body_01"}  style={tw`text-base`}>
                           {eventKindLabels[item.kind]}
                         </ThemedText>
                       </View>
-                      <ThemedText style={tw`text-sm opacity-70`}>
+                      <ThemedText  type={"body_01_sm"} style={tw`opacity-70`}>
                         {getEventSummary(item)}
                       </ThemedText>
                     </View>
@@ -859,11 +859,11 @@ export default function MatchInputScreen() {
 
     return (
       <View style={tw`mb-4`}>
-        <ThemedText style={tw`text-sm mb-2 opacity-60`}>{label}</ThemedText>
+        <ThemedText type={"body_01_sm"}  style={tw`mb-2 opacity-60`}>{label}</ThemedText>
         {isLoadingPlayers ? (
           <ActivityIndicator color="#22c55e" />
         ) : ourPlayers.length === 0 ? (
-          <ThemedText style={tw`text-center opacity-60 py-2`}>
+          <ThemedText  type={"body_02"} style={tw`text-center py-2`}>
             No hay jugadores convocados para este partido
           </ThemedText>
         ) : (
@@ -907,7 +907,7 @@ export default function MatchInputScreen() {
 
     return (
       <View style={tw`mb-4`}>
-        <ThemedText style={tw`text-sm mb-2 opacity-60`}>{label}</ThemedText>
+        <ThemedText  type={"body_01_sm"} style={tw`mb-2 opacity-60`}>{label}</ThemedText>
         <TouchableOpacity
           onPress={() => openOpponentModal(role)}
           style={tw`${color} rounded-lg px-4 py-3`}
@@ -953,7 +953,7 @@ export default function MatchInputScreen() {
         {!shooter && !hasSelectedShooterSide && (
           <View style={tw`mb-4`}>
             <ThemedText type="subtitle" style={tw`mb-2`}>Tirador</ThemedText>
-            <ThemedText style={tw`text-sm mb-2 opacity-60`}>Selecciona el equipo del tirador</ThemedText>
+            <ThemedText  type={"body_01_sm"} style={tw`mb-2 opacity-60`}>Selecciona el equipo del tirador</ThemedText>
             <View style={tw`flex-row`}>
               <TouchableOpacity
                 onPress={() => setPendingEvent({ ...pendingEvent!, participants: [], side: 'OURS' })}
@@ -1052,7 +1052,7 @@ export default function MatchInputScreen() {
         {/* Shot Result - Always show goal grid */}
         {pendingEvent?.shotConverted !== undefined && (
           <View>
-                 <ThemedText type="defaultSemiBold" style={tw`mb-2`}>Resultado del Tiro</ThemedText>
+                 <ThemedText  type={"body_01"}  style={tw`mb-2`}>Resultado del Tiro</ThemedText>
             
             {/* Goal grid - 3x3 always visible */}
             <View style={tw`items-center mb-4`}>
@@ -1078,7 +1078,7 @@ export default function MatchInputScreen() {
                                   : { backgroundColor: theme.card }
                               ]}
                             >
-                              <ThemedText style={[tw`font-bold text-lg`, pendingEvent?.shotResult === result && tw`text-white`]}>
+                              <ThemedText  type={"body_01"} style={[tw`font-bold text-lg`, pendingEvent?.shotResult === result && tw`text-white`]}>
                                 {rowIndex * 3 + row.indexOf(result) + 1}
                               </ThemedText>
                             </TouchableOpacity>
@@ -1091,7 +1091,7 @@ export default function MatchInputScreen() {
             {/* Additional options for missed shots (Poste y Fuera) - only for NO GOL */}
                 {pendingEvent.shotConverted === false && (
                   <View>
-                    <ThemedText style={tw`text-sm mb-2 opacity-60`}>O selecciona:</ThemedText>
+                    <ThemedText  type={"body_01_sm"} style={tw`mb-2 opacity-60`}>O selecciona:</ThemedText>
                 <View style={tw`flex-row mb-4`}>
                   <TouchableOpacity
                     onPress={() => setPendingEvent({ 
@@ -1130,7 +1130,7 @@ export default function MatchInputScreen() {
         {!sanctionedPlayer && !hasSelectedSide && (
           <View style={tw`mb-4`}>
                 <ThemedText type="subtitle" style={tw`mb-2`}>Jugador Sancionado</ThemedText>
-                <ThemedText style={tw`text-sm mb-2 opacity-60`}>Selecciona el equipo del jugador</ThemedText>
+                <ThemedText  type={"body_01_sm"} style={tw`mb-2 opacity-60`}>Selecciona el equipo del jugador</ThemedText>
             <View style={tw`flex-row`}>
               <TouchableOpacity
                 onPress={() => setPendingEvent({ ...pendingEvent!, participants: [], side: 'OURS' })}
@@ -1507,7 +1507,7 @@ export default function MatchInputScreen() {
                   <ThemedText type="subtitle" style={tw`text-red-500 mb-2`}>
                     Partido Terminado
                   </ThemedText>
-                  <ThemedText style={tw`text-sm opacity-70 mb-3`}>
+                  <ThemedText  type={"body_01_sm"} style={tw` opacity-70 mb-3`}>
                     Tiempo total: {halfDuration * 2} minutos
                   </ThemedText>
                   <TouchableOpacity

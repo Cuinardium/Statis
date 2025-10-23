@@ -63,7 +63,7 @@ const AssignmentRow: React.FC<AssignmentRowProps> = ({
       <View style={tw`bg-gray-800 p-4 rounded-lg border border-gray-700 mb-3`}>
         <View style={tw`flex-row items-center`}>
           <ActivityIndicator size="small" color="#22c55e" />
-          <ThemedText style={tw`text-gray-400 ml-3`}>Cargando...</ThemedText>
+          <ThemedText type={"body_02"} style={tw`ml-3`}>Cargando...</ThemedText>
         </View>
       </View>
     );
@@ -72,7 +72,7 @@ const AssignmentRow: React.FC<AssignmentRowProps> = ({
   if (!user) {
     return (
       <View style={tw`bg-gray-800 p-4 rounded-lg border border-gray-700 mb-3`}>
-        <ThemedText style={tw`text-gray-400`}>Usuario no encontrado</ThemedText>
+        <ThemedText type={"body_02"}>Usuario no encontrado</ThemedText>
       </View>
     );
   }
@@ -85,23 +85,24 @@ const AssignmentRow: React.FC<AssignmentRowProps> = ({
       <View style={tw`flex-row items-center justify-between`}>
         <View style={tw`flex-1`}>
           <View style={tw`flex-row items-center`}>
-            <ThemedText style={tw`text-base font-semibold text-white`}>
+            <ThemedText type={"body_01_sm"} style={tw`text-base`}>
               {user.name}
             </ThemedText>
           </View>
           <View style={tw`flex-row items-center mt-1`}>
-            <ThemedText style={tw`text-primary font-bold text-sm`}>
+            <ThemedText type={"body_01_sm"} style={tw`text-primary`}>
               #{assignment.shirtNumber}
             </ThemedText>
             <ThemedText
-              style={tw`text-sm ${getRoleColor(assignment.teamRole)} ml-1 mr-3`}
+                type={"body_01_sm"}
+              style={tw`${getRoleColor(assignment.teamRole)} ml-1 mr-3`}
             >
               {getRoleText(assignment.teamRole)}
             </ThemedText>
           </View>
         </View>
         <View style={tw`bg-primary/10 px-3 py-2 rounded-full`}>
-          <ThemedText style={tw`text-xs font-semibold text-primary`}>
+          <ThemedText type={"body_01_sm"} style={tw`text-xs text-primary`}>
             Ver Estadísticas
           </ThemedText>
         </View>
@@ -175,7 +176,7 @@ export const MatchAssignmentsListModal: React.FC<
             {isLoading ? (
               <View style={tw`justify-center items-center py-8`}>
                 <ActivityIndicator size="large" color="#22c55e" />
-                <ThemedText style={tw`text-gray-400 mt-4`}>
+                <ThemedText type={"body_02"} style={tw`mt-4`}>
                   Cargando jugadores...
                 </ThemedText>
               </View>
@@ -196,7 +197,7 @@ export const MatchAssignmentsListModal: React.FC<
               />
             ) : (
               <View style={tw`justify-center items-center py-8`}>
-                <ThemedText style={tw`text-gray-400 text-center`}>
+                <ThemedText type={"body_02"} style={tw`text-center`}>
                   No hay jugadores asignados a este partido
                 </ThemedText>
               </View>

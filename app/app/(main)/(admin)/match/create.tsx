@@ -64,7 +64,7 @@ export default function CreateMatchScreen() {
   if (isPendingTeams || isPendingInstitution) {
     return (
       <ThemedView style={tw`items-center justify-center`}>
-        <ThemedText>Cargando...</ThemedText>
+        <ThemedText type={"body_01"}>Cargando...</ThemedText>
       </ThemedView>
     );
   }
@@ -208,7 +208,7 @@ export default function CreateMatchScreen() {
         style={tw`w-full mt-4`}
       >
         <ThemedText
-          type={"defaultSemiBold"}
+          type={"body_01_sm"}
           style={[{ color: theme.onPrimary }, tw`text-center`]}
         >
           {isPendingCreateMatch ? "Creando..." : "Crear Partido"}

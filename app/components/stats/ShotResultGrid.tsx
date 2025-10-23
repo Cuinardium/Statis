@@ -40,9 +40,9 @@ export const ShotResultGrid: React.FC<ShotResultGridProps> = ({ shotResultStats,
                     { borderColor: '#6b7280' }
                   ]}
                 >
-                  <ThemedText style={tw`text-xs opacity-60`}>{total > 0 ? total : '-'}</ThemedText>
+                  <ThemedText type={"body_01"} style={tw`text-xs opacity-60`}>{total > 0 ? total : '-'}</ThemedText>
                   {total > 0 && (
-                    <ThemedText style={tw`text-xs font-bold text-green-500`}>
+                    <ThemedText type={"body_01"} style={tw`text-xs text-green-500`}>
                       {percentage}%
                     </ThemedText>
                   )}
@@ -57,15 +57,15 @@ export const ShotResultGrid: React.FC<ShotResultGridProps> = ({ shotResultStats,
       {(outsideThrows > 0 || postHits > 0) && (
         <View style={tw`mt-4 flex-row justify-center items-center`}>
           {outsideThrows > 0 && (
-            <ThemedText style={tw`text-xs`}>
+            <ThemedText type={"body_01"} style={tw`text-xs`}>
               Fuera: {outsideThrows}
             </ThemedText>
           )}
           {outsideThrows > 0 && postHits > 0 && (
-            <ThemedText style={tw`text-xs mx-2`}>•</ThemedText>
+            <ThemedText type={"body_01"} style={tw`text-xs mx-2`}>•</ThemedText>
           )}
           {postHits > 0 && (
-            <ThemedText style={tw`text-xs `}>
+            <ThemedText type={"body_01"} style={tw`text-xs `}>
               Poste: {postHits}
             </ThemedText>
           )}

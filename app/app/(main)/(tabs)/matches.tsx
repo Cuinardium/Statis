@@ -59,7 +59,7 @@ export default function MatchesScreen() {
     if(isPendingRole || isPendingMatches || isPendingTeams || isPendingUser || isPendingInstitution) {
         return (
             <ThemedView style={tw`flex-1 items-center justify-center`}>
-                <ThemedText>Cargando...</ThemedText>
+                <ThemedText type={"body_01"}>Cargando...</ThemedText>
             </ThemedView>
         );
     }
@@ -75,7 +75,7 @@ export default function MatchesScreen() {
                     <ThemedText type="title" style={tw`my-4 text-center`}>
                         {`'${institution?.name}' no tiene equipos`}
                     </ThemedText>
-                    <ThemedText style={tw`text-center opacity-60`}>
+                    <ThemedText type={"body_02"} style={tw`text-center`}>
                         Podes agregar equipos en la tab de org
                     </ThemedText>
                 </ThemedView>
@@ -88,7 +88,7 @@ export default function MatchesScreen() {
                 <ThemedText type="title" style={tw`my-4 text-center`}>
                     {`No perteneces a ningún equipo de '${institution?.name}'`}
                 </ThemedText>
-                <ThemedText style={tw`text-center opacity-60`}>
+                <ThemedText type={"body_02"} style={tw`text-center`}>
                     Un administrador te debe agregar a un equipo para poder ver sus partidos
                 </ThemedText>
             </ThemedView>
@@ -104,7 +104,7 @@ export default function MatchesScreen() {
                         <ThemedText type="title" style={tw`mb-4 text-center`}>
                             No hay partidos
                         </ThemedText>
-                        <ThemedText style={tw`text-center opacity-60 mb-6`}>
+                        <ThemedText type={"body_01"} style={tw`text-center mb-6`}>
                             Podes crear partidos desde el botón +
                         </ThemedText>
                     </View>
@@ -113,7 +113,7 @@ export default function MatchesScreen() {
                         <ThemedText type="title" style={tw`mb-4 text-center`}>
                             No hay partidos para tu/s equipo/s
                         </ThemedText>
-                        <ThemedText style={tw`text-center opacity-60 mb-6`}>
+                        <ThemedText type={"body_01"} style={tw`text-center mb-6`}>
                             Un administrador debe crear partidos con tu/s equipo/s para poder verlos
                         </ThemedText>
                     </View>
@@ -161,7 +161,7 @@ export default function MatchesScreen() {
                 )}
                 ListEmptyComponent={
                     <View style={tw`py-8`}>
-                        <ThemedText style={tw`text-center opacity-60`}>
+                        <ThemedText type={"body_01"} style={tw`text-center`}>
                             No hay partidos próximos
                         </ThemedText>
                     </View>
@@ -199,7 +199,7 @@ export default function MatchesScreen() {
                 )}
                 ListEmptyComponent={
                     <View style={tw`py-8`}>
-                        <ThemedText style={tw`text-center opacity-60`}>
+                        <ThemedText type={"body_02"} style={tw`text-center`}>
                             No hay partidos pasados
                         </ThemedText>
                     </View>

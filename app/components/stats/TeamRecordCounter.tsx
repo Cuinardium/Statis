@@ -18,20 +18,20 @@ export const TeamRecordCounter: React.FC<TeamRecordCounterProps> = ({ wins, loss
     <ThemedCard style={tw`mb-4`}>
       <View style={tw`flex-row justify-around items-center mb-4`}>
         <View style={tw`items-center`}>
-          <ThemedText style={tw`text-sm mb-2`}>Victorias</ThemedText>
+          <ThemedText type={"body_01_sm"} style={tw` mb-2`}>Victorias</ThemedText>
           <ThemedText type="title" style={tw`text-green-500`}>{wins}</ThemedText>
         </View>
         <View style={tw`items-center`}>
-          <ThemedText style={tw`text-sm mb-2`}>Empates</ThemedText>
+          <ThemedText type={"body_01_sm"} style={tw` mb-2`}>Empates</ThemedText>
           <ThemedText type="title" style={tw`text-yellow-500`}>{draws}</ThemedText>
         </View>
         <View style={tw`items-center`}>
-          <ThemedText style={tw`text-sm mb-2`}>Derrotas</ThemedText>
+          <ThemedText type={"body_01_sm"} style={tw`mb-2`}>Derrotas</ThemedText>
           <ThemedText type="title" style={tw`text-red-500`}>{losses}</ThemedText>
         </View>
       </View>
       <View style={tw`items-center pt-3 border-t border-gray-300 dark:border-gray-700`}>
-        <ThemedText style={tw`text-sm opacity-60`}>
+        <ThemedText type={"body_01_sm"} style={tw` opacity-60`}>
           Partidos jugados: {matchesPlayed} ({winPercentage}% victorias)
         </ThemedText>
       </View>

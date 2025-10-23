@@ -149,11 +149,11 @@ export default function ProfileScreen() {
                   </View>
                 ))
             ) : !isAdmin ? (
-              <ThemedText style={tw`text-sm`}>
+              <ThemedText type={"body_01_sm"}>
                 Podes agregar equipos en la tab de org
               </ThemedText>
             ) : (
-              <ThemedText style={tw`text-sm`}>
+              <ThemedText type={"body_01_sm"}>
                 No perteneces a ningún equipo
               </ThemedText>
             )}

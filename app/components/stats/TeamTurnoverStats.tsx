@@ -13,10 +13,10 @@ export const TeamTurnoverStats: React.FC<TeamTurnoverStatsProps> = ({ turnoverPe
     <ThemedCard style={tw`mb-4`}>
       <ThemedText type="subtitle" style={tw`mb-4`}>Pérdidas de Balón</ThemedText>
       <View style={tw`items-center`}>
-        <ThemedText style={tw`text-3xl font-bold text-primary`}>
+        <ThemedText type={"body_01"} style={tw`text-3xl font-bold text-primary`}>
           {turnoverPerMatch.toFixed(1)}
         </ThemedText>
-        <ThemedText style={tw`text-sm opacity-60 mt-1`}>
+        <ThemedText type={"body_01_sm"} style={tw`opacity-60 mt-1`}>
           Promedio por partido
         </ThemedText>
       </View>
