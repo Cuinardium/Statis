@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity } from "react-native";
+import { View, ScrollView, TouchableOpacity, useColorScheme } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import tw from "twrnc";
@@ -19,9 +19,14 @@ import { IconSymbol } from "@/components/ui/IconSymbol";
 import { useTeam } from "@/hooks/teams.hooks";
 import { MatchListModal } from "@/components/stats/MatchListModal";
 import { TeamMembersListModal } from "@/components/stats/TeamMembersListModal";
+import { Colors } from "@/constants/Colors";
 
 export default function TeamStatsScreen() {
   const router = useRouter();
+
+  const colorScheme = useColorScheme();
+  const theme = Colors[colorScheme ?? "dark"];
+  
   const [isMatchModalVisible, setIsMatchModalVisible] = useState(false);
   const [isMembersModalVisible, setIsMembersModalVisible] = useState(false);
 
@@ -90,6 +95,7 @@ export default function TeamStatsScreen() {
     );
   }
 
+
   return (
     <ThemedView style={tw`flex-1`}>
       <SafeAreaView style={tw`flex-1`}>
@@ -97,7 +103,7 @@ export default function TeamStatsScreen() {
         <View style={tw`px-6 py-4 flex-row items-center justify-between`}>
           <View style={tw`flex-row items-center`}>
             <TouchableOpacity onPress={() => router.back()} style={tw`mr-4`}>
-              <IconSymbol name="chevron.left" size={24} color="white" />
+              <IconSymbol name="chevron.left" size={24} color={theme.primary} />
             </TouchableOpacity>
             <ThemedText type="title">{team.name}</ThemedText>
           </View>

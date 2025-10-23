@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import {
   View,
-  Text,
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
@@ -10,6 +9,10 @@ import Toast from 'react-native-toast-message';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import tw from "twrnc";
+import { useColorScheme } from "@/hooks/useColorScheme";
+import { Colors } from "@/constants/Colors";
+import { ThemedText } from "@/components/shared/ThemedText";
+import { ThemedView } from "@/components/shared/ThemedView";
 import { useUserInstitution } from "@/hooks/institutions.hooks";
 import {
   useInstitutionMembers,
@@ -26,10 +29,13 @@ import {
   SortOrder,
 } from "@/components/institutions/MembersSortModal";
 import { CreateTeamModal } from "@/components/teams/CreateTeamModal";
+import { ThemedTeamCard } from "@/components/shared/ThemedTeamCard";
 
 export default function InstitutionScreen() {
   const router = useRouter();
   const { institution, institutionId } = useUserInstitution();
+  const colorScheme = useColorScheme();
+  const theme = Colors[colorScheme ?? 'dark'];
   const [showEditModal, setShowEditModal] = useState(false);
   const [activeTab, setActiveTab] = useState<"organization" | "equipo">(
     "organization",
@@ -114,22 +120,23 @@ export default function InstitutionScreen() {
   const isAdmin = (role === "CREATOR" || role === "ADMIN")
 
   return (
-    <SafeAreaView style={tw`flex-1 bg-black`}>
-      <View style={tw`flex-1 px-6 py-10`}>
+    <ThemedView style={tw`flex-1`}>
+      <SafeAreaView style={tw`flex-1`}>
+        <View style={tw`flex-1 px-6 py-10`}>
         {/* Organization Name Header */}
         <View style={tw`flex-row items-center mb-6`}>
-          <Text style={tw`text-white text-2xl font-bold mr-3`}>
+          <ThemedText type="title" style={tw`mr-3`}>
             {institution?.name || "Cargando..."}
-          </Text>
+          </ThemedText>
           {isAdmin && (
             <TouchableOpacity onPress={handleEditPress}>
-              <IconSymbol name="pencil" size={24} color="#22c55e" />
+              <IconSymbol name="pencil" size={24} color={theme.primary} />
             </TouchableOpacity>
           )}
         </View>
 
         {/* Divider */}
-        <View style={tw`h-px bg-gray-600 mb-6`} />
+        <View style={[tw`h-px mb-6`, { backgroundColor: theme.inputBorder }]} />
 
         {/* Tabs */}
         <View style={tw`mb-6`}>
@@ -138,19 +145,19 @@ export default function InstitutionScreen() {
               onPress={() => setActiveTab("organization")}
               style={tw`flex-1 items-center`}
             >
-              <Text style={tw`text-white text-lg font-medium`}>
+              <ThemedText type="headline_03">
                 Institución
-              </Text>
+              </ThemedText>
             </TouchableOpacity>
 
             {/* Vertical Divider */}
-            <View style={tw`h-12 w-px bg-gray-600 mx-4`} />
+            <View style={[tw`h-12 w-px mx-4`, { backgroundColor: theme.inputBorder }]} />
 
             <TouchableOpacity
               onPress={() => setActiveTab("equipo")}
               style={tw`flex-1 items-center`}
             >
-              <Text style={tw`text-white text-lg font-medium`}>Equipos</Text>
+              <ThemedText type="headline_03">Equipos</ThemedText>
             </TouchableOpacity>
           </View>
 
@@ -159,7 +166,7 @@ export default function InstitutionScreen() {
             <View style={tw`flex-1`}>
               <View style={tw`h-0.5 w-full mt-2`}>
                 {activeTab === "organization" && (
-                  <View style={tw`h-0.5 bg-green-500 w-full`} />
+                  <View style={[tw`h-0.5 w-full`, { backgroundColor: theme.primary }]} />
                 )}
               </View>
             </View>
@@ -170,7 +177,7 @@ export default function InstitutionScreen() {
             <View style={tw`flex-1`}>
               <View style={tw`h-0.5 w-full mt-2`}>
                 {activeTab === "equipo" && (
-                  <View style={tw`h-0.5 bg-green-500 w-full`} />
+                  <View style={[tw`h-0.5 w-full`, { backgroundColor: theme.primary }]} />
                 )}
               </View>
             </View>
@@ -183,9 +190,9 @@ export default function InstitutionScreen() {
             <View style={tw`flex-1`}>
               {/* Members Title with Sort and Invitations Link */}
               <View style={tw`flex-row items-center justify-between mb-4`}>
-                <Text style={tw`text-white text-xl font-bold underline`}>
+                <ThemedText type="headline_03" style={tw`underline`}>
                   Miembros
-                </Text>
+                </ThemedText>
                 <View style={tw`flex-row items-center`}>
                   {isAdmin && (
                     <TouchableOpacity
@@ -198,16 +205,16 @@ export default function InstitutionScreen() {
                           })
                       }
                     >
-                      <Text style={tw`text-green-500 underline mr-4`}>
+                      <ThemedText type="link" style={tw`underline mr-4`}>
                         Invitaciones
-                      </Text>
+                      </ThemedText>
                     </TouchableOpacity>
                   )}
                   <TouchableOpacity onPress={handleSortPress} style={tw`p-2`}>
                     <IconSymbol
                       name="arrow.up.arrow.down"
                       size={24}
-                      color="white"
+                      color={theme.text}
                     />
                   </TouchableOpacity>
                 </View>
@@ -216,14 +223,14 @@ export default function InstitutionScreen() {
               {/* Members List */}
               {isLoadingMembers ? (
                 <View style={tw`flex-1 justify-center items-center`}>
-                  <ActivityIndicator size="large" color="#22c55e" />
-                  <Text style={tw`text-white mt-4`}>Cargando miembros...</Text>
+                  <ActivityIndicator size="large" color={theme.primary} />
+                  <ThemedText type="body_01" style={tw`mt-4`}>Cargando miembros...</ThemedText>
                 </View>
               ) : membersError ? (
                 <View style={tw`flex-1 justify-center items-center`}>
-                  <Text style={tw`text-red-400 text-center`}>
+                  <ThemedText type="error" style={tw`text-center`}>
                     Error al cargar los miembros
-                  </Text>
+                  </ThemedText>
                 </View>
               ) : members && members.length > 0 ? (
                 <FlatList
@@ -243,65 +250,46 @@ export default function InstitutionScreen() {
                 />
               ) : (
                 <View style={tw`flex-1 justify-center items-center`}>
-                  <Text style={tw`text-gray-400 text-center`}>
+                  <ThemedText type="body_02" style={tw`text-center`}>
                     No hay miembros en esta institución
-                  </Text>
+                  </ThemedText>
                 </View>
               )}
             </View>
           ) : (
             <View style={tw`flex-1`}>
-              {/* Teams Title */}
-              <Text style={tw`text-white text-xl font-bold mb-4 underline`}>
-                Equipos
-              </Text>
 
               {/* Teams List */}
               {isLoadingTeams ? (
                 <View style={tw`flex-1 justify-center items-center`}>
-                  <ActivityIndicator size="large" color="#22c55e" />
-                  <Text style={tw`text-white mt-4`}>Cargando equipos...</Text>
+                  <ActivityIndicator size="large" color={theme.primary} />
+                  <ThemedText type="body_01" style={tw`mt-4`}>Cargando equipos...</ThemedText>
                 </View>
               ) : teamsError ? (
                 <View style={tw`flex-1 justify-center items-center`}>
-                  <Text style={tw`text-red-400 text-center`}>
+                  <ThemedText type="error" style={tw`text-center`}>
                     Error al cargar los equipos
-                  </Text>
+                  </ThemedText>
                 </View>
               ) : teams && teams.length > 0 ? (
                 <FlatList
                   data={teams}
                   keyExtractor={(item) => item.id.toString()}
                   renderItem={({ item }) => (
-                    <TouchableOpacity
+                    <ThemedTeamCard
+                      teamName={item.name}
+                      teamId={item.id}
                       onPress={() => handleTeamPress(item.id)}
-                      style={tw`bg-gray-800 rounded-lg p-4 mb-3 border border-gray-700`}
-                    >
-                      <View style={tw`flex-row items-center justify-between`}>
-                        <View style={tw`flex-1`}>
-                          <Text style={tw`text-white text-lg font-semibold`}>
-                            {item.name}
-                          </Text>
-                          <Text style={tw`text-gray-400 text-sm mt-1`}>
-                            ID: {item.id}
-                          </Text>
-                        </View>
-                        <IconSymbol
-                          name="chevron.right"
-                          size={20}
-                          color="#9ca3af"
-                        />
-                      </View>
-                    </TouchableOpacity>
+                    />
                   )}
                   showsVerticalScrollIndicator={false}
                   contentContainerStyle={tw`pb-4`}
                 />
               ) : (
                 <View style={tw`flex-1 justify-center items-center`}>
-                  <Text style={tw`text-gray-400 text-center`}>
+                  <ThemedText type="body_02" style={tw`text-center`}>
                     No hay equipos en esta institución
-                  </Text>
+                  </ThemedText>
                 </View>
               )}
             </View>
@@ -312,10 +300,13 @@ export default function InstitutionScreen() {
         {activeTab === "equipo" &&
           isAdmin && (
             <TouchableOpacity
-              style={tw`absolute bottom-6 right-6 w-16 h-16 bg-green-600 rounded-full items-center justify-center shadow-lg`}
+              style={[
+                tw`absolute bottom-6 right-6 w-16 h-16 rounded-full items-center justify-center shadow-lg`,
+                { backgroundColor: theme.primary }
+              ]}
               onPress={handleCreateTeamPress}
             >
-              <IconSymbol name="plus" size={24} color="white" />
+              <IconSymbol name="plus" size={24} color={theme.onPrimary} />
             </TouchableOpacity>
           )}
 
@@ -348,7 +339,8 @@ export default function InstitutionScreen() {
             onClose={() => setShowCreateTeamModal(false)}
           />
         )}
-      </View>
-    </SafeAreaView>
+        </View>
+      </SafeAreaView>
+    </ThemedView>
   );
 }
