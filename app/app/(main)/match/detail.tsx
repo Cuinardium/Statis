@@ -66,7 +66,7 @@ export default function MatchDetailScreen() {
 
                 <ThemedCard style={tw`flex-2`}>
                     <View style={tw`flex-row justify-between align-center items-center mb-1 p-1`}>
-                        <ThemedText style={tw`py-1`} type={"subtitle"}>
+                        <ThemedText style={tw`my-1`} type={"subtitle"}>
                             Convocados
                         </ThemedText>
                         {isAdmin && <ThemedButton
@@ -118,7 +118,7 @@ export default function MatchDetailScreen() {
 
 
             <ThemedButton
-                style={tw`mb-0 items-center`}
+                style={tw`mb-0 mt-2 items-center`}
                 onPress={() => {
                         router.push({
                             pathname: '/(main)/stat/match-stats',
