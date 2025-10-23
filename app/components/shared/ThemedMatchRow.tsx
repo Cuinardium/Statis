@@ -17,6 +17,7 @@ import { useDeleteMatch, useMatchPlayers } from "@/hooks/matches.hooks";
 import { useUserRole } from "@/hooks/institution-members.hooks";
 import { useEffect, useRef, useState } from "react";
 import Toast from "react-native-toast-message";
+import { logger } from "@/utils/logger";
 
 type ThemedMatchRowProps = {
   pressable?: boolean;
@@ -231,7 +232,7 @@ export default function ThemedMatchRow({
     ? theme.greenChipBackground
     : theme.redChipBackground;
 
-  const formatedMatchDate = matchDate.toLocaleDateString("en-GB", {
+  const formatedMatchDate = matchDate.toLocaleDateString("es-AR", {
     day: "2-digit",
     month: "2-digit",
     year: "2-digit",

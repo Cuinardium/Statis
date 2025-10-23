@@ -14,6 +14,8 @@ import {ThemedView} from "@/components/shared/ThemedView";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import ThemedPlayerRow from "@/components/shared/ThemedPlayerRow";
 import {useUserRole} from "@/hooks/institution-members.hooks";
+import { logger } from "@/utils/logger";
+import { parseLocalDateTime } from "@/utils/dateUtils";
 
 export default function MatchDetailScreen() {
     const router = useRouter();
@@ -58,7 +60,7 @@ export default function MatchDetailScreen() {
                     team={teamName}
                     opponent={match?.opponent!}
                     location={match?.location!}
-                    matchDate={new Date(match?.datetime!)}
+                    matchDate={parseLocalDateTime(match?.datetime!)}
                     userId={user?.id!}
                 />
 

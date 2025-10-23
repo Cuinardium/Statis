@@ -13,6 +13,7 @@ import ThemedDateTimePicker from "@/components/shared/ThemedDateTimePicker";
 import {IconSymbol} from "@/components/ui/IconSymbol";
 import {Colors} from "@/constants/Colors";
 import Toast from 'react-native-toast-message';
+import { formatLocalDateTime } from '@/utils/dateUtils';
 
 export default function EditMatchScreen() {
 
@@ -111,7 +112,7 @@ export default function EditMatchScreen() {
             matchId: +matchId,
             data: {
                 opponent,
-                datetime: date.toISOString(),
+                datetime: formatLocalDateTime(date),
                 location,
             },
         });

@@ -86,3 +86,27 @@ export const formatISOToDMY = (isoDateString: string): string => {
     return 'Fecha inválida';
   }
 };
+
+
+// Ignores UTC
+export function parseLocalDateTime(naiveIso: string): Date {
+  // Split parts manually and construct in local time
+  const [datePart, timePart] = naiveIso.split("T");
+  const [year, month, day] = datePart.split("-").map(Number);
+  const [hour, minute, second] = timePart.split(":").map(Number);
+  return new Date(year, month - 1, day, hour, minute, second || 0);
+}
+
+
+export function formatLocalDateTime(date: Date): string {
+  // output: "YYYY-MM-DDTHH:mm:ss" (no timezone)
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return (
+    `${date.getFullYear()}-` +
+    `${pad(date.getMonth() + 1)}-` +
+    `${pad(date.getDate())}T` +
+    `${pad(date.getHours())}:` +
+    `${pad(date.getMinutes())}:` +
+    `${pad(date.getSeconds())}`
+  );
+}
