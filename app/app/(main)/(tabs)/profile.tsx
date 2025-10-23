@@ -1,6 +1,5 @@
 import React from "react";
-import { View, Text, ScrollView, ActivityIndicator } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
+import { View, ScrollView, ActivityIndicator } from "react-native";
 import { useCurrentUser } from "@/hooks/users.hooks";
 import { useUserInstitution } from "@/hooks/institutions.hooks";
 import { useUserTeams } from "@/hooks/teams.hooks";
@@ -9,9 +8,12 @@ import { translateUserRole } from "@/utils/enumTranslations";
 import { parseLocalDate } from "@/utils/dateUtils";
 import tw from "twrnc";
 import SignOutButton from "@/components/auth/SignOutButton";
-import { StatusBar } from "expo-status-bar";
+import { ThemedView } from "@/components/shared/ThemedView";
 import { ThemedCard } from "@/components/shared/ThemedCard";
 import { ThemedText } from "@/components/shared/ThemedText";
+import { useColorScheme } from "@/hooks/useColorScheme";
+import { Colors } from "@/constants/Colors";
+import { MaterialIcons } from "@expo/vector-icons";
 
 export default function ProfileScreen() {
   const { data: user, isPending: isPendingUser } = useCurrentUser();
@@ -20,6 +22,8 @@ export default function ProfileScreen() {
 
   const { role, isLoading: isPendingRole } = useUserRole();
   const isAdmin = role === "ADMIN" || role === "CREATOR";
+  const colorScheme = useColorScheme();
+  const theme = Colors[colorScheme ?? 'dark'];
 
   const getRoleIcon = (role?: string) => {
     switch (role) {
@@ -35,10 +39,10 @@ export default function ProfileScreen() {
 
   if (isPendingUser || isPendingRole || !user) {
     return (
-      <View style={tw`flex-1 items-center justify-center bg-black`}>
-        <ActivityIndicator size="large" color="#22c55e" />
-        <Text style={tw`text-green-500 text-lg mt-4`}>Cargando perfil...</Text>
-      </View>
+      <ThemedView style={tw`flex-1 items-center justify-center`}>
+        <ActivityIndicator  color={theme.primary} size="large" />
+        <ThemedText type="body_01" style={tw`mt-4`}>Cargando perfil...</ThemedText>
+      </ThemedView>
     );
   }
 
@@ -50,9 +54,7 @@ export default function ProfileScreen() {
   });
 
   return (
-    <View style={tw`flex-1 bg-black`}>
-      <StatusBar style="light" />
-
+    <ThemedView style={tw`flex-1`}>
       {/* Fixed Header Section */}
       <View style={tw`pt-12 pb-6 px-6`}>
         {/* Sign Out Button - Top Right */}
@@ -63,20 +65,26 @@ export default function ProfileScreen() {
         {/* Profile Header - Fixed */}
         <View style={tw`items-center`}>
           <View
-            style={tw`w-24 h-24 bg-green-500/20 rounded-full items-center justify-center mb-4`}
+            style={[
+              tw`w-24 h-24 rounded-full items-center justify-center mb-4`,
+              { backgroundColor: `${theme.primary}20` }
+            ]}
           >
-            <MaterialIcons name="account-circle" size={48} color="#22c55e" />
+            <MaterialIcons name="account-circle" size={48} color={theme.primary} />
           </View>
 
-          <Text style={tw`text-white text-2xl font-bold text-center mb-2`}>
+          <ThemedText type="title" style={tw`text-center mb-2`}>
             {user.name}
-          </Text>
+          </ThemedText>
 
           <View
-            style={tw`flex-row items-center bg-gray-900 px-3 py-1 rounded-full`}
+            style={[
+              tw`flex-row items-center px-3 py-1 rounded-full`,
+              { backgroundColor: theme.card }
+            ]}
           >
-            <MaterialIcons name="email" size={14} color="#9ca3af" />
-            <Text style={tw`text-gray-400 text-sm ml-2`}>{user.email}</Text>
+            <MaterialIcons name="email" size={14} color={theme.primary} />
+            <ThemedText type="body_02" style={tw`ml-2`}>{user.email}</ThemedText>
           </View>
         </View>
       </View>
@@ -87,51 +95,60 @@ export default function ProfileScreen() {
           {/* Institution Info */}
           <ThemedCard style={tw`mb-6`}>
             <View style={tw`flex-row items-center mb-3`}>
-              <View style={tw`bg-green-500/20 p-2 rounded-lg mr-3`}>
-                <MaterialIcons name="business" size={20} color="#22c55e" />
+              <View style={[
+                tw`p-2 rounded-lg mr-3`,
+                { backgroundColor: `${theme.primary}20` }
+              ]}>
+                <MaterialIcons name="business" size={20} color={theme.primary} />
               </View>
-              <Text style={tw`text-white text-lg font-semibold`}>
+              <ThemedText type="subtitle">
                 Institución
-              </Text>
+              </ThemedText>
             </View>
             {isPendingInstitution ? (
-              <ActivityIndicator size="small" color="#22c55e" />
+              <ActivityIndicator color={theme.primary} size="small" />
             ) : institution ? (
               <>
-                <Text style={tw`text-gray-300 text-base mb-2`}>
+                <ThemedText type="body_01" style={tw`mb-2`}>
                   {institution.name}
-                </Text>
+                </ThemedText>
                 <View style={tw`flex-row items-center mb-2`}>
                   <MaterialIcons
                     name={getRoleIcon(role)}
                     size={16}
-                    color={isAdmin ? "#22c55e" : "#9ca3af"}
+                    color={isAdmin ? theme.primary : theme.icon}
                   />
-                  <Text
-                    style={tw`text-sm ml-2 font-medium ${isAdmin ? "text-green-500" : "text-gray-400"
-                      }`}
+                  <ThemedText
+                    type="body_02"
+                    style={[
+                      tw`ml-2`,
+                      { color: isAdmin ? theme.primary : theme.textBody02 }
+                    ]}
                   >
                     {role ? translateUserRole(role) : "Miembro"}
-                  </Text>
+                  </ThemedText>
                 </View>
               </>
             ) : (
-              <Text style={tw`text-gray-400 text-sm`}>
+              <ThemedText type="body_02">
                 No perteneces a ninguna institución
-              </Text>
+              </ThemedText>
             )}
           </ThemedCard>
 
           {/* Teams Info */}
           <ThemedCard style={tw`mb-6`}>
             <View style={tw`flex-row items-center mb-3`}>
-              <View style={tw`bg-green-500/20 p-2 rounded-lg mr-3`}>
-                <MaterialIcons name="group" size={20} color="#22c55e" />
+              <View style={[
+                tw`p-2 rounded-lg mr-3`,
+                { backgroundColor: `${theme.primary}20` }
+              ]}>
+                <MaterialIcons name="group" size={20} color={theme.primary} />
               </View>
-              <Text style={tw`text-white text-lg font-semibold`}>Equipos</Text>
+              <ThemedText type="subtitle">Equipos</ThemedText>
             </View>
             {isPendingTeams ? (
-              <ActivityIndicator size="small" color="#22c55e" />
+              <ActivityIndicator color={theme.primary} size="small" />
             ) : userTeams && userTeams.length > 0 ? (
               userTeams
                 .filter(
@@ -141,19 +158,22 @@ export default function ProfileScreen() {
                 .map((team, index) => (
                   <View
                     key={team.id}
-                    style={tw`mb-3 last:mb-0 p-3 bg-gray-900/30 rounded-lg ${index > 0 ? "mt-2" : ""}`}
+                    style={[
+                      tw`mb-3 last:mb-0 p-3 rounded-lg ${index > 0 ? "mt-2" : ""}`,
+                      { backgroundColor: `${theme.card}50` }
+                    ]}
                   >
-                    <Text style={tw`text-gray-300 text-base font-medium`}>
+                    <ThemedText type="body_01_sm">
                       {team.name}
-                    </Text>
+                    </ThemedText>
                   </View>
                 ))
             ) : !isAdmin ? (
-              <ThemedText type={"body_01_sm"}>
+              <ThemedText type="body_01_sm">
                 Podes agregar equipos en la tab de org
               </ThemedText>
             ) : (
-              <ThemedText type={"body_01_sm"}>
+              <ThemedText type="body_01_sm">
                 No perteneces a ningún equipo
               </ThemedText>
             )}
@@ -162,27 +182,30 @@ export default function ProfileScreen() {
           {/* Personal Info */}
           <ThemedCard>
             <View style={tw`flex-row items-center mb-3`}>
-              <View style={tw`bg-green-500/20 p-2 rounded-lg mr-3`}>
+              <View style={[
+                tw`p-2 rounded-lg mr-3`,
+                { backgroundColor: `${theme.primary}20` }
+              ]}>
                 <MaterialIcons
                   name="calendar-today"
                   size={20}
-                  color="#22c55e"
+                  color={theme.primary}
                 />
               </View>
-              <Text style={tw`text-white text-lg font-semibold`}>
+              <ThemedText type="subtitle">
                 Información Personal
-              </Text>
+              </ThemedText>
             </View>
             <View style={tw`flex-row items-center`}>
-              <MaterialIcons name="calendar-today" size={16} color="#9ca3af" />
-              <Text style={tw`text-gray-400 text-sm ml-2`}>
+              <MaterialIcons name="calendar-today" size={16} color={theme.textBody02} />
+              <ThemedText type="body_02" style={tw`ml-2`}>
                 Fecha de nacimiento:
-              </Text>
-              <Text style={tw`text-gray-300 text-sm ml-2`}>{dateStr}</Text>
+              </ThemedText>
+              <ThemedText type="body_02" style={tw`ml-2`}>{dateStr}</ThemedText>
             </View>
           </ThemedCard>
         </View>
       </ScrollView>
-    </View>
+    </ThemedView>
   );
 }
