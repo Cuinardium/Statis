@@ -1,5 +1,5 @@
 import React from "react";
-import { View, ScrollView, TouchableOpacity } from "react-native";
+import { View, ScrollView, TouchableOpacity, useColorScheme } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import tw from "twrnc";
@@ -17,6 +17,8 @@ import { StatsFallback } from "@/components/stats/StatsFallback";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import { useMatch } from "@/hooks/matches.hooks";
 import { MatchAssignmentsListModal } from "@/components/stats/MatchAssignmentsListModal";
+import { Colors } from "@/constants/Colors";
+import { useTeam } from "@/hooks/teams.hooks";
 
 export default function MatchStatsScreen() {
   const router = useRouter();
@@ -27,11 +29,18 @@ export default function MatchStatsScreen() {
     institutionId: string;
   }>();
 
+  const colorScheme = useColorScheme();
+  const theme = Colors[colorScheme ?? "dark"];
+
+  console.log('params', params);
+
   const matchId = params.matchId ? parseInt(params.matchId) : 0;
   const teamId = params.teamId ? parseInt(params.teamId) : 0;
   const institutionId = params.institutionId
     ? parseInt(params.institutionId)
     : 0;
+
+  const { data: team } = useTeam(institutionId, teamId);
 
   const { stats, isPending, error } = useMatchStats(
     institutionId,
@@ -43,6 +52,9 @@ export default function MatchStatsScreen() {
     isPending: isPendingMatch,
     error: matchError,
   } = useMatch(institutionId, teamId, matchId);
+
+  console.log('match', match);
+  console.log('stats', stats);
   
 
   const handleAssignmentPress = (playerId: number) => {
@@ -80,9 +92,9 @@ export default function MatchStatsScreen() {
         <View style={tw`px-6 py-4 flex-row items-center justify-between`}>
           <View style={tw`flex-row items-center`}>
             <TouchableOpacity onPress={() => router.back()} style={tw`mr-4`}>
-              <IconSymbol name="chevron.left" size={24} color="white" />
+              <IconSymbol name="chevron.left" size={24} color={theme.primary} />
             </TouchableOpacity>
-            <ThemedText type="title">vs {match?.opponent}</ThemedText>
+            <ThemedText type="headline_02">{team?.name || ''} vs {match?.opponent}</ThemedText>
           </View>
         </View>
 
