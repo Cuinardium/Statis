@@ -64,7 +64,7 @@ export default function TeamStatsScreen() {
     });
   };
 
-  if (isPending || isPendingStats || !stats) {
+  if (isPending || isPendingStats) {
     return (
       <ThemedView style={tw`flex-1 items-center justify-center`}>
         <ThemedText>Cargando estadísticas del equipo...</ThemedText>
@@ -74,9 +74,19 @@ export default function TeamStatsScreen() {
 
   if (error || statsError) {
     return (
-      <ThemedView style={tw`flex-1 items-center justify-center`}>
-        <ThemedText>Error al cargar estadísticas del equipo</ThemedText>
-      </ThemedView>
+        <ThemedView style={tw`flex-1 items-center justify-center`}>
+          <ThemedText>Error al cargar estadísticas del equipo</ThemedText>
+        </ThemedView>
+    );
+  }
+  
+  if(!stats) {
+    return (
+        <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
+          <ThemedText style={tw`text-center`}>
+            {"Todavia no hay estadísticas del equipo.\nCuando se carguen para los partidos las vas a poder ver acá."}
+          </ThemedText>
+        </ThemedView>
     );
   }
 
