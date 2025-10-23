@@ -23,7 +23,7 @@ type ThemedMatchRowProps = {
 };
 
 export default function ThemedMatchRow({
-                                            pressable = true,
+                                           pressable = true,
                                            institutionId,
                                            teamId,
                                            matchId,
@@ -56,6 +56,27 @@ export default function ThemedMatchRow({
             { cancelable: true }
         )
     };
+
+    const handleCardPress = () => {
+        router.push({
+            pathname: "/match/detail",
+            params: {
+                teamId,
+                matchId
+            }
+        });
+    }
+
+    const handleEditPress = () => {
+        router.push({
+            pathname: "/match/edit",
+            params: {
+                institutionId,
+                teamId,
+                matchId
+            }
+        });
+    }
 
     const SkeletonOpacityStart = 1
     const SkeletonOpacityTarget = 0.15
@@ -158,60 +179,59 @@ export default function ThemedMatchRow({
 
     const title = team + " vs " + opponent
 
-    return (
-        <Pressable onPress={pressable? () =>
-            router.push({
-                pathname: "/match/detail",
-                params: {
-                    teamId,
-                    matchId
-                }
-            }):()=>{}
-        }>
-            <ThemedCard style={tw`mb-2`}>
-                <View style={tw`flex`}>
-                    <View style={tw`flex-row justify-between`}>
-                        <ThemedText type={"subtitle"}>
-                            {title}
-                        </ThemedText>
-                        {pressable && isAdmin && <View style={tw`flex-row`}>
-                            {/*// TODO: add action on button*/}
-                            <Pressable onPress={() => console.log("edit - pressed")}>
-                                <IconSymbol name={"pencil"} color={theme.primary} size={24}/>
-                            </Pressable>
-                            <View style={tw`px-1`}/>
-                            <Pressable onPress={() => handleDeleteMatch()}>
-                                <IconSymbol name={"trash"} color={theme.error} size={24}/>
-                            </Pressable>
-                        </View>
-                        }
+    const card = (
+        <ThemedCard style={tw`mb-2`}>
+            <View style={tw`flex`}>
+                <View style={tw`flex-row justify-between`}>
+                    <ThemedText type={"subtitle"}>
+                        {title}
+                    </ThemedText>
+                    {pressable && isAdmin && <View style={tw`flex-row`}>
+                        <Pressable onPress={() => handleEditPress()}>
+                            <IconSymbol name={"pencil"} color={theme.primary} size={24}/>
+                        </Pressable>
+                        <View style={tw`px-1`}/>
+                        <Pressable onPress={() => handleDeleteMatch()}>
+                            <IconSymbol name={"trash"} color={theme.error} size={24}/>
+                        </Pressable>
                     </View>
-                    <View style={tw`flex-row justify-between`}>
-                        <View style={tw`flex`}>
-                            <View style={[tw`flex-row py-2 rounded-lg items-center `]}>
-                                <IconSymbol name={"location"} color={theme.icon} size={iconSize}/>
-                                <ThemedText style={tw`pl-2`}>{location}</ThemedText>
-                            </View>
-                            <View style={tw`flex-row`}>
-                                {!isAdmin && <View
-                                    style={[{backgroundColor: onPlayerListBackground}, tw`rounded-lg`]}>
-                                    <ThemedText style={tw`px-2 py-1`}>{onPlayerListStatusText}</ThemedText>
-                                </View>
-                                }
-                                {isAdmin && <View style={[tw`rounded-lg`, { backgroundColor: listCompleteBackground }]}>
-                                    <ThemedText style={tw`px-2 py-1`}>{`${listCompleteStatusText} : ${playerCount}/16`}</ThemedText>
-                                </View>
-                                }
-                                <View/>
-                            </View>
+                    }
+                </View>
+                <View style={tw`flex-row justify-between`}>
+                    <View style={tw`flex`}>
+                        <View style={[tw`flex-row py-2 rounded-lg items-center `]}>
+                            <IconSymbol name={"location"} color={theme.icon} size={iconSize}/>
+                            <ThemedText style={tw`pl-2`}>{location}</ThemedText>
                         </View>
-                        <View style={tw`items-end justify-end`}>
-                            <ThemedText> {formatedMatchDate}</ThemedText>
-                            <ThemedText type={"title"}>{formatedMatchTime}</ThemedText>
+                        <View style={tw`flex-row`}>
+                            {!isAdmin && <View
+                                style={[{backgroundColor: onPlayerListBackground}, tw`rounded-lg`]}>
+                                <ThemedText style={tw`px-2 py-1`}>{onPlayerListStatusText}</ThemedText>
+                            </View>
+                            }
+                            {isAdmin && <View style={[tw`rounded-lg`, { backgroundColor: listCompleteBackground }]}>
+                                <ThemedText style={tw`px-2 py-1`}>{`${listCompleteStatusText} : ${playerCount}/16`}</ThemedText>
+                            </View>
+                            }
+                            <View/>
                         </View>
+                    </View>
+                    <View style={tw`items-end justify-end`}>
+                        <ThemedText> {formatedMatchDate}</ThemedText>
+                        <ThemedText type={"title"}>{formatedMatchTime}</ThemedText>
                     </View>
                 </View>
-            </ThemedCard>
-        </Pressable>
+            </View>
+        </ThemedCard>
     );
+
+    if(pressable) {
+        return (
+            <Pressable onPress={()=> handleCardPress()}>
+                {card}
+            </Pressable>
+        );
+    }
+
+    return card;
 }

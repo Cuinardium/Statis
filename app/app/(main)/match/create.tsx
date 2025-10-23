@@ -65,8 +65,9 @@ export default function CreateMatchScreen() {
 
         if (!opponent?.trim()) {
             newErrors.opponent = "El oponente no puede estar vacío.";
-        } else if (opponent.length > 100)
+        } else if (opponent.length > 100) {
             newErrors.opponent = "El nombre del oponente no puede tener más de 100 caracteres.";
+        }
 
         if (!location?.trim()) {
             newErrors.location = "La ubicación no puede estar vacía.";

@@ -6,6 +6,7 @@ export default function MatchLayout() {
         <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="detail" />
             <Stack.Screen name="create" />
+            <Stack.Screen name="edit" />
             <Stack.Screen name="edit-summoned" />
         </Stack>
     );
