@@ -27,7 +27,7 @@ import {
 } from "@/components/institutions/MembersSortModal";
 import { CreateTeamModal } from "@/components/teams/CreateTeamModal";
 
-export default function OrganizationsScreen() {
+export default function OrganizationScreen() {
   const router = useRouter();
   const { institution, institutionId } = useUserInstitution();
   const [showEditModal, setShowEditModal] = useState(false);
