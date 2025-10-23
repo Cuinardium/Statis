@@ -73,7 +73,7 @@ const SignOutButton: React.FC<SignOutButtonProps> = ({ onSignOut }) => {
             <Text style={tw`text-white text-lg mb-6 text-center`}>
               ¿Estás seguro de que quieres cerrar sesión?
             </Text>
-            <View style={tw`flex-row justify-end`}>
+            <View style={tw`flex-row justify-center`}>
               <TouchableOpacity
                 style={tw`bg-red-600 px-4 py-2 rounded-lg`}
                 onPress={confirmSignOut}
