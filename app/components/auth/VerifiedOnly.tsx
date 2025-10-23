@@ -5,7 +5,6 @@ import { useAuth } from "@/providers/AuthProvider";
 import { UsersService } from "@/api/users.service";
 import { UserRecoveryService } from "@/services/userRecovery.service";
 import Toast from "react-native-toast-message";
-import { logger } from "@/utils/logger";
 
 interface VerifiedOnlyProps {
   children?: React.ReactNode;
@@ -25,21 +24,11 @@ export function VerifiedOnly({ children }: VerifiedOnlyProps) {
     }
   }, [user, isEmailVerified, isLoading, router]);
 
-  if (isLoading) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" />
-        <Text style={{ marginTop: 10 }}>Checking authentication...</Text>
-      </View>
-    );
-  }
-
   const [checking, setChecking] = useState(true);
   const [counter, setCounter] = useState(0);
 
   useEffect(() => {
     let attemptedRecovery = false;
-    logger.debug(counter);
     setCounter(counter + 1);
     async function verifyOrRecoverUser() {
       // Only run if user is authenticated and verified
@@ -92,6 +81,7 @@ export function VerifiedOnly({ children }: VerifiedOnlyProps) {
     }
   }, [user, isEmailVerified, isLoading, checking, router]);
 
+
   if (isLoading || checking) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -105,7 +95,7 @@ export function VerifiedOnly({ children }: VerifiedOnlyProps) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
         <ActivityIndicator size="large" />
-        <Text style={{ marginTop: 10 }}>Redirecting...</Text>
+        <Text style={{ marginTop: 10 }}>Redirigiendo...</Text>
       </View>
     );
   }

@@ -25,7 +25,6 @@ export class StatsService {
     matchId: number,
   ): Promise<MatchStatsDto> {
     const url = `institutions/${institutionId}/teams/${teamId}/matches/${matchId}/stats`;
-    logger.debug(`API Call: GET ${url} - MOCKED`);
 
     try {
       const response = await axiosInstance.get(
@@ -50,7 +49,7 @@ export class StatsService {
     teamId: number,
   ): Promise<TeamStatsDto> {
     const url = `institutions/${institutionId}/teams/${teamId}/stats`;
-    logger.debug(`API Call: GET ${url} - MOCKED`);
+    logger.debug(`API Call: GET ${url}`);
 
     try {
       const response = await axiosInstance.get(url);
@@ -75,7 +74,7 @@ export class StatsService {
     memberId: number,
   ): Promise<TeamMemberStatsDto> {
     const url = `institutions/${institutionId}/teams/${teamId}/members/${memberId}/stats`;
-    logger.debug(`API Call: GET ${url} - MOCKED`);
+    logger.debug(`API Call: GET ${url}`);
 
     try {
       const response = await axiosInstance.get(url);
@@ -102,7 +101,7 @@ export class StatsService {
     playerId: number,
   ): Promise<MatchAssignmentStatsDto> {
     const url = `institutions/${institutionId}/teams/${teamId}/matches/${matchId}/players/${playerId}/stats`;
-    logger.debug(`API Call: GET ${url} - MOCKED`);
+    logger.debug(`API Call: GET ${url}`);
 
     try {
       const response = await axiosInstance.get(url);
