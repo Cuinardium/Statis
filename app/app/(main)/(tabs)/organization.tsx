@@ -148,7 +148,7 @@ export default function OrganizationScreen() {
               onPress={() => setActiveTab("equipo")}
               style={tw`flex-1 items-center`}
             >
-              <Text style={tw`text-white text-lg font-medium`}>Equipo</Text>
+              <Text style={tw`text-white text-lg font-medium`}>Equipos</Text>
             </TouchableOpacity>
           </View>
 
