@@ -61,6 +61,7 @@ export default function ThemedMatchRow({
         router.push({
             pathname: "/match/detail",
             params: {
+                institutionId,
                 teamId,
                 matchId
             }
