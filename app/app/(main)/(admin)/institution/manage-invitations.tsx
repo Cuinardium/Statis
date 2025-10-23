@@ -16,7 +16,6 @@ import {
 import InvitationList from "@/components/invitations/InvitationList";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import CreateInvitationModal from "@/components/invitations/CreateInvitationModal";
-import { AdminOnly } from "@/components/auth/AdminOnly";
 
 export default function ManageInvitations() {
   const router = useRouter();
@@ -62,7 +61,6 @@ export default function ManageInvitations() {
   };
 
   return (
-    <AdminOnly>
       <SafeAreaView style={tw`flex-1 bg-black`}>
         <View style={tw`flex-1 px-6 py-10`}>
           <View style={tw`flex-row items-center mb-6`}>
@@ -112,6 +110,5 @@ export default function ManageInvitations() {
           </TouchableOpacity>
         </View>
       </SafeAreaView>
-    </AdminOnly>
   );
 }

@@ -59,7 +59,7 @@ export default function OrganizationScreen() {
 
   // Get current user data to determine their role
   const { data: currentUser } = useCurrentUser();
-  const { role: currentUserRole } = useUserRole();
+  const { role, isLoading } = useUserRole();
 
   const handleEditPress = () => {
     setShowEditModal(true);
@@ -111,6 +111,8 @@ export default function OrganizationScreen() {
     });
   }, [members, sortBy, sortOrder]);
 
+  const isAdmin = (role === "CREATOR" || role === "ADMIN")
+
   return (
     <SafeAreaView style={tw`flex-1 bg-black`}>
       <View style={tw`flex-1 px-6 py-10`}>
@@ -119,7 +121,7 @@ export default function OrganizationScreen() {
           <Text style={tw`text-white text-2xl font-bold mr-3`}>
             {institution?.name || "Cargando..."}
           </Text>
-          {(currentUserRole === "ADMIN" || currentUserRole === "CREATOR") && (
+          {isAdmin && (
             <TouchableOpacity onPress={handleEditPress}>
               <IconSymbol name="pencil" size={24} color="#22c55e" />
             </TouchableOpacity>
@@ -185,13 +187,15 @@ export default function OrganizationScreen() {
                   Miembros
                 </Text>
                 <View style={tw`flex-row items-center`}>
-                  {(currentUserRole === "CREATOR" ||
-                    currentUserRole === "ADMIN") && (
+                  {isAdmin && (
                     <TouchableOpacity
                       onPress={() =>
-                        router.push(
-                          `/institution/manage-invitations?institutionId=${institutionId}`,
-                        )
+                          router.push({
+                            pathname: "/institution/manage-invitations",
+                            params: {
+                              institutionId
+                            },
+                          })
                       }
                     >
                       <Text style={tw`text-green-500 underline mr-4`}>
@@ -230,7 +234,7 @@ export default function OrganizationScreen() {
                       userId={item.userId}
                       role={item.role}
                       institutionId={institutionId || 0}
-                      currentUserRole={currentUserRole}
+                      currentUserRole={role}
                       currentUserId={currentUser?.id}
                     />
                   )}
@@ -306,7 +310,7 @@ export default function OrganizationScreen() {
 
         {/* Floating Action Button for Teams - Only show for admins and creators when in teams tab */}
         {activeTab === "equipo" &&
-          (currentUserRole === "ADMIN" || currentUserRole === "CREATOR") && (
+          isAdmin && (
             <TouchableOpacity
               style={tw`absolute bottom-6 right-6 w-16 h-16 bg-green-600 rounded-full items-center justify-center shadow-lg`}
               onPress={handleCreateTeamPress}
@@ -316,15 +320,14 @@ export default function OrganizationScreen() {
           )}
 
         {/* Edit Modal */}
-        {currentUserRole === "ADMIN" ||
-          (currentUserRole === "CREATOR" && (
+        {isAdmin && (
             <EditInstitutionModal
               visible={showEditModal}
               institutionId={institutionId}
               currentName={institution?.name || ""}
               onClose={() => setShowEditModal(false)}
             />
-          ))}
+          )}
 
         {/* Sorting Modal */}
         <MembersSortModal
@@ -338,7 +341,7 @@ export default function OrganizationScreen() {
         />
 
         {/* Create Team Modal */}
-        {(currentUserRole === "CREATOR" || currentUserRole === "ADMIN") && (
+        {isAdmin && (
           <CreateTeamModal
             visible={showCreateTeamModal}
             institutionId={institutionId}
