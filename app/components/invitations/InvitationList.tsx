@@ -79,7 +79,7 @@ const InvitationList: React.FC<InvitationListProps> = ({
   }
 
   return (
-    <View style={tw`w-full max-h-80`}>
+    <View style={tw`w-full h-full`}>
       <FlatList
         data={invitations}
         keyExtractor={(item) => item.id.toString()}
