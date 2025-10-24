@@ -2,13 +2,15 @@ import { useRegister } from "@/hooks/users.hooks";
 import { RegistrationStorage } from "@/utils/registrationStorage";
 import { useRouter } from "expo-router";
 import React, { useState, useEffect } from "react";
-import { TouchableOpacity, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useAuth } from "@/providers/AuthProvider";
 import RegisterForm, {
   RegisterFormFields,
 } from "@/components/auth/RegisterForm";
 import { convertDMYToISO } from "@/utils/dateUtils";
 import tw from "twrnc";
+import StatisTextButton from "@/components/buttons/StatisTextButton";
+import {ThemedText} from "@/components/shared/ThemedText";
 
 export default function Register() {
   const [loading, setLoading] = useState(false);
@@ -109,10 +111,11 @@ export default function Register() {
 
         {/* Login Link */}
         <View style={tw`items-center mt-8`}>
-          <Text style={tw`text-gray-400 mb-2`}>¿Ya tienes una cuenta?</Text>
-          <TouchableOpacity onPress={handleNavigateToLogin}>
-            <Text style={tw`text-green-500 font-semibold`}>Iniciar sesión</Text>
-          </TouchableOpacity>
+          <ThemedText type={"body_02"} style={tw`mb-2`}>¿Ya tienes una cuenta?</ThemedText>
+          <StatisTextButton
+              text={"Iniciar sesión"}
+              onPress={handleNavigateToLogin}
+          />
         </View>
       </View>
     </View>

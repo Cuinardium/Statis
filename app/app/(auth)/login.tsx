@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React from "react";
-import {Text, TouchableOpacity, View, ScrollView, useColorScheme, Pressable} from "react-native";
+import {Text, View, useColorScheme, Pressable} from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -13,6 +13,7 @@ import PasswordInput from "@/components/ui/PasswordInput";
 import {ThemedView} from "@/components/shared/ThemedView";
 import {ThemedText} from "@/components/shared/ThemedText";
 import {Colors} from "@/constants/Colors";
+import StatisTextButton from "@/components/buttons/StatisTextButton";
 
 // Zod validation schema
 const loginSchema = z.object({
@@ -66,7 +67,7 @@ export default function Login() {
           <ThemedText type={"title"} style={tw`mb-2`}>
             Iniciar Sesión
           </ThemedText>
-          <ThemedText type={"body_01_sm"} style={[tw`text-center`]}>
+          <ThemedText type={"body_02"} style={[tw`text-center`]}>
             Ingresa tus credenciales para continuar
           </ThemedText>
         </View>
@@ -143,29 +144,23 @@ export default function Login() {
 
         {/* Forgot Password Link */}
         <View style={tw`items-center mb-4`}>
-          <TouchableOpacity
-            onPress={() => router.push("/(auth)/reset-password" as any)}
-            disabled={isSubmitting}
-          >
-            <Text style={tw`text-green-500 font-semibold text-sm`}>
-              ¿Olvidaste tu contraseña?
-            </Text>
-          </TouchableOpacity>
+          <StatisTextButton
+              text={"¿Olvidaste tu contraseña?"}
+              onPress={() => router.push("/(auth)/reset-password" as any)}
+              disabled={isSubmitting}
+          />
         </View>
 
         {/* Register Link */}
         <View style={tw`items-center`}>
-          <Text style={tw`text-gray-400 mb-1 text-sm`}>
+          <ThemedText type={"body_02"} style={tw`mb-2`}>
             ¿No tienes una cuenta?
-          </Text>
-          <TouchableOpacity
-            onPress={() => router.push("/(auth)/register")}
-            disabled={isSubmitting}
-          >
-            <Text style={tw`text-green-500 font-semibold text-sm`}>
-              Crear cuenta nueva
-            </Text>
-          </TouchableOpacity>
+          </ThemedText>
+          <StatisTextButton
+              text={"Crear cuenta nueva"}
+              onPress={() => router.push("/(auth)/register")}
+              disabled={isSubmitting}
+          />
         </View>
       </View>
     </ThemedView>
