@@ -18,6 +18,7 @@ export const Colors = {
     placeholderTextColor: '#6b7280',        //S for inputs
     background: '#fff',                     // app background
     primary: '#00a63e',
+    primary500: '#22c55e',
     tint:'#00a63e',
     card: 'rgba(210, 210, 210, 0.5)',
     icon: '#687076',
@@ -45,6 +46,7 @@ export const Colors = {
     placeholderTextColor: '#6b7280',
     background: '#000',
     primary: '#00a63e',
+    primary500: '#22c55e',
     tint:'#00a63e',
     card: 'rgba(28, 36, 51, 0.5)',
     icon: '#9ca3af',

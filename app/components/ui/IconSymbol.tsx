@@ -41,6 +41,7 @@ const MAPPING = {
   'person.2.slash.fill':'group-off',
   'person.2.fill':'people',
   'exclamationmark.circle.fill': 'error',
+  'lock.rotation':'lock-reset',
 } as IconMapping;
 
 /**

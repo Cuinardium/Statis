@@ -1,16 +1,19 @@
 import { useRouter } from "expo-router";
 import React from "react";
-import { Text, TouchableOpacity, View, ScrollView } from "react-native";
+import {View, ScrollView, useColorScheme, Pressable} from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import tw from "twrnc";
 import { useAuth } from "@/providers/AuthProvider";
 import { emailSchema } from "@/api/schemas/common.schemas";
 import EmailInput from "@/components/ui/EmailInput";
 import Toast from "react-native-toast-message";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {ThemedText} from "@/components/shared/ThemedText";
+import ThemedButton from "@/components/shared/ThemedButton";
+import {ThemedView} from "@/components/shared/ThemedView";
+import {IconSymbol} from "@/components/ui/IconSymbol";
+import {Colors} from "@/constants/Colors";
 
 // Zod validation schema
 const resetPasswordSchema = z.object({
@@ -57,43 +60,44 @@ export default function ResetPassword() {
     router.replace("/(auth)/login");
   };
 
+  const colorScheme = useColorScheme();
+  const theme = Colors[colorScheme ?? "dark"];
+
   return (
-    <SafeAreaView style={tw`flex-1 bg-black`}>
+    <ThemedView>
       <ScrollView
-        contentContainerStyle={tw`flex-grow justify-center bg-black min-h-full`}
+        contentContainerStyle={tw`flex-grow justify-center min-h-full`}
         keyboardShouldPersistTaps="handled"
       >
         {/* Header */}
         <View style={tw`pb-6 px-6`}>
           <View style={tw`flex-row items-center mb-6`}>
             <View style={tw`flex-1 items-center`}>
-              <View style={tw`bg-green-500/20 p-3 rounded-full mb-3`}>
-                <MaterialIcons name="lock-reset" size={40} color="#22c55e" />
+              <View style={[{backgroundColor: theme.greenChipBackground}, tw`p-3 rounded-full mb-3`]}>
+                <IconSymbol name="lock.rotation" size={40} color={theme.primary} />
               </View>
             </View>
           </View>
           <View style={tw`items-center`}>
-            <Text style={tw`text-white text-2xl font-bold mb-2`}>
+            <ThemedText type={"headline_02"} style={tw`mb-2`}>
               Restablecer Contraseña
-            </Text>
-            <Text style={tw`text-gray-300 text-center text-sm`}>
+            </ThemedText>
+            <ThemedText type={"body_02"} style={tw`text-center`}>
               Ingresa tu correo electrónico para recibir un enlace de
               restablecimiento
-            </Text>
+            </ThemedText>
           </View>
         </View>
 
         {/* Form */}
         <View style={tw`px-6`}>
           {/* Email */}
-          <Text style={tw`text-white text-sm font-medium mb-1`}>
-            Correo Electrónico
-          </Text>
           <Controller
             control={control}
             name="email"
             render={({ field: { onChange, onBlur, value } }) => (
               <EmailInput
+                label={"Correo Electrónico"}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
@@ -103,42 +107,41 @@ export default function ResetPassword() {
               />
             )}
           />
-          <View style={tw`min-h-[20px] mt-1`}>
+          <View style={tw`min-h-[20px] mt-1 mb-3`}>
             {errors.email && (
-              <Text style={tw`text-red-400 text-sm`}>
+              <ThemedText type={"error"}>
                 {errors.email.message}
-              </Text>
+              </ThemedText>
             )}
           </View>
-          <View style={tw`mb-3`} />
 
           {/* Submit Button */}
-          <TouchableOpacity
+          <ThemedButton
             onPress={handleSubmit(onSubmit)}
-            style={tw`${!isSubmitting ? "bg-green-600" : "bg-green-900"} p-3 rounded-xl items-center mb-4 ${!isSubmitting ? "" : "opacity-50"}`}
+            style={tw`p-3 rounded-xl items-center mb-4`}
             disabled={isSubmitting}
           >
-            <Text style={tw`text-white font-semibold text-base`}>
+            <ThemedText type={"button"}>
               {isSubmitting ? "Enviando..." : "Enviar"}
-            </Text>
-          </TouchableOpacity>
+            </ThemedText>
+          </ThemedButton>
 
           {/* Back to Login Link */}
           <View style={tw`items-center`}>
-            <Text style={tw`text-gray-400 mb-1 text-sm`}>
+            <ThemedText type={"body_02"} style={tw`mb-2`}>
               ¿Recordaste tu contraseña?
-            </Text>
-            <TouchableOpacity
+            </ThemedText>
+            <Pressable
               onPress={handleBackToLogin}
               disabled={isSubmitting}
             >
-              <Text style={tw`text-green-500 font-semibold text-sm`}>
+              <ThemedText type={"text_button"}>
                 Volver al inicio de sesión
-              </Text>
-            </TouchableOpacity>
+              </ThemedText>
+            </Pressable>
           </View>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </ThemedView>
   );
 }
