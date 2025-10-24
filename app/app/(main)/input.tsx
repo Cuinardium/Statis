@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef} from 'react';
+import React, { useState, useEffect, useRef, useCallback} from 'react';
 import { View, Text, TouchableOpacity, ScrollView, TextInput, FlatList, ActivityIndicator, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -38,6 +38,7 @@ import { SubstitutionForm } from '@/components/input/SubstitutionForm';
 import { TurnoverForm } from '@/components/input/TurnoverForm';
 import { SideSelectionForm } from '@/components/input/SideSelectionForm';
 import { ThemedLoader } from '@/components/shared/ThemedLoader';
+import ReviewModal from '@/components/input/ReviewModal';
 
 
 type EventParticipant = CreateEventParticipantRequest & {
@@ -145,7 +146,8 @@ export default function MatchInputScreen() {
     teamId as number, 
     matchId as number
   );
-  const [viewMode, setViewMode] = useState<'input' | 'review'>('input');
+  // const [viewMode, setViewMode] = useState<'input' | 'review'>('input');\
+  const [showReviewModal, setShowReviewModal] = useState(false);
   const [editingEventId, setEditingEventId] = useState<number | null>(null);
 
   // Event mutation hooks
@@ -217,7 +219,7 @@ export default function MatchInputScreen() {
     if (isRunning) {
       intervalRef.current = setInterval(() => {
         setSeconds((prev) => prev + 1);
-      }, 100);
+      }, 1000);
     } else {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
@@ -284,11 +286,11 @@ export default function MatchInputScreen() {
   }, [seconds, halfDuration, isRunning]);
 
 
-  const formatTime = (totalSeconds: number): string => {
+  const formatTime = useCallback((totalSeconds: number): string => {
     const mins = Math.floor(totalSeconds / 60);
     const secs = Math.floor(totalSeconds % 60);
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  };
+  }, []);
 
   const toggleTimer = () => {
     if (isMatchFinished) return; // Don't allow timer to start if match is finished
@@ -310,7 +312,10 @@ export default function MatchInputScreen() {
 
   // Event handlers
   const startNewEvent = (kind: EventKind) => {
-    setIsRunning(false);
+    // Only pause timer for TIMEOUT events
+    if (kind === 'TIMEOUT') {
+      setIsRunning(false);
+    }
     setSelectedEventKind(kind);
     setPendingEvent({
       kind,
@@ -397,7 +402,13 @@ export default function MatchInputScreen() {
         }
       }
 
-      // Timer remains paused after event submission
+      // Handle timer based on event type
+      if (event.kind === 'SANCTION' && event.sanction === 'TWO_MIN') {
+        // Pause timer for 2-minute sanctions (don't resume automatically)
+        setIsRunning(false);
+      }
+      // For TIMEOUT and all other events, timer remains in current state
+      
     } catch (error: any) {
       Toast.show({
         type: 'error',
@@ -456,7 +467,8 @@ export default function MatchInputScreen() {
       side: determinedSide,
       participants: mappedParticipants
     });
-    setViewMode('input');
+
+    setShowReviewModal(false);
   };
 
   const finishMatch = () => {
@@ -534,108 +546,7 @@ export default function MatchInputScreen() {
 
     return summary;
   };
-
-  // Render review screen
-  const renderReviewScreen = () => (
-    <View style={tw`flex-1`}>
-      <View style={tw`px-6 py-4`}>
-        <View style={tw`flex-row items-center justify-between mb-4`}>
-          <ThemedText type="subtitle">
-            Eventos Registrados ({registeredEvents.length})
-          </ThemedText>
-          <TouchableOpacity onPress={() => setViewMode('input')}>
-            <Text style={tw`text-green-500 font-semibold`}>+ Agregar</Text>
-          </TouchableOpacity>
-        </View>
-
-        {isLoadingEvents ? (
-          <View style={tw`flex-1 justify-center items-center py-20`}>
-            <ActivityIndicator size="large" color="#22c55e" />
-            <ThemedText  type={"body_01"} style={tw`text-lg mt-4 opacity-60`}>Cargando eventos...</ThemedText>
-          </View>
-        ) : registeredEvents.length === 0 ? (
-          <View style={tw`flex-1 justify-center items-center py-20`}>
-            <MaterialIcons name="event-note" size={64} color={theme.icon} />
-            <ThemedText  type={"body_01"} style={tw`text-lg mt-4 opacity-60`}>No hay eventos registrados</ThemedText>
-            <View style={tw`mt-6`}>
-              <ThemedButton
-                onPress={() => setViewMode('input')}
-                title="Agregar Primer Evento"
-                variant="primary"
-              />
-            </View>
-          </View>
-        ) : (
-          <View>
-            <FlatList
-              data={registeredEvents.sort((a: EventDto, b: EventDto) => a.clockSeconds - b.clockSeconds)}
-              keyExtractor={(item) => item.id.toString()}
-              renderItem={({ item }) => (
-                <ThemedCard style={tw`mb-3`}>
-                  <View style={tw`flex-row items-start justify-between`}>
-                    <View style={tw`flex-1 mr-3`}>
-                      <View style={tw`flex-row items-center mb-2`}>
-                        <View style={tw`${
-                          item.kind === 'SHOT' ? 'bg-blue-600' :
-                          item.kind === 'SANCTION' ? 'bg-red-600' :
-                          item.kind === 'FOUL' ? 'bg-orange-600' :
-                          item.kind === 'SUBSTITUTION' ? 'bg-green-600' :
-                          item.kind === 'TURNOVER' ? 'bg-purple-600' :
-                          item.kind === 'TIMEOUT' ? 'bg-yellow-600' :
-                          'bg-teal-600'
-                        } rounded px-2 py-1 mr-2`}>
-                          <Text style={tw`text-white text-xs font-bold`}>
-                            {formatTime(item.clockSeconds)}
-                          </Text>
-                        </View>
-                        <ThemedText  type={"body_01"}  style={tw`text-base`}>
-                          {eventKindLabels[item.kind]}
-                        </ThemedText>
-                      </View>
-                      <ThemedText  type={"body_01_sm"} style={tw`opacity-70`}>
-                        {getEventSummary(item)}
-                      </ThemedText>
-                    </View>
-                    <View style={tw`flex-row`}>
-                      <TouchableOpacity
-                        onPress={() => editEvent(item)}
-                        style={tw`bg-blue-600 rounded-lg p-2 mr-2`}
-                      >
-                        <MaterialIcons name="edit" size={20} color="white" />
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        onPress={() => deleteEvent(item.id)}
-                        style={tw`bg-red-600 rounded-lg p-2`}
-                      >
-                        <MaterialIcons name="delete" size={20} color="white" />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                </ThemedCard>
-              )}
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={tw`pb-32`}
-            />
-
-            {/* Floating Submit Button */}
-            <View style={[tw`absolute bottom-0 left-0 right-0 p-4 border-t-2`, 
-              { 
-                backgroundColor: colorScheme === 'dark' ? 'rgba(0, 0, 0, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-                borderTopColor: theme.icon 
-              }
-            ]}>
-              <ThemedButton
-                onPress={finishMatch}
-                title="Terminar Partido"
-                variant="primary"
-                style={tw`rounded-xl py-3`}
-              />
-            </View>
-          </View>
-        )}
-      </View>
-    </View>
-  );
+  
 
   if (isLoadingPlayers || !ourPlayers) {
     return <ThemedLoader/>
@@ -689,7 +600,7 @@ export default function MatchInputScreen() {
 
           {/* Review Button */}
           <TouchableOpacity
-            onPress={() => setViewMode(viewMode === 'input' ? 'review' : 'input')}
+            onPress={() => setShowReviewModal(!showReviewModal)}
             style={tw`bg-blue-600 rounded-lg px-3 py-2 relative`}
           >
             <MaterialIcons name="list" size={24} color="white" />
@@ -703,154 +614,135 @@ export default function MatchInputScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Score and Timer - only show in input mode */}
-        {viewMode === 'input' && (
+  {/* Score and Timer - only show in input mode */}
+      {/* Score */}
+      <View style={tw`items-center mb-3`}>
+        <View style={tw`flex-row items-center justify-center`}>
+          <ThemedText type="title" style={tw`text-3xl`}>{homeScore}</ThemedText>
+          <ThemedText type="title" style={tw`text-2xl mx-4 opacity-50`}>-</ThemedText>
+          <ThemedText type="title" style={tw`text-3xl`}>{awayScore}</ThemedText>
+        </View>
+      </View>
+
+      {/* Timer with Duration Button */}
+      <View style={tw`flex-row items-center justify-center mb-2`}>
+        <ThemedText type="title" style={tw`text-2xl font-mono mr-3`}>
+          {formatTime(seconds)}
+        </ThemedText>
+        <TouchableOpacity
+          onPress={toggleHalfDuration}
+          style={tw`bg-gray-800 px-3 py-1.5 rounded-lg ${isMatchFinished ? 'opacity-50' : ''}`}
+          disabled={isMatchFinished}
+        >
+          <Text style={tw`text-green-500 text-sm font-semibold`}>
+            {halfDuration}m
+          </Text>
+        </TouchableOpacity>
+      </View>
+      
+      {/* Timer Controls */}
+      <View style={tw`flex-row items-center justify-center`}>
+        {isMatchFinished ? (
+          <View style={tw`items-center`}>
+            <ThemedText type="subtitle" style={tw`text-red-500 mb-2`}>
+              Partido Terminado
+            </ThemedText>
+            <ThemedText  type={"body_01_sm"} style={tw` opacity-70 mb-3`}>
+              Tiempo total: {halfDuration * 2} minutos
+            </ThemedText>
+            <TouchableOpacity
+              onPress={() => {
+                setSeconds(prev => Math.max(0, prev - 60)); // Go back 1 minute
+                setIsMatchFinished(false); // Allow timer to continue
+              }}
+              style={tw`bg-orange-500 px-4 py-2 rounded-lg`}
+            >
+              <Text style={tw`text-white text-sm font-semibold`}>
+                Seguir Cargando
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
           <>
-            {/* Score */}
-            <View style={tw`items-center mb-3`}>
-              <View style={tw`flex-row items-center justify-center`}>
-                <ThemedText type="title" style={tw`text-3xl`}>{homeScore}</ThemedText>
-                <ThemedText type="title" style={tw`text-2xl mx-4 opacity-50`}>-</ThemedText>
-                <ThemedText type="title" style={tw`text-3xl`}>{awayScore}</ThemedText>
-              </View>
-            </View>
+            <TouchableOpacity
+              onPress={() => adjustTime(-10)}
+              style={tw`bg-gray-800 w-10 h-10 rounded-full items-center justify-center`}
+            >
+              <MaterialIcons name="replay-10" size={20} color="#22c55e" />
+            </TouchableOpacity>
 
-            {/* Timer with Duration Button */}
-            <View style={tw`flex-row items-center justify-center mb-2`}>
-              <ThemedText type="title" style={tw`text-2xl font-mono mr-3`}>
-                {formatTime(seconds)}
-              </ThemedText>
-              <TouchableOpacity
-                onPress={toggleHalfDuration}
-                style={tw`bg-gray-800 px-3 py-1.5 rounded-lg ${isMatchFinished ? 'opacity-50' : ''}`}
-                disabled={isMatchFinished}
-              >
-                <Text style={tw`text-green-500 text-sm font-semibold`}>
-                  {halfDuration}m
-                </Text>
-              </TouchableOpacity>
-            </View>
-            
-            {/* Timer Controls */}
-            <View style={tw`flex-row items-center justify-center`}>
-              {isMatchFinished ? (
-                <View style={tw`items-center`}>
-                  <ThemedText type="subtitle" style={tw`text-red-500 mb-2`}>
-                    Partido Terminado
-                  </ThemedText>
-                  <ThemedText  type={"body_01_sm"} style={tw` opacity-70 mb-3`}>
-                    Tiempo total: {halfDuration * 2} minutos
-                  </ThemedText>
-                  <TouchableOpacity
-                    onPress={() => {
-                      setSeconds(prev => Math.max(0, prev - 60)); // Go back 1 minute
-                      setIsMatchFinished(false); // Allow timer to continue
-                    }}
-                    style={tw`bg-orange-500 px-4 py-2 rounded-lg`}
-                  >
-                    <Text style={tw`text-white text-sm font-semibold`}>
-                      Seguir Cargando
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              ) : (
-                <>
-                  <TouchableOpacity
-                    onPress={() => adjustTime(-10)}
-                    style={tw`bg-gray-800 w-10 h-10 rounded-full items-center justify-center`}
-                  >
-                    <MaterialIcons name="replay-10" size={20} color="#22c55e" />
-                  </TouchableOpacity>
+            <TouchableOpacity
+              onPress={toggleTimer}
+              style={tw`bg-green-600 w-14 h-14 rounded-full items-center justify-center mx-4`}
+            >
+              <MaterialIcons name={isRunning ? 'pause' : 'play-arrow'} size={32} color="white" />
+            </TouchableOpacity>
 
-                  <TouchableOpacity
-                    onPress={toggleTimer}
-                    style={tw`bg-green-600 w-14 h-14 rounded-full items-center justify-center mx-4`}
-                  >
-                    <MaterialIcons name={isRunning ? 'pause' : 'play-arrow'} size={32} color="white" />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={() => adjustTime(10)}
-                    style={tw`bg-gray-800 w-10 h-10 rounded-full items-center justify-center`}
-                  >
-                    <MaterialIcons name="forward-10" size={20} color="#22c55e" />
-                  </TouchableOpacity>
-                </>
-              )}
-            </View>
+            <TouchableOpacity
+              onPress={() => adjustTime(10)}
+              style={tw`bg-gray-800 w-10 h-10 rounded-full items-center justify-center`}
+            >
+              <MaterialIcons name="forward-10" size={20} color="#22c55e" />
+            </TouchableOpacity>
           </>
         )}
+      </View>
+      </View>
 
-        {/* Score only for review mode */}
-        {viewMode === 'review' && (
-          <View style={tw`items-center`}>
-            <View style={tw`flex-row items-center justify-center`}>
-              <ThemedText type="title" style={tw`text-3xl`}>{homeScore}</ThemedText>
-              <ThemedText type="title" style={tw`text-2xl mx-4 opacity-50`}>-</ThemedText>
-              <ThemedText type="title" style={tw`text-3xl`}>{awayScore}</ThemedText>
+      <ScrollView style={tw`flex-1`} showsVerticalScrollIndicator={false}>
+      <View style={tw`px-6 py-4`}>
+        {!selectedEventKind ? (
+          // Event Type Selection
+          <View>
+            <ThemedText type="title" style={tw`mb-4`}>Seleccionar Evento</ThemedText>
+            <View style={tw`flex-row flex-wrap w-full gap-2 justify-center`}>
+              {(Object.keys(eventKindLabels) as EventKind[]).map(kind => {
+                const colors = {
+                  SHOT: 'bg-blue-600',
+                  SANCTION: 'bg-red-600',
+                  FOUL: 'bg-orange-600',
+                  SUBSTITUTION: 'bg-green-600',
+                  TURNOVER: 'bg-purple-600',
+                  TIMEOUT: 'bg-yellow-600',
+                  THROW_IN: 'bg-teal-600'
+                };
+                return (
+                  <TouchableOpacity
+                    key={kind}
+                    onPress={() => startNewEvent(kind)}
+                    style={tw`${colors[kind]} rounded-lg py-4 m-2 w-[40%]`}
+                  >
+                    <Text style={tw`text-white font-bold text-lg text-center`}>
+                      {eventKindLabels[kind]}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
+          </View>
+        ) : (
+          // Event Form
+          <View>
+            <View style={tw`flex-row items-center justify-between mb-4`}>
+              <View>
+                <ThemedText type="title">
+                  {eventKindLabels[selectedEventKind]}
+                </ThemedText>
+                {editingEventId && (
+                  <Text style={tw`text-blue-400 text-sm mt-1`}>Editando evento</Text>
+                )}
+              </View>
+              <TouchableOpacity onPress={cancelEvent}>
+                <Text style={tw`text-red-500 font-semibold`}>Cancelar</Text>
+              </TouchableOpacity>
+            </View>
+
+
+            {renderEventForm()}
           </View>
         )}
       </View>
-
-      {viewMode === 'review' ? (
-        renderReviewScreen()
-      ) : (
-        <ScrollView style={tw`flex-1`} showsVerticalScrollIndicator={false}>
-        <View style={tw`px-6 py-4`}>
-          {!selectedEventKind ? (
-            // Event Type Selection
-            <View>
-              <ThemedText type="title" style={tw`mb-4`}>Seleccionar Evento</ThemedText>
-              <View style={tw`flex-row flex-wrap`}>
-                {(Object.keys(eventKindLabels) as EventKind[]).map(kind => {
-                  const colors = {
-                    SHOT: 'bg-blue-600',
-                    SANCTION: 'bg-red-600',
-                    FOUL: 'bg-orange-600',
-                    SUBSTITUTION: 'bg-green-600',
-                    TURNOVER: 'bg-purple-600',
-                    TIMEOUT: 'bg-yellow-600',
-                    THROW_IN: 'bg-teal-600'
-                  };
-                  return (
-                    <TouchableOpacity
-                      key={kind}
-                      onPress={() => startNewEvent(kind)}
-                      style={tw`${colors[kind]} rounded-lg px-4 py-4 m-2 w-[40%]`}
-                    >
-                      <Text style={tw`text-white font-bold text-lg text-center`}>
-                        {eventKindLabels[kind]}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          ) : (
-            // Event Form
-            <View>
-              <View style={tw`flex-row items-center justify-between mb-4`}>
-                <View>
-                  <ThemedText type="title">
-                    {eventKindLabels[selectedEventKind]}
-                  </ThemedText>
-                  {editingEventId && (
-                    <Text style={tw`text-blue-400 text-sm mt-1`}>Editando evento</Text>
-                  )}
-                </View>
-                <TouchableOpacity onPress={cancelEvent}>
-                  <Text style={tw`text-red-500 font-semibold`}>Cancelar</Text>
-                </TouchableOpacity>
-              </View>
-
-
-              {renderEventForm()}
-            </View>
-          )}
-        </View>
-        </ScrollView>
-      )}
+      </ScrollView>
 
       {/* Opponent Number Modal */}
       <ThemedModal
@@ -905,6 +797,19 @@ export default function MatchInputScreen() {
         message={`Se han registrado ${registeredEvents.length} evento(s). ¿Deseas finalizar el partido?`}
         confirmText="Finalizar"
         confirmVariant="primary"
+      />
+
+      <ReviewModal
+        registeredEvents={registeredEvents}
+        setShowReviewModal={setShowReviewModal}
+        isLoadingEvents={isLoadingEvents}
+        formatTime={formatTime}
+        visible={showReviewModal}
+        deleteEvent={deleteEvent}
+        editEvent={editEvent}
+        finishMatch={finishMatch}
+        eventKindLabels={eventKindLabels}
+        getEventSummary={getEventSummary}
       />
 
       {/* Halftime Stats Modal */}

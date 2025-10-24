@@ -38,7 +38,7 @@ export const ThemedButton: React.FC<ThemedButtonProps> = ({
       disabled={disabled || isLoading}
       style={[
         getBackgroundColor(),
-        tw`rounded-lg px-4 py-3 flex-1`,
+        tw`rounded-lg px-4 py-3`,
         disabled && tw`opacity-50`,
         style
       ]}
