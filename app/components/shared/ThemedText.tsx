@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     headline_02: {
         fontSize: 24,
         fontWeight: 'bold',
-        lineHeight: 24,
+        lineHeight: 28,
     },
     headline_03: {
         fontSize: 20,

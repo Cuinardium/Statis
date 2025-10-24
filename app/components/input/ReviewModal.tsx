@@ -35,7 +35,7 @@ export default function ReviewModal({ registeredEvents, setShowReviewModal, isLo
         <SafeAreaView style={tw`flex-1`}>
           {/* Header */}
           <View style={[tw`border-b-2 px-6 py-3`, { backgroundColor: theme.card, borderColor: theme.icon }]}>
-            <View style={tw`flex-row items-center justify-center relative w-full`}>
+            <View style={tw`flex-row items-center justify-center relative py-5 w-full`}>
               <TouchableOpacity style={tw`absolute left-0`} onPress={() => setShowReviewModal(false)}>
                 <MaterialIcons name="close" size={24} color="#22c55e" />
               </TouchableOpacity>
@@ -46,7 +46,7 @@ export default function ReviewModal({ registeredEvents, setShowReviewModal, isLo
                 <Text style={tw`text-green-500 font-semibold`}>+ Agregar</Text>
               </TouchableOpacity>
             </View>
-            <ThemedText type="subtitle" style={tw`text-center mt-2 opacity-70`}>
+            <ThemedText type="subtitle" style={tw`text-center my-2 opacity-70`}>
               {registeredEvents.length} evento(s) registrado(s)
             </ThemedText>
           </View>
