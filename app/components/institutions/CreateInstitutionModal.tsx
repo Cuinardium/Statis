@@ -1,16 +1,16 @@
 import React from "react";
 import {
   View,
-  Text,
   KeyboardAvoidingView,
   Platform,
-  TouchableOpacity,
-  Modal
+  Modal, useColorScheme, Pressable
 } from "react-native";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import tw from "twrnc";
 import CreateInstitutionForm from "@/components/institutions/CreateInstitutionForm";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {ThemedView} from "@/components/shared/ThemedView";
+import {IconSymbol} from "@/components/ui/IconSymbol";
+import {Colors} from "@/constants/Colors";
+import {ThemedText} from "@/components/shared/ThemedText";
 
 interface CreateInstitutionModalProps {
   visible: boolean;
@@ -25,14 +25,18 @@ const CreateInstitutionModal: React.FC<CreateInstitutionModalProps> = ({
   onSubmit,
   isLoading,
 }) => {
+
+  const colorScheme = useColorScheme()
+  const theme = Colors[colorScheme ?? "dark"];
+
   return (
     <Modal
       visible={visible}
       animationType="slide"
-      transparent={false}
+      transparent={true} // by setting it to true the status bar remains the propper color
       onRequestClose={onClose}
     >
-      <SafeAreaView style={tw`flex-1 bg-black`}>
+      <ThemedView>
         <KeyboardAvoidingView
           style={tw`flex-1`}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -41,19 +45,19 @@ const CreateInstitutionModal: React.FC<CreateInstitutionModalProps> = ({
           <View style={tw`flex-1 px-6 pt-6`}>
             <View style={tw`flex-row items-center justify-between mb-6`}>
               <View style={tw`flex-row items-center`}>
-                <View style={tw`bg-green-500/20 p-2 rounded-lg mr-3`}>
-                  <MaterialIcons name="business" size={20} color="#22c55e" />
+                <View style={[{backgroundColor: theme.greenChipBackground}, tw`p-2 rounded-lg mr-3`]}>
+                  <IconSymbol name="building.2.fill" size={20} color={theme.primary} />
                 </View>
-                <Text style={tw`text-white text-xl font-semibold`}>
-                  Crear Nueva Institución
-                </Text>
+                <ThemedText type={"headline_03"}>
+                  Crear nueva institución
+                </ThemedText>
               </View>
-              <TouchableOpacity
+              <Pressable
                 style={tw`p-2`}
                 onPress={onClose}
               >
-                <MaterialIcons name="close" size={24} color="#9ca3af" />
-              </TouchableOpacity>
+                <IconSymbol name="xmark" size={24} color={theme.icon} />
+              </Pressable>
             </View>
 
             <CreateInstitutionForm
@@ -62,7 +66,7 @@ const CreateInstitutionModal: React.FC<CreateInstitutionModalProps> = ({
             />
           </View>
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      </ThemedView>
     </Modal>
   );
 };

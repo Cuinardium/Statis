@@ -23,7 +23,7 @@ export const Colors = {
     icon: '#687076',
     tabIconDefault: '#687076',
     tabIconSelected: '#00a63e',
-    error: '#f87171',
+    error: '#b91c1c',
     delete: '#b91c1c',
     redChipBackground: 'rgba(239, 68, 68, 0.4)',
     yellowChipBackground: 'rgba(255, 200, 0, 0.4)',

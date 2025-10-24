@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
+import { View, Text, ActivityIndicator } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import tw from "twrnc";
 import { useForm, Controller } from "react-hook-form";
@@ -8,7 +8,10 @@ import {
   createInstitutionRequestSchema,
   type CreateInstitutionRequest,
 } from "../../api/schemas/institution.schemas";
-import Input from "../ui/Input";
+import {ThemedCard} from "@/components/shared/ThemedCard";
+import {ThemedText} from "@/components/shared/ThemedText";
+import ThemedTextInput from "@/components/shared/ThemedTextInput";
+import ThemedButton from "@/components/shared/ThemedButton";
 
 interface CreateInstitutionFormProps {
   onSubmit: (institutionName: string) => void;
@@ -33,40 +36,33 @@ const CreateInstitutionForm: React.FC<CreateInstitutionFormProps> = ({
   };
 
   return (
-    <View style={tw`bg-gray-900/70 p-6 rounded-xl border border-green-500/30`}>
-      <Text style={tw`text-white text-lg font-medium mb-6`}>
-        Crea tu institución aquí
-      </Text>
-
-      <View style={tw`mb-6`}>
-        <Text style={tw`text-gray-300 mb-3 font-medium`}>
-          Nombre de la Institución
-        </Text>
+    <ThemedCard style={tw`p-6`}>
+      <View style={tw`mb-2`}>
         <Controller
           control={control}
           name="name"
           render={({ field: { onChange, onBlur, value } }) => (
             <>
-              <Input
-                icon="home"
+              <ThemedTextInput
+                leftIcon="home"
+                label={"Nombre de la institución"}
                 placeholder="Nombre"
-                placeholderTextColor="#9ca3af"
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
                 maxLength={100}
               />
-              <Text style={tw`text-red-400 mt-2 text-sm h-5`}>
+              <ThemedText type={"error"} style={tw`mt-2 h-5`}>
                 {errors.name?.message || ""}
-              </Text>
+              </ThemedText>
             </>
           )}
         />
       </View>
 
       <View style={tw`items-end`}>
-        <TouchableOpacity
-          style={tw`flex-row justify-center ${!isSubmitting && isValid ? "bg-green-600" : "bg-green-900"} p-4 rounded-xl items-center ${!isValid || isSubmitting ? "opacity-50" : ""}`}
+        <ThemedButton
+          style={tw`flex-row justify-center p-4 rounded-xl items-center`}
           onPress={handleSubmit(onFormSubmit)}
           disabled={!isValid || isSubmitting}
         >
@@ -78,9 +74,9 @@ const CreateInstitutionForm: React.FC<CreateInstitutionFormProps> = ({
               <Text style={tw`text-white ml-2 font-medium`}>Crear</Text>
             </>
           )}
-        </TouchableOpacity>
+        </ThemedButton>
       </View>
-    </View>
+    </ThemedCard>
   );
 };
 

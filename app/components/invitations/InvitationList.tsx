@@ -1,9 +1,12 @@
 import React from "react";
-import { View, Text, FlatList, ActivityIndicator } from "react-native";
+import {View, FlatList, ActivityIndicator, useColorScheme} from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import tw from "twrnc";
 import { InvitationDto } from "@/api/types";
 import InvitationCard from "../invitations/InvitationCard";
+import {ThemedCard} from "@/components/shared/ThemedCard";
+import {Colors} from "@/constants/Colors";
+import {ThemedText} from "@/components/shared/ThemedText";
 
 interface InvitationListProps {
   invitations: InvitationDto[];
@@ -38,48 +41,54 @@ const InvitationList: React.FC<InvitationListProps> = ({
     onCancel?.(id);
   };
 
+  const colorScheme = useColorScheme()
+  const theme = Colors[colorScheme ?? "dark"];
+
   if (isLoading) {
     return (
-      <View
-        style={tw`bg-gray-900/50 p-8 rounded-xl items-center justify-center`}
+      <ThemedCard
+        style={tw`p-8 items-center justify-center`}
       >
-        <ActivityIndicator size="large" color="#22c55e" />
-        <Text style={tw`text-gray-400 mt-3`}>Cargando invitaciones...</Text>
-      </View>
+        <ActivityIndicator size="large" color={theme.primary} />
+        <ThemedText type={"body_01"} style={tw`mt-3`}>Cargando invitaciones...</ThemedText>
+      </ThemedCard>
     );
   }
 
   if (error) {
     return (
-      <View
-        style={tw`bg-red-900/30 p-6 rounded-xl items-center justify-center border border-red-500/30`}
+      <ThemedCard
+        style={[{
+          backgroundColor: theme.redChipBackground,
+          borderColor: theme.error
+        }, tw`p-8 items-center justify-center border`]}
       >
-        <MaterialIcons name="error" size={24} color="#ef4444" />
-        <Text style={tw`text-red-400 mt-2 text-center`}>Error: {error}</Text>
-      </View>
+        <MaterialIcons name="error" size={24} color={theme.error} />
+        <ThemedText type={"error"} style={tw`mt-2 text-center`}>Error: {error}</ThemedText>
+      </ThemedCard>
     );
   }
 
   if (invitations.length === 0) {
     return (
-      <View
-        style={tw`bg-gray-900/50 p-8 rounded-xl items-center justify-center`}
+      <ThemedCard
+        style={tw`p-8 items-center justify-center`}
       >
-        <View style={tw`bg-gray-700/50 p-4 rounded-full mb-4`}>
-          <MaterialIcons name="mail" size={32} color="#9ca3af" />
+        <View style={[{backgroundColor: theme.playerBackground}, tw` p-4 rounded-full mb-4`]}>
+          <MaterialIcons name="mail" size={32} color={theme.icon} />
         </View>
-        <Text style={tw`text-gray-300 text-lg font-medium text-center mb-2`}>
-          No tienes invitaciones pendientes
-        </Text>
-        <Text style={tw`text-gray-500 text-center`}>
-          Puedes crear una nueva institución usando el formulario de abajo
-        </Text>
-      </View>
+        <ThemedText type={"subtitle"} style={tw`text-center mb-2`}>
+          No tenes invitaciones pendientes
+        </ThemedText>
+        <ThemedText type={"body_02"} style={tw`text-center`}>
+          Podes crear una nueva institución presionando el botón
+        </ThemedText>
+      </ThemedCard>
     );
   }
 
   return (
-    <View style={tw`w-full h-full`}>
+    <View style={tw`w-full`}>
       <FlatList
         data={invitations}
         keyExtractor={(item) => item.id.toString()}

@@ -79,12 +79,14 @@ export default function ManageInvitations() {
               </Text>
             </View>
           ) : pendingInvitations && pendingInvitations.length > 0 ? (
-            <InvitationList
-              invitations={pendingInvitations}
-              onCancel={(invitationId) => deleteInvitation.mutate(invitationId)}
-              textToShow={"inviteeEmail"}
-              isProcessing={deleteInvitation.isPending}
-            />
+              <View style={tw`flex-1 pb-6`}>
+                <InvitationList
+                  invitations={pendingInvitations}
+                  onCancel={(invitationId) => deleteInvitation.mutate(invitationId)}
+                  textToShow={"inviteeEmail"}
+                  isProcessing={deleteInvitation.isPending}
+                />
+              </View>
           ) : (
             <View style={tw`flex-1 justify-center items-center`}>
               <Text style={tw`text-gray-400 text-center`}>

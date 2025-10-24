@@ -1,8 +1,11 @@
 import React from "react";
-import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import {View, TouchableOpacity, ActivityIndicator, Pressable, useColorScheme} from "react-native";
 import tw from "twrnc";
 import { InvitationDto } from "@/api/types";
+import {ThemedText} from "@/components/shared/ThemedText";
+import {Colors} from "@/constants/Colors";
+import {ThemedCard} from "@/components/shared/ThemedCard";
+import {IconSymbol} from "@/components/ui/IconSymbol";
 
 interface InvitationCardProps {
   invitation: InvitationDto;
@@ -28,57 +31,60 @@ const InvitationCard: React.FC<InvitationCardProps> = ({
         ? invitation.institutionName
         : invitation.id;
 
+  const colorScheme = useColorScheme()
+  const theme = Colors[colorScheme ?? "dark"];
+
   return (
-    <View
-      style={tw`bg-gray-900/70 p-5 rounded-xl mb-4 border border-gray-700/50 flex-row items-center justify-between`}
+    <ThemedCard
+      style={tw`p-5 mb-4 flex-row items-center justify-between`}
     >
-      <Text style={tw`text-white text-lg font-semibold flex-1`}>{text}</Text>
+      <ThemedText type={"headline_03"}>{text}</ThemedText>
 
       <View style={tw`flex-row items-center`}>
         {onDecline && (
-          <TouchableOpacity
-            style={tw`bg-red-600/90 px-3 py-3 rounded-lg items-center justify-center mr-3`}
+          <Pressable
+            style={[{backgroundColor: theme.delete}, tw`px-3 py-3 rounded-lg items-center justify-center mr-3`]}
             onPress={() => onDecline(invitation.id)}
             disabled={isProcessing}
           >
             {isProcessing ? (
-              <ActivityIndicator size="small" color="white" />
+              <ActivityIndicator size={20} color={theme.onPrimary} />
             ) : (
-              <MaterialIcons name="close" size={20} color="white" />
+              <IconSymbol name="xmark" size={20} color={theme.onPrimary} />
             )}
-          </TouchableOpacity>
+          </Pressable>
         )}
 
         {onAccept && (
           <TouchableOpacity
-            style={tw`bg-green-600/90 px-3 py-3 rounded-lg items-center justify-center mr-3`}
+            style={[{backgroundColor: theme.primary}, tw`px-3 py-3 rounded-lg items-center justify-center mr-3`]}
             onPress={() => onAccept(invitation.id)}
             disabled={isProcessing}
           >
             {isProcessing ? (
-              <ActivityIndicator size="small" color="white" />
+              <ActivityIndicator size="small" color={theme.onPrimary} />
             ) : (
-              <MaterialIcons name="check" size={20} color="white" />
+              <IconSymbol name="checkmark" size={20} color={theme.onPrimary} />
             )}
           </TouchableOpacity>
         )}
 
         {/* Cancel/Delete Button */}
         {onCancel && (
-          <TouchableOpacity
-            style={tw`bg-red-500/90 px-3 py-3 rounded-lg items-center justify-center`}
+          <Pressable
+            style={[{backgroundColor: theme.delete}, tw`px-3 py-3 rounded-lg items-center justify-center`]}
             onPress={() => onCancel(invitation.id)}
             disabled={isProcessing}
           >
             {isProcessing ? (
-              <ActivityIndicator size="small" color="white" />
+              <ActivityIndicator size={20} color={theme.onPrimary} />
             ) : (
-              <MaterialIcons name="delete" size={20} color="white" />
+              <IconSymbol name="trash" size={20} color={theme.onPrimary} />
             )}
-          </TouchableOpacity>
+          </Pressable>
         )}
       </View>
-    </View>
+    </ThemedCard>
   );
 };
 

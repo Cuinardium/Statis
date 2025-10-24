@@ -1,12 +1,8 @@
 import React, { useState } from "react";
 import {
   View,
-  Text,
-  KeyboardAvoidingView,
-  Platform,
-  TouchableOpacity,
+  useColorScheme,
 } from "react-native";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import Toast from "react-native-toast-message";
 import tw from "twrnc";
 import {
@@ -20,7 +16,11 @@ import SignOutButton from "@/components/auth/SignOutButton";
 import CreateInstitutionModal from "@/components/institutions/CreateInstitutionModal";
 import { useCurrentUser } from "@/hooks/users.hooks";
 import { WithoutInstitutionOnly } from "@/components/auth/WithoutInstitutionOnly";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {ThemedView} from "@/components/shared/ThemedView";
+import {Colors} from "@/constants/Colors";
+import {ThemedText} from "@/components/shared/ThemedText";
+import ThemedButton from "@/components/shared/ThemedButton";
+import {IconSymbol} from "@/components/ui/IconSymbol";
 
 const WelcomeScreen: React.FC = () => {
   const { data } = useCurrentUser();
@@ -105,45 +105,46 @@ const WelcomeScreen: React.FC = () => {
   // Note: Mutation errors are now handled via callbacks and toast notifications
   const error = invitationsError;
 
+  const colorScheme = useColorScheme()
+  const theme = Colors[colorScheme ?? "dark"];
+
   return (
     <WithoutInstitutionOnly>
-      <SafeAreaView style={tw`flex-1 bg-black`}>
-        <KeyboardAvoidingView
-          style={tw`flex-1`}
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          keyboardVerticalOffset={Platform.OS === "ios" ? 40 : 0}
-        >
+      <ThemedView style={tw`py-6`}>
           <View style={tw`flex-1 px-6 pt-12 pb-6 justify-between`}>
             {/* Header Section */}
             <View style={tw`flex-shrink-0`}>
-              <View style={tw`items-center mb-6 relative`}>
+              <View style={tw`items-center mb-6`}>
                 <View style={tw`absolute top-0 right-0`}>
                   <SignOutButton />
                 </View>
-                <View style={tw`bg-green-500/20 p-4 rounded-full mb-4`}>
-                  <MaterialIcons name="people" size={48} color="#22c55e" />
+                <View style={[{backgroundColor:theme.greenChipBackground}, tw`p-4 rounded-full mb-4`]}>
+                  <IconSymbol name="person.2.fill" size={48} color={theme.primary} />
                 </View>
-                <Text
-                  style={tw`text-white text-3xl font-bold text-center mb-2`}
+                <ThemedText
+                    type={"title"}
+                    style={tw`text-center mb-2`}
                 >
                   ¡Bienvenido!
-                </Text>
-                <Text style={tw`text-gray-300 text-lg text-center leading-6`}>
-                  Para comenzar, únete a una institución existente o crea una
-                  nueva
-                </Text>
+                </ThemedText>
+                <ThemedText type={"body_02"} style={tw`text-center`}>
+                  Para comenzar, únete a una institución existente o crea una nueva
+                </ThemedText>
               </View>
 
               {error && (
                 <View
-                  style={tw`bg-red-900/30 p-4 rounded-xl mb-4 flex-row items-center border border-red-500/30`}
+                  style={[{
+                    backgroundColor: theme.redChipBackground,
+                    borderColor: theme.error
+                  },tw`p-4 rounded-xl mb-4 flex-row items-center border`]}
                 >
-                  <MaterialIcons name="error" size={20} color="#ef4444" />
-                  <Text style={tw`text-red-400 ml-3 flex-1`}>
+                  <IconSymbol name="exclamationmark.circle.fill" size={20} color={theme.error} />
+                  <ThemedText type={"error"} style={tw`ml-3 flex-1`}>
                     {error instanceof Error
                       ? error.message
                       : "Ha ocurrido un error"}
-                  </Text>
+                  </ThemedText>
                 </View>
               )}
             </View>
@@ -151,50 +152,53 @@ const WelcomeScreen: React.FC = () => {
             {/* Content Section */}
             <View style={tw`flex-1 justify-center`}>
               <View style={tw`flex-row items-center mb-4`}>
-                <View style={tw`bg-green-500/20 p-2 rounded-lg mr-3`}>
-                  <MaterialIcons name="people" size={20} color="#22c55e" />
+                <View style={[{backgroundColor:theme.greenChipBackground}, tw`p-2 rounded-lg mr-3`]}>
+                  <IconSymbol name="person.2.fill" size={20} color={theme.primary} />
                 </View>
-                <Text style={tw`text-white text-xl font-semibold`}>
+                <ThemedText type={"headline_03"}>
                   Invitaciones Pendientes
-                </Text>
+                </ThemedText>
               </View>
 
-              <InvitationList
-                invitations={pendingInvitations ?? []}
-                onAccept={handleAcceptInvitation}
-                onDecline={handleDeclineInvitation}
-                textToShow={"institutionName"}
-                isLoading={isLoadingInvitations}
-                isProcessing={isInvitationProcessing}
-                error={
-                  invitationsError instanceof Error
-                    ? invitationsError.message
-                    : null
-                }
-              />
+              <View style={tw`max-h-80`}>
+                <InvitationList
+                  invitations={pendingInvitations ?? []}
+                  onAccept={handleAcceptInvitation}
+                  onDecline={handleDeclineInvitation}
+                  textToShow={"institutionName"}
+                  isLoading={isLoadingInvitations}
+                  isProcessing={isInvitationProcessing}
+                  error={
+                    invitationsError instanceof Error
+                      ? invitationsError.message
+                      : null
+                  }
+                />
+              </View>
 
               <View style={tw`flex-row items-center my-6`}>
-                <View style={tw`flex-1 h-px bg-gray-700`} />
-                <Text style={tw`text-gray-400 mx-4 text-sm font-medium`}>
+                <View style={[{backgroundColor: theme.inputBorder}, tw`flex-1 h-px`]} />
+                <ThemedText type={"body_02"} style={tw` mx-4`}>
                   O
-                </Text>
-                <View style={tw`flex-1 h-px bg-gray-700`} />
+                </ThemedText>
+                <View style={[{backgroundColor: theme.inputBorder}, tw`flex-1 h-px`]} />
               </View>
 
-              <TouchableOpacity
-                style={tw`bg-green-500/20 p-4 rounded-xl flex-row items-center justify-center`}
+              <View style={tw`flex-row items-center`}>
+              <View style={[{backgroundColor:theme.greenChipBackground}, tw` p-2 rounded-lg mr-3`]}>
+                <IconSymbol name="building.2.fill" size={28} color={theme.primary} />
+              </View>
+              <ThemedButton
+                style={[{}, tw`items-center flex-1 rounded-lg`]}
                 onPress={() => setModalVisible(true)}
               >
-                <View style={tw`bg-green-500/20 p-2 rounded-lg mr-3`}>
-                  <MaterialIcons name="business" size={20} color="#22c55e" />
-                </View>
-                <Text style={tw`text-white text-xl font-semibold`}>
-                  Crear Nueva Institución
-                </Text>
-              </TouchableOpacity>
+                <ThemedText type={"button"} >
+                  Crear nueva institución
+                </ThemedText>
+              </ThemedButton>
+              </View>
             </View>
           </View>
-        </KeyboardAvoidingView>
 
         <CreateInstitutionModal
           visible={isModalVisible}
@@ -202,7 +206,7 @@ const WelcomeScreen: React.FC = () => {
           onSubmit={handleCreateInstitution}
           isLoading={createInstitution.isPending}
         />
-      </SafeAreaView>
+      </ThemedView>
     </WithoutInstitutionOnly>
   );
 };
