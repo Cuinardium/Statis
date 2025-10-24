@@ -50,7 +50,7 @@ export default function ProfileScreen() {
   });
 
   return (
-    <ThemedView style={tw`flex-1`}>
+    <ThemedView>
       {/* Fixed Header Section */}
       <View style={tw`pt-12 pb-6 px-6`}>
         {/* Sign Out Button - Top Right */}
@@ -164,12 +164,12 @@ export default function ProfileScreen() {
                     </ThemedText>
                   </View>
                 ))
-            ) : !isAdmin ? (
-              <ThemedText type="body_01_sm">
+            ) : isAdmin ? (
+              <ThemedText type="body_02">
                 Podes agregar equipos en la tab de org
               </ThemedText>
             ) : (
-              <ThemedText type="body_01_sm">
+              <ThemedText type="body_02">
                 No perteneces a ningún equipo
               </ThemedText>
             )}
