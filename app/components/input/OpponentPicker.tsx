@@ -92,7 +92,7 @@ export const OpponentPicker: React.FC<OpponentPickerProps> = ({
           onChangeText={setOpponentNumber}
           maxLength={2}
         />
-        <View style={tw`flex-row`}>
+        <View style={tw`flex-row w-full justify-center`}>
           <ThemedButton 
             onPress={() => setShowModal(false)} 
             title="Cancelar" 
