@@ -13,8 +13,10 @@ import ar.edu.itba.pf.statis.match.MatchRepository;
 import ar.edu.itba.pf.statis.match.assignment.Assignment;
 import ar.edu.itba.pf.statis.match.assignment.AssignmentRepository;
 import ar.edu.itba.pf.statis.match.event.Event;
+import ar.edu.itba.pf.statis.match.event.EventParticipant;
 import ar.edu.itba.pf.statis.match.event.EventRepository;
 import ar.edu.itba.pf.statis.match.event.enums.EventKind;
+import ar.edu.itba.pf.statis.match.event.enums.ParticipantRole;
 import ar.edu.itba.pf.statis.match.event.enums.Side;
 import ar.edu.itba.pf.statis.team.Team;
 import ar.edu.itba.pf.statis.team.TeamRepository;
@@ -33,6 +35,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Component
 public class TestScenarioFactory {
@@ -211,6 +214,30 @@ public class TestScenarioFactory {
             event.setKind(kind);
             event.setClockSeconds(clockSeconds);
             event.setSide(side);
+            events.add(eventRepo.save(event));
+            return this;
+        }
+
+        public ScenarioBuilder createEvent(String teamName, String matchOpponent, EventKind kind, Integer clockSeconds, Side side, String participantSub) {
+            Team team = teams.stream()
+                    .filter(t -> t.getName().equals(teamName))
+                    .findFirst()
+                    .orElseThrow();
+            Match match = matches.stream()
+                    .filter(m -> m.getOpponent().equals(matchOpponent) && m.getTeam().equals(team))
+                    .findFirst()
+                    .orElseThrow();
+            User participant = users.stream().filter(u -> u.getSub().equals(participantSub)).findFirst().orElseThrow();
+
+            Set<EventParticipant> participants = Set.of(new EventParticipant(ParticipantRole.PRIMARY, participant));
+
+            Event event = new Event();
+            participants.forEach(p -> p.setEvent(event));
+            event.setMatch(match);
+            event.setKind(kind);
+            event.setClockSeconds(clockSeconds);
+            event.setSide(side);
+            event.setParticipants(participants);
             events.add(eventRepo.save(event));
             return this;
         }

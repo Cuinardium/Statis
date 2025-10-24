@@ -1993,14 +1993,17 @@ class EventIntegrationTest extends IntegrationTestBase {
               .newScenario()
               .createUser("sub-admin")
               .createUser("sub-player")
+              .createUser("sub-player2")
               .createInstitution("Test Institution")
               .addMember("sub-admin", InstitutionRole.ADMIN)
               .addMember("sub-player", InstitutionRole.MEMBER)
+              .addMember("sub-player2", InstitutionRole.MEMBER)
               .createTeam("Test Team")
               .addTeamMember("Test Team", "sub-player", 10, TeamRole.PLAYER)
               .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
               .createAssignment("Test Team", "Opponent Team", "sub-player")
-              .createEvent("Test Team", "Opponent Team", EventKind.SHOT, 1800, Side.OURS)
+              .createAssignment("Test Team", "Opponent Team", "sub-player2")
+              .createEvent("Test Team", "Opponent Team", EventKind.SHOT, 1800, Side.OURS, "sub-player2")
               .build();
 
       var token = tokenHelper.issueAccessToken("sub-admin");
@@ -2009,7 +2012,7 @@ class EventIntegrationTest extends IntegrationTestBase {
       var participants =
           Set.of(
               new CreateEventParticipantRequest(
-                  ParticipantRole.PRIMARY, Side.OURS, scenario.getUser("sub-player").getId(), null),
+                  ParticipantRole.PRIMARY, Side.OURS, scenario.getUser("sub-player2").getId(), null),
               new CreateEventParticipantRequest(ParticipantRole.SECONDARY, Side.OPPONENT, null, 7));
 
       var request =
@@ -2058,7 +2061,7 @@ class EventIntegrationTest extends IntegrationTestBase {
               .findFirst()
               .orElseThrow();
       assertThat(primaryParticipant.getSide()).isEqualTo(Side.OURS);
-      assertThat(primaryParticipant.getUser().getSub()).isEqualTo("sub-player");
+      assertThat(primaryParticipant.getUser().getSub()).isEqualTo("sub-player2");
 
       var secondaryParticipant =
           event.getParticipants().stream()
