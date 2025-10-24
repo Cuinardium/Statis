@@ -83,7 +83,7 @@ export default function MatchEditSummoned() {
                     renderItem={({ item }) => (
                         <ThemedPlayerRow
                             icon={"clear"}
-                            iconColor={theme.error}
+                            iconColor={theme.delete}
                             iconBackgroundColor={theme.redChipBackground}
                             onPress={() => handleRemove(item.userId)}
                             teamId={+teamId}
