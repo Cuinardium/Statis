@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef} from 'react';
 import { View, Text, TouchableOpacity, ScrollView, TextInput, FlatList, ActivityIndicator, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -15,7 +15,6 @@ import { ThemedConfirmationModal } from '@/components/shared/ThemedConfirmationM
 import { HalftimeStatsModal } from '@/components/stats/HalftimeStatsModal';
 import { 
   ThemedButton,
-  ThemedPlayerCard
 } from '@/components/match-input/ThemedMatchComponents';
 import { useMatchEvents, useCreateEvent, useUpdateEvent, useDeleteEvent } from '@/hooks/events.hooks';
 import { useMatchAssignedPlayersWithDetails } from '@/hooks/team-members.hooks';
@@ -31,22 +30,22 @@ import type {
   CreateEventParticipantRequest,
   CreateEventRequest,
   EventDto,
-  TeamMemberDto,
-  UserDto,
-  AssignmentDto
 } from '@/api/types';
+import { ShotForm } from '@/components/input/ShotForm';
+import { SanctionForm } from '@/components/input/SanctionForm';
+import { FoulForm } from '@/components/input/FoulForm';
+import { SubstitutionForm } from '@/components/input/SubstitutionForm';
+import { TurnoverForm } from '@/components/input/TurnoverForm';
+import { SideSelectionForm } from '@/components/input/SideSelectionForm';
+import { ThemedLoader } from '@/components/shared/ThemedLoader';
 
-type Player = {
-  id: number;
-  number: number;
-  name: string;
-};
 
 type EventParticipant = CreateEventParticipantRequest & {
   displayName?: string; // For UI display
 };
 
 type PendingEvent = {
+  id?: number;
   kind: EventKind;
   shotResult?: ShotResult;
   shotZone?: Zone;
@@ -128,14 +127,14 @@ export default function MatchInputScreen() {
   const [awayScore, setAwayScore] = useState(0);
 
   // Players state - using hooks (only players assigned to the match)
-  const { data: ourPlayers = [], isPending: isLoadingPlayers } = useMatchAssignedPlayersWithDetails(
-    teamId as number, 
-    matchId as number
+  const { data: ourPlayers, isPending: isLoadingPlayers } = useMatchAssignedPlayersWithDetails(
+    teamId, 
+    matchId
   );
 
   // Event registration state
   const [selectedEventKind, setSelectedEventKind] = useState<EventKind | null>(null);
-  const [pendingEvent, setPendingEvent] = useState<PendingEvent | null>(null);
+  const [eventReq, setPendingEvent] = useState<PendingEvent | null>(null);
   const [showOpponentNumberModal, setShowOpponentNumberModal] = useState(false);
   const [opponentNumber, setOpponentNumber] = useState('');
   const [pendingParticipantRole, setPendingParticipantRole] = useState<ParticipantRole | null>(null);
@@ -148,7 +147,6 @@ export default function MatchInputScreen() {
   );
   const [viewMode, setViewMode] = useState<'input' | 'review'>('input');
   const [editingEventId, setEditingEventId] = useState<number | null>(null);
-  const [isSavingEvent, setIsSavingEvent] = useState(false);
 
   // Event mutation hooks
   const createEventMutation = useCreateEvent(
@@ -326,30 +324,9 @@ export default function MatchInputScreen() {
     setEditingEventId(null);
   };
 
-  const addOurPlayerParticipant = (player: Player, role: ParticipantRole) => {
-    if (!pendingEvent) return;
-    
-    const newParticipant: EventParticipant = {
-      role,
-      side: 'OURS',
-      userId: player.id,
-      displayName: `${player.name} (#${player.number})`
-    };
-
-    setPendingEvent({
-      ...pendingEvent,
-      participants: [...pendingEvent.participants, newParticipant]
-    });
-  };
-
-  const openOpponentModal = (role: ParticipantRole) => {
-    setPendingParticipantRole(role);
-    setOpponentNumber('');
-    setShowOpponentNumberModal(true);
-  };
 
   const addOpponentParticipant = () => {
-    if (!pendingEvent || !pendingParticipantRole || !opponentNumber) return;
+    if (!eventReq || !pendingParticipantRole || !opponentNumber) return;
     
     const number = parseInt(opponentNumber);
     if (isNaN(number) || number < 1 || number > 99) {
@@ -370,9 +347,9 @@ export default function MatchInputScreen() {
 
     // Replace existing participant with same role (for substitutions)
     setPendingEvent({
-      ...pendingEvent,
+      ...eventReq,
       participants: [
-        ...pendingEvent.participants.filter(p => p.role !== pendingParticipantRole),
+        ...eventReq.participants.filter(p => p.role !== pendingParticipantRole),
         newParticipant
       ]
     });
@@ -381,108 +358,14 @@ export default function MatchInputScreen() {
     setPendingParticipantRole(null);
   };
 
-  const removeParticipant = useCallback((index: number) => {
-    setPendingEvent(prev => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        participants: prev.participants.filter((_, i) => i !== index)
-      };
-    });
-  }, []);
 
-  // Optimized handlers with useCallback
-  const handlePlayerSelect = useCallback((
-    player: Player, 
-    role: ParticipantRole, 
-    side: 'OURS', 
-    replaceExisting: boolean
-  ) => {
-    // Check for substitution validation - prevent same player for both roles
-    if (pendingEvent?.kind === 'SUBSTITUTION' && pendingEvent.participants.length > 0) {
-      const existingParticipant = pendingEvent.participants.find(p => p.role === (role === 'PRIMARY' ? 'SECONDARY' : 'PRIMARY'));
-      if (existingParticipant && existingParticipant.userId === player.id) {
-        Toast.show({
-          type: 'error',
-          text1: 'Error de Sustitución',
-          text2: 'El mismo jugador no puede salir y entrar en la misma sustitución'
-        });
-        return;
-      }
-    }
+  const submitEvent = async (event: PendingEvent) => {
 
-    const newParticipant: EventParticipant = {
-      role,
-      side,
-      userId: player.id,
-      displayName: `${player.name} (#${player.number})`
-    };
-    
-    setPendingEvent(prev => {
-      if (!prev) return null;
-      if (replaceExisting) {
-        return {
-          ...prev,
-          participants: [newParticipant]
-        };
-      } else {
-        return {
-          ...prev,
-          participants: [
-            ...prev.participants.filter(p => p.role !== role),
-            newParticipant
-          ]
-        };
-      }
-    });
-  }, [pendingEvent]);
+    if (!event) return;
 
-  const handleRemoveParticipant = useCallback((role: ParticipantRole, side: Side) => {
-    setPendingEvent(prev => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        participants: prev.participants.filter(p => !(p.role === role && p.side === side))
-      };
-    });
-  }, []);
-
-  const submitEvent = async () => {
-    if (!pendingEvent) return;
-
-    // Validate based on event kind
-    const validation = validateEvent(pendingEvent);
-    if (!validation.valid) {
-      Toast.show({
-        type: 'error',
-        text1: 'Error de Validación',
-        text2: validation.error
-      });
-      return;
-    }
-
-    setIsSavingEvent(true);
+    const eventRequest: CreateEventRequest = {...event, clockSeconds: seconds}
     
     try {
-      // Prepare API request
-      const eventRequest: CreateEventRequest = {
-        kind: pendingEvent.kind,
-        clockSeconds: seconds,
-        shotResult: pendingEvent.shotResult,
-        shotZone: pendingEvent.shotZone,
-        shotConverted: pendingEvent.shotConverted,
-        sanction: pendingEvent.sanction,
-        foulType: pendingEvent.foulType,
-        turnoverReason: pendingEvent.turnoverReason,
-        side: pendingEvent.side,
-        participants: pendingEvent.participants.map(p => ({
-          role: p.role,
-          side: p.side,
-          userId: p.userId,
-          opponentShirtNumber: p.opponentShirtNumber
-        }))
-      };
-
       if (editingEventId) {
         // Update existing event
         updateEventMutation.mutate({
@@ -503,9 +386,9 @@ export default function MatchInputScreen() {
         });
 
         // Update score if it's a goal
-        if (pendingEvent.kind === 'SHOT' && pendingEvent.shotConverted) {
+        if (eventRequest.kind === 'SHOT' && eventRequest.shotConverted) {
           // Determine which team scored based on the shooter's side
-          const shooter = pendingEvent.participants.find(p => p.role === 'PRIMARY');
+          const shooter = eventRequest.participants?.find(p => p.role === 'PRIMARY');
           if (shooter?.side === 'OURS') {
             setHomeScore(prev => prev + 1);
           } else if (shooter?.side === 'OPPONENT') {
@@ -516,14 +399,12 @@ export default function MatchInputScreen() {
 
       // Timer remains paused after event submission
     } catch (error: any) {
-      console.error('Error submitting event:', error);
       Toast.show({
         type: 'error',
         text1: 'Error al Guardar',
         text2: error.response?.data?.message || 'No se pudo guardar el evento'
       });
     } finally {
-      setIsSavingEvent(false);
     }
   };
 
@@ -554,7 +435,7 @@ export default function MatchInputScreen() {
     const mappedParticipants: EventParticipant[] = (event.participants || []).map(p => ({
       ...p,
       displayName: p.userId
-        ? ourPlayers.find(player => player.id === p.userId)?.name || 
+        ? ourPlayers?.find(player => player.id === p.userId)?.name || 
           `Jugador #${p.userId}`
         : p.opponentShirtNumber
         ? `Rival #${p.opponentShirtNumber}`
@@ -606,82 +487,6 @@ export default function MatchInputScreen() {
     }, 1000);
   };
 
-  const validateEvent = (event: PendingEvent): { valid: boolean; error?: string } => {
-    switch (event.kind) {
-      case 'SHOT':
-        if (!event.shotResult) return { valid: false, error: 'Selecciona el resultado del tiro' };
-        if (!event.shotZone) return { valid: false, error: 'Selecciona la zona del tiro' };
-        if (event.shotConverted === undefined) return { valid: false, error: 'Error en conversión del tiro' };
-        if (event.participants.length !== 2) return { valid: false, error: 'Se requieren 2 participantes (tirador y defensor)' };
-        const hasShooter = event.participants.some(p => p.role === 'PRIMARY');
-        const hasDefender = event.participants.some(p => p.role === 'SECONDARY');
-        if (!hasShooter || !hasDefender) return { valid: false, error: 'Falta tirador o defensor' };
-        
-        // Check that shooter and defender are from different teams
-        const shooter = event.participants.find(p => p.role === 'PRIMARY');
-        const defender = event.participants.find(p => p.role === 'SECONDARY');
-        if (shooter && defender && shooter.side === defender.side) {
-          return { valid: false, error: 'El tirador y defensor deben ser de equipos diferentes' };
-        }
-        
-        return { valid: true };
-
-      case 'SANCTION':
-        if (!event.sanction) return { valid: false, error: 'Selecciona el tipo de sanción' };
-        if (event.participants.length !== 1) return { valid: false, error: 'Se requiere 1 participante' };
-        if (event.participants[0].role !== 'PRIMARY') return { valid: false, error: 'El participante debe ser PRIMARY' };
-        return { valid: true };
-
-      case 'FOUL':
-        if (!event.foulType) return { valid: false, error: 'Selecciona el tipo de falta' };
-        if (event.foulType === 'PASSIVE') return { valid: true };
-        if (['WALKING', 'DOUBLE_DRIBBLE', 'FOOT', 'THREE_SECONDS'].includes(event.foulType)) {
-          if (event.participants.length !== 1) return { valid: false, error: 'Se requiere 1 participante' };
-          if (event.participants[0].role !== 'PRIMARY') return { valid: false, error: 'El participante debe ser PRIMARY' };
-        } else {
-          if (event.participants.length !== 2) return { valid: false, error: 'Se requieren 2 participantes' };
-          const hasCommitter = event.participants.some(p => p.side === 'OURS' && p.role === 'PRIMARY');
-          const hasVictim = event.participants.some(p => p.side === 'OPPONENT' && p.role === 'SECONDARY');
-          if (!hasCommitter || !hasVictim) return { valid: false, error: 'Falta el que comete (nuestro) o la víctima (rival)' };
-        }
-        return { valid: true };
-
-      case 'SUBSTITUTION':
-        if (event.participants.length !== 2) return { valid: false, error: 'Se requieren 2 participantes' };
-        if (event.participants[0].side !== event.participants[1].side) {
-          return { valid: false, error: 'Los participantes deben ser del mismo equipo' };
-        }
-        const hasLeaving = event.participants.some(p => p.role === 'PRIMARY');
-        const hasEntering = event.participants.some(p => p.role === 'SECONDARY');
-        if (!hasLeaving || !hasEntering) {
-          return { valid: false, error: 'Falta el jugador que sale (PRIMARY) o entra (SECONDARY)' };
-        }
-        
-        // Check that the same player is not selected for both roles
-        const leavingPlayer = event.participants.find(p => p.role === 'PRIMARY');
-        const enteringPlayer = event.participants.find(p => p.role === 'SECONDARY');
-        if (leavingPlayer && enteringPlayer && leavingPlayer.userId === enteringPlayer.userId) {
-          return { valid: false, error: 'El mismo jugador no puede salir y entrar' };
-        }
-        
-        return { valid: true };
-
-      case 'TURNOVER':
-        if (!event.turnoverReason) return { valid: false, error: 'Selecciona la razón de la pérdida' };
-        if (event.participants.length !== 1) return { valid: false, error: 'Se requiere 1 participante' };
-        if (event.participants[0].role !== 'PRIMARY') return { valid: false, error: 'El participante debe ser PRIMARY' };
-        return { valid: true };
-
-      case 'TIMEOUT':
-      case 'THROW_IN':
-        if (!event.side) return { valid: false, error: 'Selecciona el equipo' };
-        return { valid: true };
-
-      default:
-        return { valid: false, error: 'Tipo de evento desconocido' };
-    }
-  };
-
   // Get event summary text
   const getEventSummary = (event: EventDto): string => {
     let summary = eventKindLabels[event.kind];
@@ -718,7 +523,7 @@ export default function MatchInputScreen() {
     if (event.participants && event.participants.length > 0) {
       const participantNames = event.participants.map(p => 
         p.userId
-          ? ourPlayers.find(player => player.id === p.userId)?.name || 
+          ? ourPlayers?.find(player => player.id === p.userId)?.name || 
             `Jugador #${p.userId}`
           : p.opponentShirtNumber
           ? `Rival #${p.opponentShirtNumber}`
@@ -832,610 +637,36 @@ export default function MatchInputScreen() {
     </View>
   );
 
-  // Memoized player list for better performance
-  const PlayerPicker = useCallback(({ 
-    role, 
-    side, 
-    label, 
-    color = 'bg-blue-600',
-    replaceExisting = false 
-  }: { 
-    role: ParticipantRole; 
-    side: 'OURS'; 
-    label: string; 
-    color?: string;
-    replaceExisting?: boolean;
-  }) => {
-    const existingPlayer = pendingEvent?.participants.find(p => p.role === role && p.side === side);
-
-    if (existingPlayer) {
-      return (
-        <ThemedPlayerCard
-          playerName={existingPlayer.displayName || ''}
-          onRemove={() => handleRemoveParticipant(role, side)}
-        />
-      );
-    }
-
-    return (
-      <View style={tw`mb-4`}>
-        <ThemedText type={"body_01_sm"}  style={tw`mb-2 opacity-60`}>{label}</ThemedText>
-        {isLoadingPlayers ? (
-          <ActivityIndicator color="#22c55e" />
-        ) : ourPlayers.length === 0 ? (
-          <ThemedText  type={"body_02"} style={tw`text-center py-2`}>
-            No hay jugadores convocados para este partido
-          </ThemedText>
-        ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {ourPlayers.map(player => (
-              <TouchableOpacity
-                key={player.id}
-                onPress={() => handlePlayerSelect(player, role, side, replaceExisting)}
-                style={tw`${color} rounded-lg px-3 py-2 mr-2`}
-              >
-                <Text style={[tw`font-semibold`, { color: '#ffffff' }]}>
-                  #{player.number} {player.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        )}
-      </View>
-    );
-  }, [pendingEvent?.participants, ourPlayers, isLoadingPlayers, handlePlayerSelect, handleRemoveParticipant]);
-
-  const OpponentPicker = useCallback(({ 
-    role, 
-    label, 
-    color = 'bg-orange-700' 
-  }: { 
-    role: ParticipantRole; 
-    label: string; 
-    color?: string;
-  }) => {
-    const existingPlayer = pendingEvent?.participants.find(p => p.role === role && p.side === 'OPPONENT');
-
-    if (existingPlayer) {
-      return (
-        <ThemedPlayerCard
-          playerName={existingPlayer.displayName || ''}
-          onRemove={() => handleRemoveParticipant(role, 'OPPONENT')}
-        />
-      );
-    }
-
-    return (
-      <View style={tw`mb-4`}>
-        <ThemedText  type={"body_01_sm"} style={tw`mb-2 opacity-60`}>{label}</ThemedText>
-        <TouchableOpacity
-          onPress={() => openOpponentModal(role)}
-          style={tw`${color} rounded-lg px-4 py-3`}
-        >
-          <Text style={[tw`font-semibold text-center`, { color: '#ffffff' }]}>
-            + Ingresar Número Rival
-          </Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }, [pendingEvent?.participants, handleRemoveParticipant]);
+  if (isLoadingPlayers || !ourPlayers) {
+    return <ThemedLoader/>
+  }
 
   // Render event-specific form
   const renderEventForm = () => {
-    if (!selectedEventKind || !pendingEvent) return null;
+    if (!selectedEventKind || !eventReq) return null;
+
+    const initialEvent = editingEventId ? { ...eventReq, id: editingEventId } : undefined;
 
     switch (selectedEventKind) {
       case 'SHOT':
-        return renderShotForm();
+        return <ShotForm ourPlayers={ourPlayers} onSubmit={submitEvent} initialEvent={initialEvent}/>;
       case 'SANCTION':
-        return renderSanctionForm();
+        return <SanctionForm ourPlayers={ourPlayers} onSubmit={submitEvent} initialEvent={initialEvent}/>;
       case 'FOUL':
-        return renderFoulForm();
+        return <FoulForm ourPlayers={ourPlayers} onSubmit={submitEvent} initialEvent={initialEvent}/>;
       case 'SUBSTITUTION':
-        return renderSubstitutionForm();
+        return <SubstitutionForm ourPlayers={ourPlayers} onSubmit={submitEvent} initialEvent={initialEvent}/>;
       case 'TURNOVER':
-        return renderTurnoverForm();
+        return <TurnoverForm ourPlayers={ourPlayers} onSubmit={submitEvent} initialEvent={initialEvent}/>;
       case 'TIMEOUT':
+        return <SideSelectionForm eventKind='TIMEOUT' onSubmit={submitEvent} initialEvent={initialEvent}/>;
       case 'THROW_IN':
-        return renderSideSelectionForm();
+        return <SideSelectionForm eventKind='THROW_IN' onSubmit={submitEvent} initialEvent={initialEvent}/>;
       default:
         return null;
     }
   };
 
-  const renderShotForm = () => {
-    const shooter = pendingEvent?.participants.find(p => p.role === 'PRIMARY');
-    const hasSelectedShooterSide = pendingEvent?.side;
-
-    return (
-      <View>
-        {/* Team Selection for Shooter */}
-        {!shooter && !hasSelectedShooterSide && (
-          <View style={tw`mb-4`}>
-            <ThemedText type="subtitle" style={tw`mb-2`}>Tirador</ThemedText>
-            <ThemedText  type={"body_01_sm"} style={tw`mb-2 opacity-60`}>Selecciona el equipo del tirador</ThemedText>
-            <View style={tw`flex-row`}>
-              <TouchableOpacity
-                onPress={() => setPendingEvent({ ...pendingEvent!, participants: [], side: 'OURS' })}
-                style={tw`bg-blue-600 rounded-lg px-4 py-3 mr-2 flex-1`}
-              >
-                <Text style={tw`text-white font-semibold text-center`}>Nuestro Equipo</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setPendingEvent({ ...pendingEvent!, participants: [], side: 'OPPONENT' })}
-                style={tw`bg-orange-700 rounded-lg px-4 py-3 flex-1`}
-              >
-                <Text style={tw`text-white font-semibold text-center`}>Rival</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* Player pickers based on selected side */}
-        {pendingEvent?.side === 'OURS' && (
-          <PlayerPicker 
-            role="PRIMARY" 
-            side="OURS" 
-            label="Tirador (Nuestro)" 
-            color="bg-blue-600" 
-            replaceExisting 
-          />
-        )}
-
-        {pendingEvent?.side === 'OPPONENT' && (
-          <OpponentPicker 
-            role="PRIMARY" 
-            label="Tirador (Rival)" 
-            color="bg-orange-600" 
-          />
-        )}
-
-        {/* Defender - Only show after shooter is selected */}
-        {pendingEvent?.side === 'OURS' && (
-          <OpponentPicker 
-            role="SECONDARY" 
-            label="Defensor (Rival)" 
-          />
-        )}
-
-        {pendingEvent?.side === 'OPPONENT' && (
-          <PlayerPicker 
-            role="SECONDARY" 
-            side="OURS" 
-            label="Defensor (Nuestro)" 
-            color="bg-green-600" 
-          />
-        )}
-
-        {/* Shot Zone */}
-            <ThemedText type="subtitle" style={tw`mb-2`}>Zona del Tiro</ThemedText>
-        <View style={tw`flex-row flex-wrap mb-4`}>
-          {(Object.keys(zoneLabels) as Zone[]).map(zone => (
-            <TouchableOpacity
-              key={zone}
-              onPress={() => setPendingEvent({ ...pendingEvent!, shotZone: zone })}
-              style={tw`${pendingEvent?.shotZone === zone ? 'bg-green-600' : 'bg-gray-700'} rounded-lg px-3 py-2 m-1`}
-            >
-              <Text style={tw`text-white font-semibold text-xs`}>{zoneLabels[zone]}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Shot Converted - Big prominent buttons */}
-            <ThemedText type="subtitle" style={tw`mb-2`}>¿Fue Gol?</ThemedText>
-        <View style={tw`flex-row mb-4`}>
-          <TouchableOpacity
-            onPress={() => setPendingEvent({ 
-              ...pendingEvent!, 
-              shotConverted: true,
-              shotResult: pendingEvent?.shotResult && 
-                !['OUTSIDE', 'CLANK'].includes(pendingEvent.shotResult) 
-                ? pendingEvent.shotResult 
-                : undefined
-            })}
-            style={tw`${pendingEvent?.shotConverted === true ? 'bg-green-600' : 'bg-gray-700'} rounded-lg px-6 py-4 mr-2 flex-1`}
-          >
-            <Text style={tw`text-white font-bold text-lg text-center`}>GOL</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => setPendingEvent({ 
-              ...pendingEvent!, 
-              shotConverted: false,
-              shotResult: undefined
-            })}
-            style={tw`${pendingEvent?.shotConverted === false ? 'bg-red-600' : 'bg-gray-700'} rounded-lg px-6 py-4 flex-1`}
-          >
-            <Text style={tw`text-white font-bold text-lg text-center`}>NO GOL</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Shot Result - Always show goal grid */}
-        {pendingEvent?.shotConverted !== undefined && (
-          <View>
-                 <ThemedText  type={"body_01"}  style={tw`mb-2`}>Resultado del Tiro</ThemedText>
-            
-            {/* Goal grid - 3x3 always visible */}
-            <View style={tw`items-center mb-4`}>
-              <View style={[tw`border-4 rounded-lg p-1`, { borderColor: theme.text, backgroundColor: theme.card }]}>
-                {[
-                  ['TOP_LEFT', 'TOP_CENTER', 'TOP_RIGHT'],
-                  ['CENTER_LEFT', 'CENTER', 'CENTER_RIGHT'],
-                  ['BOTTOM_LEFT', 'BOTTOM_CENTER', 'BOTTOM_RIGHT']
-                ].map((row, rowIndex) => (
-                        <View key={rowIndex} style={tw`flex-row`}>
-                          {row.map((result) => (
-                            <TouchableOpacity
-                              key={result}
-                              onPress={() => setPendingEvent({ 
-                                ...pendingEvent!, 
-                                shotResult: result as ShotResult
-                              })}
-                              style={[
-                                tw`w-20 h-16 border items-center justify-center`,
-                                { borderColor: theme.icon },
-                                pendingEvent?.shotResult === result 
-                                  ? tw`bg-green-500` 
-                                  : { backgroundColor: theme.card }
-                              ]}
-                            >
-                              <ThemedText  type={"body_01"} style={[tw`font-bold text-lg`, pendingEvent?.shotResult === result && tw`text-white`]}>
-                                {rowIndex * 3 + row.indexOf(result) + 1}
-                              </ThemedText>
-                            </TouchableOpacity>
-                    ))}
-                  </View>
-                ))}
-              </View>
-            </View>
-
-            {/* Additional options for missed shots (Poste y Fuera) - only for NO GOL */}
-                {pendingEvent.shotConverted === false && (
-                  <View>
-                    <ThemedText  type={"body_01_sm"} style={tw`mb-2 opacity-60`}>O selecciona:</ThemedText>
-                <View style={tw`flex-row mb-4`}>
-                  <TouchableOpacity
-                    onPress={() => setPendingEvent({ 
-                      ...pendingEvent!, 
-                      shotResult: 'OUTSIDE'
-                    })}
-                    style={tw`${pendingEvent?.shotResult === 'OUTSIDE' ? 'bg-purple-600' : 'bg-gray-700'} rounded-lg px-4 py-3 mr-2 flex-1`}
-                  >
-                    <Text style={tw`text-white font-semibold text-center`}>Fuera</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={() => setPendingEvent({ 
-                      ...pendingEvent!, 
-                      shotResult: 'CLANK'
-                    })}
-                    style={tw`${pendingEvent?.shotResult === 'CLANK' ? 'bg-purple-600' : 'bg-gray-700'} rounded-lg px-4 py-3 flex-1`}
-                  >
-                    <Text style={tw`text-white font-semibold text-center`}>Poste</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            )}
-          </View>
-        )}
-      </View>
-    );
-  };
-
-  const renderSanctionForm = () => {
-    const sanctionedPlayer = pendingEvent?.participants.find(p => p.role === 'PRIMARY');
-    const hasSelectedSide = pendingEvent?.side;
-
-    return (
-      <View>
-        {/* Team Selection */}
-        {!sanctionedPlayer && !hasSelectedSide && (
-          <View style={tw`mb-4`}>
-                <ThemedText type="subtitle" style={tw`mb-2`}>Jugador Sancionado</ThemedText>
-                <ThemedText  type={"body_01_sm"} style={tw`mb-2 opacity-60`}>Selecciona el equipo del jugador</ThemedText>
-            <View style={tw`flex-row`}>
-              <TouchableOpacity
-                onPress={() => setPendingEvent({ ...pendingEvent!, participants: [], side: 'OURS' })}
-                style={tw`bg-blue-600 rounded-lg px-4 py-3 mr-2 flex-1`}
-              >
-                <Text style={tw`text-white font-semibold text-center`}>Nuestro Equipo</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setPendingEvent({ ...pendingEvent!, participants: [], side: 'OPPONENT' })}
-                style={tw`bg-orange-700 rounded-lg px-4 py-3 flex-1`}
-              >
-                <Text style={tw`text-white font-semibold text-center`}>Rival</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* Player pickers based on selected side */}
-        {pendingEvent?.side === 'OURS' && (
-          <PlayerPicker 
-            role="PRIMARY" 
-            side="OURS" 
-            label="Jugador Sancionado (Nuestro)" 
-            color="bg-red-600" 
-            replaceExisting 
-          />
-        )}
-
-        {pendingEvent?.side === 'OPPONENT' && (
-          <OpponentPicker role="PRIMARY" label="Jugador Sancionado (Rival)" color="bg-red-600" />
-        )}
-
-        {/* Sanction Type */}
-        <ThemedText type="subtitle" style={tw`mb-2`}>Tipo de Sanción</ThemedText>
-        <View style={tw`flex-row flex-wrap mb-4`}>
-          {(Object.keys(sanctionLabels) as Sanction[]).map(sanction => (
-            <TouchableOpacity
-              key={sanction}
-              onPress={() => setPendingEvent({ ...pendingEvent!, sanction })}
-              style={tw`${pendingEvent?.sanction === sanction ? 'bg-red-600' : 'bg-gray-700'} rounded-lg px-3 py-2 m-1`}
-            >
-              <Text style={tw`text-white font-semibold`}>{sanctionLabels[sanction]}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
-    );
-  };
-
-  const renderFoulForm = () => {
-    const isSimpleFoul = pendingEvent?.foulType && 
-      ['WALKING', 'DOUBLE_DRIBBLE', 'FOOT', 'THREE_SECONDS'].includes(pendingEvent.foulType);
-    const isComplexFoul = pendingEvent?.foulType && 
-      ['FOUL', 'PENALTY'].includes(pendingEvent.foulType);
-
-    return (
-      <View>
-        {/* Foul Type */}
-        <ThemedText type="subtitle" style={tw`mb-2`}>Tipo de Falta</ThemedText>
-        <View style={tw`flex-row flex-wrap mb-4`}>
-          {(Object.keys(foulTypeLabels) as FoulType[]).map(foul => (
-            <TouchableOpacity
-              key={foul}
-              onPress={() => setPendingEvent({ ...pendingEvent!, foulType: foul, participants: [] })}
-              style={tw`${pendingEvent?.foulType === foul ? 'bg-orange-600' : 'bg-gray-700'} rounded-lg px-3 py-2 m-1`}
-            >
-              <Text style={tw`text-white font-semibold text-xs`}>{foulTypeLabels[foul]}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Simple Foul - 1 participant */}
-        {isSimpleFoul && (
-          <PlayerPicker 
-            role="PRIMARY" 
-            side="OURS" 
-            label="Jugador que Cometió la Falta" 
-            color="bg-orange-600" 
-            replaceExisting 
-          />
-        )}
-
-        {/* Complex Foul - 2 participants */}
-        {isComplexFoul && (
-          <View>
-            <PlayerPicker role="PRIMARY" side="OURS" label="Jugador que Comete (Nuestro)" color="bg-orange-600" />
-            <OpponentPicker role="SECONDARY" label="Jugador Víctima (Rival)" />
-          </View>
-        )}
-      </View>
-    );
-  };
-
-  const renderSubstitutionForm = () => {
-    const leavingPlayer = pendingEvent?.participants.find(p => p.role === 'PRIMARY');
-    const enteringPlayer = pendingEvent?.participants.find(p => p.role === 'SECONDARY');
-    // Check side from pendingEvent.side, not from participants
-    const isOurSubstitution = pendingEvent?.side === 'OURS';
-    const isOpponentSubstitution = pendingEvent?.side === 'OPPONENT';
-    
-    // Use all our players for substitutions
-    const allOurPlayers = ourPlayers;
-
-    return (
-      <View>
-        
-        {/* Choose team side if not selected */}
-        {!isOurSubstitution && !isOpponentSubstitution && (
-          <View>
-            <Text style={tw`text-gray-400 text-sm mb-2`}>Selecciona el equipo</Text>
-            <View style={tw`flex-row mb-4`}>
-              <TouchableOpacity
-                onPress={() => setPendingEvent({ ...pendingEvent!, participants: [], side: 'OURS' })}
-                style={tw`bg-blue-600 rounded-lg px-4 py-3 mr-2 flex-1`}
-              >
-                <Text style={tw`text-white font-semibold text-center`}>Nuestro Equipo</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setPendingEvent({ ...pendingEvent!, participants: [], side: 'OPPONENT' })}
-                style={tw`bg-orange-700 rounded-lg px-4 py-3 flex-1`}
-              >
-                <Text style={tw`text-white font-semibold text-center`}>Rival</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* Our team substitution */}
-        {isOurSubstitution && (
-          <View>
-            <View style={tw`bg-blue-900 border border-blue-500 rounded-lg p-3 mb-4`}>
-              <Text style={tw`text-blue-400 font-bold`}>Cambio de Nuestro Equipo</Text>
-              <TouchableOpacity
-                onPress={() => setPendingEvent({ ...pendingEvent!, participants: [], side: undefined })}
-                style={tw`absolute top-2 right-2`}
-              >
-                <MaterialIcons name="close" size={20} color="#ef4444" />
-              </TouchableOpacity>
-            </View>
-
-            {/* Player leaving (PRIMARY) */}
-            <View style={tw`mb-4`}>
-              <Text style={tw`text-white text-base font-bold mb-2`}>
-                Jugador que Sale
-              </Text>
-              {!leavingPlayer ? (
-                isLoadingPlayers ? (
-                  <ActivityIndicator color="#22c55e" />
-                ) : (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    {allOurPlayers.map(player => (
-                      <TouchableOpacity
-                        key={player.id}
-                        onPress={() => handlePlayerSelect(player, 'PRIMARY', 'OURS', false)}
-                        style={tw`bg-blue-600 rounded-lg px-3 py-2 mr-2`}
-                      >
-                        <Text style={tw`text-white font-semibold`}>
-                          #{player.number} {player.name}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                )
-              ) : (
-                <View style={tw`bg-gray-700 rounded-lg p-3`}>
-                  <Text style={tw`text-white`}>{leavingPlayer.displayName}</Text>
-                </View>
-              )}
-            </View>
-
-            {/* Player entering (SECONDARY) */}
-            <View style={tw`mb-4`}>
-              <Text style={tw`text-white text-base font-bold mb-2`}>
-                Jugador que Entra
-              </Text>
-              {!enteringPlayer ? (
-                isLoadingPlayers ? (
-                  <ActivityIndicator color="#22c55e" />
-                ) : (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    {allOurPlayers.map(player => (
-                      <TouchableOpacity
-                        key={player.id}
-                        onPress={() => handlePlayerSelect(player, 'SECONDARY', 'OURS', false)}
-                        style={tw`bg-green-600 rounded-lg px-3 py-2 mr-2`}
-                      >
-                        <Text style={tw`text-white font-semibold`}>
-                          #{player.number} {player.name}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                )
-              ) : (
-                <View style={tw`bg-gray-700 rounded-lg p-3`}>
-                  <Text style={tw`text-white`}>{enteringPlayer.displayName}</Text>
-                </View>
-              )}
-            </View>
-          </View>
-        )}
-
-        {/* Opponent substitution */}
-        {isOpponentSubstitution && (
-          <View>
-            <View style={tw`bg-orange-900 border border-orange-600 rounded-lg p-3 mb-4`}>
-              <Text style={tw`text-orange-400 font-bold`}>Cambio del Rival</Text>
-              <TouchableOpacity
-                onPress={() => setPendingEvent({ ...pendingEvent!, participants: [], side: undefined })}
-                style={tw`absolute top-2 right-2`}
-              >
-                <MaterialIcons name="close" size={20} color="#ef4444" />
-              </TouchableOpacity>
-            </View>
-
-            {/* Player leaving (PRIMARY) */}
-            <View style={tw`mb-4`}>
-              <Text style={tw`text-white text-base font-bold mb-2`}>
-                Jugador Rival que Sale
-              </Text>
-              {!leavingPlayer ? (
-                <TouchableOpacity
-                  onPress={() => openOpponentModal('PRIMARY')}
-                  style={tw`bg-orange-700 rounded-lg px-4 py-3`}
-                >
-                  <Text style={tw`text-white font-semibold text-center`}>+ Ingresar Número</Text>
-                </TouchableOpacity>
-              ) : (
-                <View style={tw`bg-gray-700 rounded-lg p-3`}>
-                  <Text style={tw`text-white`}>{leavingPlayer.displayName}</Text>
-                </View>
-              )}
-            </View>
-
-            {/* Player entering (SECONDARY) */}
-            <View style={tw`mb-4`}>
-              <Text style={tw`text-white text-base font-bold mb-2`}>
-                Jugador Rival que Entra
-              </Text>
-              {!enteringPlayer ? (
-                <TouchableOpacity
-                  onPress={() => openOpponentModal('SECONDARY')}
-                  style={tw`bg-orange-700 rounded-lg px-4 py-3`}
-                >
-                  <Text style={tw`text-white font-semibold text-center`}>+ Ingresar Número</Text>
-                </TouchableOpacity>
-              ) : (
-                <View style={tw`bg-gray-700 rounded-lg p-3`}>
-                  <Text style={tw`text-white`}>{enteringPlayer.displayName}</Text>
-                </View>
-              )}
-            </View>
-          </View>
-        )}
-      </View>
-    );
-  };
-
-  const renderTurnoverForm = () => {
-    return (
-      <View>
-        <PlayerPicker 
-          role="PRIMARY" 
-          side="OURS" 
-          label="Jugador que Perdió el Balón" 
-          color="bg-purple-600" 
-          replaceExisting 
-        />
-
-        {/* Turnover Reason */}
-        <ThemedText type="subtitle" style={tw`mb-2`}>Razón</ThemedText>
-        <View style={tw`flex-row mb-4`}>
-          {(Object.keys(turnoverReasonLabels) as TurnoverReason[]).map(reason => (
-            <TouchableOpacity
-              key={reason}
-              onPress={() => setPendingEvent({ ...pendingEvent!, turnoverReason: reason })}
-              style={tw`${pendingEvent?.turnoverReason === reason ? 'bg-purple-600' : 'bg-gray-700'} rounded-lg px-4 py-3 mr-2 flex-1`}
-            >
-              <Text style={tw`text-white font-semibold text-center`}>{turnoverReasonLabels[reason]}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
-    );
-  };
-
-  const renderSideSelectionForm = () => (
-    <View>
-      <ThemedText type="subtitle" style={tw`mb-2`}>Equipo</ThemedText>
-      <View style={tw`flex-row mb-4`}>
-        <TouchableOpacity
-          onPress={() => setPendingEvent({ ...pendingEvent!, side: 'OURS' })}
-          style={tw`${pendingEvent?.side === 'OURS' ? 'bg-blue-600' : 'bg-gray-700'} rounded-lg px-4 py-3 mr-2 flex-1`}
-        >
-          <Text style={tw`text-white font-semibold text-center`}>Nuestro</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => setPendingEvent({ ...pendingEvent!, side: 'OPPONENT' })}
-          style={tw`${pendingEvent?.side === 'OPPONENT' ? 'bg-red-600' : 'bg-gray-700'} rounded-lg px-4 py-3 flex-1`}
-        >
-          <Text style={tw`text-white font-semibold text-center`}>Rival</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
 
   return (
     <ThemedView style={tw`flex-1`}>
@@ -1615,17 +846,6 @@ export default function MatchInputScreen() {
 
 
               {renderEventForm()}
-
-              {/* Submit Button */}
-              <View style={tw`mt-4`}>
-                <ThemedButton
-                  onPress={submitEvent}
-                  title={editingEventId ? 'Actualizar Evento' : 'Registrar Evento'}
-                  variant={editingEventId ? 'success' : 'primary'}
-                  disabled={isSavingEvent}
-                  isLoading={isSavingEvent}
-                />
-              </View>
             </View>
           )}
         </View>

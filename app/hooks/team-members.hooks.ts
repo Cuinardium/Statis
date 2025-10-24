@@ -67,7 +67,7 @@ export function useTeamMembersWithDetails(teamId: number) {
   });
 }
 
-export function useMatchAssignedPlayersWithDetails(teamId: number, matchId: number) {
+export function useMatchAssignedPlayersWithDetails(teamId: number | undefined | null, matchId: number | undefined | null) {
   const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
 
   return useQuery({
@@ -76,11 +76,11 @@ export function useMatchAssignedPlayersWithDetails(teamId: number, matchId: numb
       if (!institutionId) throw new Error('Institution ID required');
       
       // Get players assigned to the match
-      const matchAssignments = await MatchesService.getMatchPlayers(institutionId, teamId, matchId);
+      const matchAssignments = await MatchesService.getMatchPlayers(institutionId, teamId!, matchId!);
       const assignedUserIds = matchAssignments.map((assignment: any) => assignment.userId);
       
       // Get team members to get shirt numbers
-      const teamMembers = await TeamMembersService.getTeamMembers(institutionId, teamId);
+      const teamMembers = await TeamMembersService.getTeamMembers(institutionId, teamId!);
       
       // Filter team members to only those assigned to the match
       const assignedTeamMembers = teamMembers.filter(member => 
