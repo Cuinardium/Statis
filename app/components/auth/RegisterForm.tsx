@@ -15,8 +15,8 @@ import tw from "twrnc";
 import DatePickerInput from "@/components/ui/DatePickerInput";
 import PasswordInput from "@/components/ui/PasswordInput";
 import EmailInput from "@/components/ui/EmailInput";
-import Input from "@/components/ui/Input"; // still used for "name"
 import { emailSchema } from "@/api/schemas/common.schemas";
+import ThemedTextInput from "@/components/shared/ThemedTextInput";
 
 // Paso 1
 export const step1Schema = z
@@ -176,15 +176,13 @@ export default function RegisterForm({ loading, onSubmit }: RegisterFormProps) {
             </View>
           ) : (
             <View key="s2">
-              <Text style={tw`text-white text-sm font-medium mb-2`}>
-                Nombre Completo
-              </Text>
               <Controller
                 control={control}
                 name="name"
                 render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    icon="person"
+                  <ThemedTextInput
+                    label={"Nombre Completo"}
+                    leftIcon="person"
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
