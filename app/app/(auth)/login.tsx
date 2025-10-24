@@ -1,10 +1,9 @@
 import { useRouter } from "expo-router";
 import React from "react";
-import {Text, View, useColorScheme, Pressable} from "react-native";
+import {View, useColorScheme} from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import tw from "twrnc";
 import { useAuth } from "@/providers/AuthProvider";
 import { emailSchema } from "@/api/schemas/common.schemas";
@@ -14,6 +13,8 @@ import {ThemedView} from "@/components/shared/ThemedView";
 import {ThemedText} from "@/components/shared/ThemedText";
 import {Colors} from "@/constants/Colors";
 import StatisTextButton from "@/components/buttons/StatisTextButton";
+import {IconSymbol} from "@/components/ui/IconSymbol";
+import ThemedButton from "@/components/shared/ThemedButton";
 
 // Zod validation schema
 const loginSchema = z.object({
@@ -61,11 +62,11 @@ export default function Login() {
       {/* Header */}
       <View style={tw`pb-6 px-6`}>
         <View style={tw`items-center mb-6`}>
-          <View style={tw`bg-green-500/20 p-3 rounded-full mb-3`}>
-            <MaterialIcons name="login" size={40} color="#22c55e" />
+          <View style={[{backgroundColor: theme.greenChipBackground}, tw`p-3 rounded-full mb-3`]}>
+            <IconSymbol name="iphone.and.arrow.right.inward" size={40} color={theme.primary500}/>
           </View>
           <ThemedText type={"title"} style={tw`mb-2`}>
-            Iniciar Sesión
+            Iniciar sesión
           </ThemedText>
           <ThemedText type={"body_02"} style={[tw`text-center`]}>
             Ingresa tus credenciales para continuar
@@ -81,7 +82,7 @@ export default function Login() {
           name="email"
           render={({ field: { onChange, onBlur, value } }) => (
             <EmailInput
-              label={"Correo Electrónico"}
+              label={"Correo electrónico"}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
@@ -91,11 +92,10 @@ export default function Login() {
           )}
         />
         {errors.email && (
-          <Text style={[{color: theme.error}, tw`text-sm mt-1`]}>
+          <ThemedText type={"error"} style={tw`mt-1`}>
             {errors.email.message}
-          </Text>
+          </ThemedText>
         )}
-        <View style={tw`mb-3`} />
 
         {/* Password */}
         <Controller
@@ -104,6 +104,7 @@ export default function Login() {
           render={({ field: { onChange, onBlur, value } }) => (
             <PasswordInput
               label={"Contraseña"}
+              labelStyle={tw`mt-4`}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
@@ -114,31 +115,33 @@ export default function Login() {
           )}
         />
         {errors.password && (
-          <Text style={[{color: theme.error}, tw`text-red-400 text-sm mt-1`]}>
+          <ThemedText type={"error"} style={tw`mt-1`}>
             {errors.password.message}
-          </Text>
+          </ThemedText>
         )}
-        <View style={tw`mb-4`} />
 
         {/* Login Button */}
-        <Pressable
+        <ThemedButton
           onPress={handleSubmit(onSubmit)}
-          style={tw`${!isSubmitting && isValid ? "bg-green-600" : "bg-green-900"} p-3 rounded-xl items-center mb-4 ${!isValid || isSubmitting ? "opacity-50" : ""}`}
+          style={tw`p-3 rounded-xl items-center my-4 `}
           disabled={!isValid || isSubmitting}
         >
-          <ThemedText type={"body_01_sm"} style={{color: theme.onPrimary}}>
-            {isSubmitting ? "Iniciando..." : "Iniciar Sesión"}
+          <ThemedText type={"button"} style={{color: theme.onPrimary}}>
+            {isSubmitting ? "Iniciando..." : "Iniciar sesión"}
           </ThemedText>
-        </Pressable>
+        </ThemedButton>
 
         {/* Error Message */}
         {errors.root?.message && (
           <View
-            style={tw`bg-red-900/30 p-3 rounded-xl mb-4 border border-red-500/30`}
+            style={[{
+              backgroundColor: theme.redChipBackground,
+              borderColor: theme.error
+            }, tw`p-3 rounded-xl mb-4 border`]}
           >
-            <Text style={tw`text-red-400 text-center text-sm`}>
+            <ThemedText type={"error"} style={tw`text-center`}>
               {errors.root.message}
-            </Text>
+            </ThemedText>
           </View>
         )}
 
