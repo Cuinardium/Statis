@@ -1,6 +1,7 @@
 package ar.edu.itba.pf.statis.match;
 
 import ar.edu.itba.pf.statis.match.assignment.Assignment;
+import ar.edu.itba.pf.statis.match.event.Event;
 import ar.edu.itba.pf.statis.team.Team;
 
 import jakarta.persistence.CascadeType;
@@ -49,6 +50,9 @@ public class Match {
 
     @OneToMany(mappedBy = "match", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Assignment> assignments = new HashSet<>();
+
+    @OneToMany(mappedBy = "match", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<Event> events = new HashSet<>();
 
     public Match(String opponent, LocalDateTime datetime, String location, Team team) {
         this.opponent = opponent;
