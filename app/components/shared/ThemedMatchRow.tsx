@@ -269,7 +269,7 @@ export default function ThemedMatchRow({
               </Pressable>
               <View style={tw`px-1`} />
               <Pressable onPress={() => handleDeleteMatch()}>
-                <IconSymbol name={"trash"} color={theme.error} size={24} />
+                <IconSymbol name={"trash"} color={theme.delete} size={24} />
               </Pressable>
             </View>
           )}
