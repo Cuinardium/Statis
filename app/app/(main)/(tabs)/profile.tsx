@@ -164,13 +164,9 @@ export default function ProfileScreen() {
                     </ThemedText>
                   </View>
                 ))
-            ) : isAdmin ? (
-              <ThemedText type="body_02">
-                Podes agregar equipos en la tab de org
-              </ThemedText>
             ) : (
               <ThemedText type="body_02">
-                No perteneces a ningún equipo
+                {isAdmin ? "Podes agregar equipos en la tab de org" : "No perteneces a ningún equipo"}
               </ThemedText>
             )}
           </ThemedCard>
