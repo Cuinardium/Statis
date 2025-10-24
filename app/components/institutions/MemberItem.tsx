@@ -48,6 +48,7 @@ export const MemberItem = ({
       if (error.response?.status === 409) {
         setErrorMessage("El miembro es parte de un equipo, debe eliminarlo de sus equipos antes de promoverlo");
         setShowErrorModal(true);
+        setShowPromoteModal(false);
       } else {
         Toast.show({
           type: 'error',
@@ -67,12 +68,18 @@ export const MemberItem = ({
         text2: 'Miembro eliminado'
       });
     },
-    (error) => {
+    (error: any) => {
+      if (error.response?.status === 409) {
+        setErrorMessage("El miembro es parte de un equipo, debe eliminarlo de sus equipos antes de eliminarlo");
+        setShowErrorModal(true);
+        setShowDeleteModal(false);
+      } else {
       Toast.show({
         type: 'error',
         text1: 'Error',
         text2: error.message || "No se pudo eliminar el miembro"
       });
+      }
     },
   );
 

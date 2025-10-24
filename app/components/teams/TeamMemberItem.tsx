@@ -191,7 +191,7 @@ export const TeamMemberItem = ({
                 Esta acción eliminará permanentemente a {user.name} del equipo.
               </Text>
 
-              <View style={tw`flex-row justify-end`}>
+              <View style={tw`flex-row justify-center`}>
                 <TouchableOpacity
                   onPress={() => setShowDeleteModal(false)}
                   style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
