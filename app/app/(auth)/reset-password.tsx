@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React from "react";
-import {View, ScrollView, useColorScheme, Pressable} from "react-native";
+import {View, useColorScheme, Pressable} from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -64,11 +64,7 @@ export default function ResetPassword() {
   const theme = Colors[colorScheme ?? "dark"];
 
   return (
-    <ThemedView>
-      <ScrollView
-        contentContainerStyle={tw`flex-grow justify-center min-h-full`}
-        keyboardShouldPersistTaps="handled"
-      >
+    <ThemedView style={tw`justify-center`}>
         {/* Header */}
         <View style={tw`pb-6 px-6`}>
           <View style={tw`flex-row items-center mb-6`}>
@@ -141,7 +137,6 @@ export default function ResetPassword() {
             </Pressable>
           </View>
         </View>
-      </ScrollView>
     </ThemedView>
   );
 }

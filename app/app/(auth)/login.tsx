@@ -63,7 +63,7 @@ export default function Login() {
       <View style={tw`pb-6 px-6`}>
         <View style={tw`items-center mb-6`}>
           <View style={[{backgroundColor: theme.greenChipBackground}, tw`p-3 rounded-full mb-3`]}>
-            <IconSymbol name="iphone.and.arrow.right.inward" size={40} color={theme.primary500}/>
+            <IconSymbol name="iphone.and.arrow.right.inward" size={40} color={theme.primary}/>
           </View>
           <ThemedText type={"title"} style={tw`mb-2`}>
             Iniciar sesión
