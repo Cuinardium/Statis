@@ -26,7 +26,7 @@ export function ThemedText({
             type === 'link' ? styles.link : undefined,
             type === 'button' ? [styles.button, {color: theme.onPrimary}] : undefined,
             type === 'text_button' ? [styles.body_01_sm, {color: theme.primary500}] : undefined,
-            type === 'error' ? [styles.error, {color: theme.error}] : undefined,
+            type === 'error' ? [styles.body_02, {color: theme.error}] : undefined,
             type === 'headline_02' ? styles.headline_02 : undefined,
             type === 'headline_03' ? styles.headline_03 : undefined,
             style,

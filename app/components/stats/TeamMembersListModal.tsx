@@ -51,7 +51,7 @@ const MemberRow: React.FC<MemberRowProps> = ({
     }
   };
 
-  if (!isLoading) {
+  if (isLoading) {
     return (
       <View style={tw`bg-gray-800 p-4 rounded-lg border border-gray-700 mb-3`}>
         <View style={tw`flex-row items-center`}>
@@ -65,7 +65,7 @@ const MemberRow: React.FC<MemberRowProps> = ({
   if (!user) {
     return (
       <View style={tw`bg-gray-800 p-4 rounded-lg border border-gray-700 mb-3`}>
-        <ThemedText style={tw`text-gray-400`}>Usuario no encontrado</ThemedText>
+        <ThemedText type={"body_01"} style={tw`text-gray-400`}>Usuario no encontrado</ThemedText>
       </View>
     );
   }
@@ -78,21 +78,21 @@ const MemberRow: React.FC<MemberRowProps> = ({
       <View style={tw`flex-row items-center justify-between`}>
         <View style={tw`flex-1`}>
           <View style={tw`flex-row items-center`}>
-            <ThemedText style={tw`text-base font-semibold text-white`}>
-              {user.name}
+            <ThemedText type={"body_01"} style={tw`text-base font-semibold text-white`}>
+              {user?.name}
             </ThemedText>
           </View>
           <View style={tw`flex-row items-center mt-1`}>
-              <ThemedText style={tw`text-primary font-bold text-sm`}>
+              <ThemedText type={"body_01"} style={tw`text-primary font-bold text-sm`}>
                 #{shirtNumber}
               </ThemedText>
-            <ThemedText style={tw`text-sm ${getRoleColor(teamRole)} ml-1 mr-3`}>
+            <ThemedText type={"body_01"} style={tw`text-sm ${getRoleColor(teamRole)} ml-1 mr-3`}>
               {getRoleText(teamRole)}
             </ThemedText>
           </View>
         </View>
         <View style={tw`bg-primary/10 px-3 py-2 rounded-full`}>
-          <ThemedText style={tw`text-xs font-semibold text-primary`}>
+          <ThemedText type={"body_01"} style={tw` text-primary`}>
             Ver Estadísticas
           </ThemedText>
         </View>
@@ -145,13 +145,13 @@ export const TeamMembersListModal: React.FC<TeamMembersListModalProps> = ({
             {isLoading ? (
               <View style={tw`justify-center items-center py-8`}>
                 <ActivityIndicator size="large" color="#22c55e" />
-                <ThemedText style={tw`text-gray-400 mt-4`}>
+                <ThemedText type={"body_01"} style={tw`text-gray-400 mt-4`}>
                   Cargando miembros...
                 </ThemedText>
               </View>
             ) : error ? (
               <View style={tw`justify-center items-center py-8`}>
-                <ThemedText style={tw`text-red-400 text-center`}>
+                <ThemedText type={"error"} style={tw`text-red-400 text-center`}>
                   Error al cargar los miembros
                 </ThemedText>
               </View>
@@ -174,7 +174,7 @@ export const TeamMembersListModal: React.FC<TeamMembersListModalProps> = ({
               />
             ) : (
               <View style={tw`justify-center items-center py-8`}>
-                <ThemedText style={tw`text-gray-400 text-center`}>
+                <ThemedText type={"body_01"} style={tw`text-gray-400 text-center`}>
                   No hay miembros en este equipo
                 </ThemedText>
               </View>
