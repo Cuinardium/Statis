@@ -179,16 +179,16 @@ export const SubstitutionForm: React.FC<SubstitutionFormProps> = ({
           <Text style={tw`text-gray-400 text-sm mb-2`}>
             Selecciona el equipo
           </Text>
-          <View style={tw`flex-row mb-4`}>
-<TouchableOpacity
+          <View style={tw`flex-row mb-4 gap-3`}>
+            <TouchableOpacity
               onPress={() =>
                 setEvent({
                   ...event!,
                   participants: [],
-                  side: undefined,
+                  side: "OURS",
                 })
               }
-              style={tw`absolute top-2 right-2`}
+              style={tw`bg-blue-600 rounded-lg px-4 py-3 flex-1`}
             >
               <Text style={tw`text-white font-semibold text-center`}>
                 Nuestro Equipo
