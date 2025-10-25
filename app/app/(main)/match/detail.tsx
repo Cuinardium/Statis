@@ -7,7 +7,6 @@ import {ThemedText} from "@/components/shared/ThemedText";
 import {useUserTeams} from "@/hooks/teams.hooks";
 import {useMatchDetails, useMatchPlayers} from "@/hooks/matches.hooks";
 import {Colors} from "@/constants/Colors";
-import ThemedButton from "@/components/shared/ThemedButton";
 import ThemedMatchRow from "@/components/shared/ThemedMatchRow";
 import {useCurrentUser} from "@/hooks/users.hooks";
 import {ThemedView} from "@/components/shared/ThemedView";
@@ -15,6 +14,7 @@ import {ThemedCard} from "@/components/shared/ThemedCard";
 import ThemedPlayerRow from "@/components/shared/ThemedPlayerRow";
 import {useUserRole} from "@/hooks/institution-members.hooks";
 import { parseLocalDateTime } from "@/utils/dateUtils";
+import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
 
 export default function MatchDetailScreen() {
     const router = useRouter();
@@ -38,6 +38,39 @@ export default function MatchDetailScreen() {
 
     const teamName = teams.find((t) => t?.id === match?.teamId)?.name ?? "Desconocido";
     const isAdmin = role === "ADMIN" || role === "CREATOR";
+
+    function handleEditSummonedPress() {
+        router.push({
+            pathname: "/match/edit-summoned",
+            params: {
+                institutionId,
+                teamId,
+                matchId
+            }
+        })
+    }
+
+    function handleMatchStatisticsPress() {
+            router.push({
+                pathname: '/(main)/stat/match-stats',
+                params: {
+                    matchId: matchId as string,
+                    teamId: teamId as string,
+                    institutionId: institutionId?.toString() || ''
+                }
+            })
+    }
+
+    function handleLoadEventsPress() {
+        router.push({
+            pathname: '/(main)/input',
+            params: {
+                matchId: matchId as string,
+                teamId: teamId as string,
+                institutionId: institutionId?.toString() || ''
+            }
+        })
+    }
 
     return (
         <ThemedView style={tw`px-6`}>
@@ -68,21 +101,13 @@ export default function MatchDetailScreen() {
                         <ThemedText style={tw`my-1`} type={"subtitle"}>
                             Convocados
                         </ThemedText>
-                        {isAdmin && <ThemedButton
-                            onPress={() => router.push({
-                                pathname: "/match/edit-summoned",
-                                params: {
-                                    institutionId,
-                                    teamId,
-                                    matchId
-                                }
-                            })}
-                            style={tw`items-center m-0 py-1 px-2`}
-                        >
-                            <ThemedText style={{color: theme.onPrimary}} type={"body_01_sm"}>
-                                Editar lista
-                            </ThemedText>
-                        </ThemedButton>
+                        {
+                            isAdmin &&
+                            <StatisFilledTextButton
+                                text={"Editar lista"}
+                                style={tw`py-1 px-2 rounded-lg`}
+                                onPress={() => handleEditSummonedPress()}
+                            />
                         }
                     </View>
 
@@ -115,44 +140,23 @@ export default function MatchDetailScreen() {
 
             </View>
 
+            <StatisFilledTextButton
+                text={"Ir a estadísticas del partido"}
+                style={tw`my-2`}
+                onPress={() => handleMatchStatisticsPress()}
+            />
 
-            <ThemedButton
-                style={tw`my-2 items-center`}
-                onPress={() => {
-                        router.push({
-                            pathname: '/(main)/stat/match-stats',
-                            params: {
-                                matchId: matchId as string,
-                                teamId: teamId as string,
-                                institutionId: institutionId?.toString() || ''
-                            }
-                        });
-                }}
-            >
-                <ThemedText type={"body_01"} style={{color: theme.onPrimary}}>
-                    Ir a estadísticas del partido
-                </ThemedText>
-            </ThemedButton>
-
-            {isAdmin && <ThemedButton
-                style={tw`mb-6 items-center`}
-                onPress={() => {
-                        router.push({
-                            pathname: '/(main)/input',
-                            params: {
-                                matchId: matchId as string,
-                                teamId: teamId as string,
-                                institutionId: institutionId?.toString() || ''
-                            }
-                        });
-                }}
-            >
-                <ThemedText type={"button"} style={{color: theme.onPrimary}}>
-                    Cargar eventos
-                </ThemedText>
-            </ThemedButton>
+            {
+                isAdmin ? (
+                    <StatisFilledTextButton
+                    text={"Cargar Eventos"}
+                    style={tw`mb-6`}
+                    onPress={() => handleLoadEventsPress()}
+                    />
+                ) : (
+                    <View style={tw`py-3`}/>
+                )
             }
-            {!isAdmin && <View style={tw`py-3`}/>}
         </ThemedView>
     );
 }
