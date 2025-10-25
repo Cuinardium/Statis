@@ -6,7 +6,6 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
 import tw from "twrnc";
 import { ThemedText } from "@/components/shared/ThemedText";
@@ -50,8 +49,7 @@ export default function StatsScreen() {
   );
 
   return (
-    <ThemedView style={tw`flex-1`}>
-      <SafeAreaView style={tw`flex-1`}>
+    <ThemedView style={tw`flex-1 py-6`}>
         {/* Header */}
         <View style={tw`px-6 py-6`}>
           <View style={tw`flex-row items-center mb-2`}>
@@ -167,7 +165,6 @@ export default function StatsScreen() {
             </ThemedCard>
           </View>
         </ScrollView>
-      </SafeAreaView>
     </ThemedView>
   );
 }
