@@ -2,10 +2,9 @@ import React, {useEffect, useState} from 'react';
 import tw from 'twrnc';
 import {ThemedView} from "@/components/shared/ThemedView";
 import {ThemedText} from "@/components/shared/ThemedText";
-import ThemedButton from "@/components/shared/ThemedButton";
 import ThemedTextInput from "@/components/shared/ThemedTextInput";
 import {useLocalSearchParams, useRouter} from "expo-router";
-import {Pressable, Text, useColorScheme, View} from "react-native";
+import {Pressable, useColorScheme, View} from "react-native";
 import {useMatchDetails, useUpdateMatch} from "@/hooks/matches.hooks";
 import ThemedDropdown from "@/components/shared/ThemedDropdown";
 import {useTeam} from "@/hooks/teams.hooks";
@@ -14,6 +13,7 @@ import {IconSymbol} from "@/components/ui/IconSymbol";
 import {Colors} from "@/constants/Colors";
 import Toast from 'react-native-toast-message';
 import { formatLocalDateTime } from '@/utils/dateUtils';
+import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
 
 export default function EditMatchScreen() {
 
@@ -136,8 +136,12 @@ export default function EditMatchScreen() {
                 value={team?.name}
                 onChange={()=>{}}
             />
-            {errors.team && <Text style={[{color: theme.error}, tw`text-sm ml-2 mt-2`]}>{errors.team}</Text>}
-
+            {
+                errors.team &&
+                <ThemedText type={'error'} style={tw`ml-2 mt-2`}>
+                    {errors.team}
+                </ThemedText>
+            }
             <ThemedTextInput
                 label={"Oponente"}
                 labelStyle={tw`mt-4`}
@@ -146,9 +150,12 @@ export default function EditMatchScreen() {
                 onChangeText={setOpponent}
                 placeholder="SAGVB"
             />
-            {errors.opponent && <Text style={[{color: theme.error}, tw`text-sm ml-2 mt-2`]}>{errors.opponent}</Text>}
-
-
+            {
+                errors.opponent &&
+                <ThemedText type={'error'} style={tw`ml-2 mt-2`}>
+                    {errors.opponent}
+                </ThemedText>
+            }
 
             <ThemedDateTimePicker
                 label={"Fecha"}
@@ -156,8 +163,12 @@ export default function EditMatchScreen() {
                 value={date}
                 onChange={setDate}
             />
-            {errors.date && <Text style={[{color: theme.error}, tw`text-sm ml-2 mt-2`]}>{errors.date}</Text>}
-
+            {
+                errors.date &&
+                <ThemedText type={'error'} style={tw`ml-2 mt-2`}>
+                    {errors.date}
+                </ThemedText>
+            }
 
             <ThemedTextInput
                 label={"Ubicación"}
@@ -167,14 +178,19 @@ export default function EditMatchScreen() {
                 onChangeText={setLocation}
                 placeholder="SAGVB"
             />
-            {errors.location && <Text style={[{color: theme.error}, tw`text-sm ml-2 mt-2`]}>{errors.location}</Text>}
-
-
-            <ThemedButton onPress={handleSubmit} disabled={isPendingUpdateMatch} style={tw`w-full mt-4`}>
-                <ThemedText type={"body_01_sm"} style={[{color: theme.onPrimary}, tw`text-center`]}>
-                    {isPendingUpdateMatch ? "Guardando..." : "Guardar cambios"}
+            {
+                errors.location &&
+                <ThemedText type={'error'} style={tw`ml-2 mt-2`}>
+                    {errors.location}
                 </ThemedText>
-            </ThemedButton>
+            }
+
+            <StatisFilledTextButton
+                text={isPendingUpdateMatch ? "Guardando..." : "Guardar cambios"}
+                onPress={handleSubmit}
+                disabled={isPendingUpdateMatch}
+                style={tw`w-full mt-4`}
+            />
         </ThemedView>
     );
 }
