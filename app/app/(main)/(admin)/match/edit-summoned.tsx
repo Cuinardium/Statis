@@ -113,7 +113,7 @@ export default function MatchEditSummoned() {
                             iconColor={theme.primary}
                             iconBackgroundColor={theme.greenChipBackground}
                             onPress={() => handleAdd(item)}
-                            disabled={notSummoned.length >= 16}
+                            disabled={matchPlayers?.length! >= 16}
                             teamId={+teamId}
                             playerId={item}
                         />
