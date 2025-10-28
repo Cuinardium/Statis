@@ -63,11 +63,11 @@ export default function MatchDetailScreen() {
 
     function handleLoadEventsPress() {
         router.push({
-            pathname: '/(main)/input',
+            pathname: '/match/event-load',
             params: {
-                matchId: matchId as string,
-                teamId: teamId as string,
-                institutionId: institutionId?.toString() || ''
+                institutionId,
+                teamId,
+                matchId
             }
         })
     }
