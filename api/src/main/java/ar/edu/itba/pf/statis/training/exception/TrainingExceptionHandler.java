@@ -24,4 +24,12 @@ public class TrainingExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
 
+    @ExceptionHandler(TrainingTemplateNotFoundException.class)
+    public ResponseEntity<ErrorDto> handleTrainingTemplateNotFound(TrainingTemplateNotFoundException ex) {
+        logger.info("Training template not found: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("TRAINING_TEMPLATE_NOT_FOUND", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
+
 }

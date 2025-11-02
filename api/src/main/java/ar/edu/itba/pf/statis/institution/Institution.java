@@ -3,7 +3,7 @@ package ar.edu.itba.pf.statis.institution;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionMember;
 import ar.edu.itba.pf.statis.invitation.Invitation;
 import ar.edu.itba.pf.statis.team.Team;
-
+import ar.edu.itba.pf.statis.training.TrainingTemplate;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -40,6 +40,9 @@ public class Institution {
     // Equipos que pertenecen a la institución
     @OneToMany(mappedBy = "institution", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Team> teams = new HashSet<>();
+
+    @OneToMany(mappedBy = "institution", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<TrainingTemplate> templates = new HashSet<>();
 
     // Invitaciones emitidas por la institución
     @OneToMany(mappedBy = "institution", cascade = CascadeType.ALL, orphanRemoval = true)

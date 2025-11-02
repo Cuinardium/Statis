@@ -61,15 +61,4 @@ public class Team {
         this.name = name;
         this.institution = institution;
     }
-
-
-    public void addTrainingTemplate(TrainingTemplate template) {
-        this.trainingTemplates.add(template);
-        template.getTeams().add(this);
-    }
-
-    public void removeTrainingTemplate(TrainingTemplate template) {
-        this.trainingTemplates.remove(template);
-        template.getTeams().remove(this);
-    }
 }
