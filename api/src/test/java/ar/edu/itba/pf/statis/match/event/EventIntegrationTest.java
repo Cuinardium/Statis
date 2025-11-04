@@ -269,49 +269,6 @@ class EventIntegrationTest extends IntegrationTestBase {
       assertThat(event.getSide()).isEqualTo(Side.OURS);
     }
 
-    @Test
-    void shouldCreateThrowInEventWhenValidRequest() {
-      var scenario =
-          factory
-              .newScenario()
-              .createUser("sub-admin")
-              .createInstitution("Test Institution")
-              .addMember("sub-admin", InstitutionRole.ADMIN)
-              .createTeam("Test Team")
-              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
-              .build();
-
-      var token = tokenHelper.issueAccessToken("sub-admin");
-
-      var request =
-          CreateEventRequest.builder()
-              .kind(EventKind.THROW_IN)
-              .clockSeconds(3300)
-              .side(Side.OURS)
-              .build();
-
-      ResponseEntity<EventDto> response =
-          eventTestClient.postEvent(
-              token,
-              scenario.institution().getId(),
-              scenario.teams().getFirst().getId(),
-              scenario.matches().getFirst().getId(),
-              request);
-
-      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-      assertThat(response.getBody()).isNotNull();
-      assertThat(response.getBody().getKind()).isEqualTo(EventKind.THROW_IN);
-      assertThat(response.getBody().getClockSeconds()).isEqualTo(3300);
-
-      assertThat(eventRepository.findAll()).hasSize(1);
-      var event =
-          eventRepository
-              .findByIdAndMatchId(response.getBody().getId(), scenario.matches().getFirst().getId())
-              .orElseThrow();
-      assertThat(event.getKind()).isEqualTo(EventKind.THROW_IN);
-      assertThat(event.getClockSeconds()).isEqualTo(3300);
-      assertThat(event.getSide()).isEqualTo(Side.OURS);
-    }
 
     @Test
     void shouldCreateSanctionEventWhenAllRequiredFieldsProvided() {
@@ -549,7 +506,7 @@ class EventIntegrationTest extends IntegrationTestBase {
               .kind(EventKind.SHOT)
               .clockSeconds(2700)
               .shotResult(ShotResult.CENTER)
-              .shotZone(Zone.CENTER)
+              .shotZone(Zone.INTERIOR_CENTER)
               .shotConverted(true)
               .participants(participants)
               .build();
@@ -575,7 +532,7 @@ class EventIntegrationTest extends IntegrationTestBase {
       assertThat(event.getKind()).isEqualTo(EventKind.SHOT);
       assertThat(event.getClockSeconds()).isEqualTo(2700);
       assertThat(event.getShotResult()).isEqualTo(ShotResult.CENTER);
-      assertThat(event.getShotZone()).isEqualTo(Zone.CENTER);
+      assertThat(event.getShotZone()).isEqualTo(Zone.INTERIOR_CENTER);
       assertThat(event.getShotConverted()).isTrue();
 
       assertThat(event.getParticipants()).hasSize(2);
@@ -907,7 +864,7 @@ class EventIntegrationTest extends IntegrationTestBase {
                 .kind(EventKind.SHOT)
                 .clockSeconds(2700)
                 .shotResult(ShotResult.CENTER)
-                .shotZone(Zone.CENTER)
+                .shotZone(Zone.INTERIOR_CENTER)
                 .shotConverted(true)
                 .build();
 
@@ -953,7 +910,7 @@ class EventIntegrationTest extends IntegrationTestBase {
             CreateEventRequest.builder()
                 .kind(EventKind.SHOT)
                 .clockSeconds(2700)
-                .shotZone(Zone.CENTER)
+                .shotZone(Zone.INTERIOR_CENTER)
                 .shotConverted(true)
                 .participants(participants)
                 .build();
@@ -1221,7 +1178,7 @@ class EventIntegrationTest extends IntegrationTestBase {
                 .kind(EventKind.SHOT)
                 .clockSeconds(2700)
                 .shotResult(ShotResult.CENTER)
-                .shotZone(Zone.CENTER)
+                .shotZone(Zone.INTERIOR_CENTER)
                 .participants(participants)
                 .build();
 
@@ -1274,7 +1231,7 @@ class EventIntegrationTest extends IntegrationTestBase {
                 .kind(EventKind.SHOT)
                 .clockSeconds(2700)
                 .shotResult(ShotResult.CENTER)
-                .shotZone(Zone.CENTER)
+                .shotZone(Zone.INTERIOR_CENTER)
                 .shotConverted(true)
                 .participants(participants)
                 .build();
@@ -1322,7 +1279,7 @@ class EventIntegrationTest extends IntegrationTestBase {
                 .kind(EventKind.SHOT)
                 .clockSeconds(2700)
                 .shotResult(ShotResult.CENTER)
-                .shotZone(Zone.CENTER)
+                .shotZone(Zone.INTERIOR_CENTER)
                 .shotConverted(true)
                 .participants(participants)
                 .build();
@@ -1869,37 +1826,6 @@ class EventIntegrationTest extends IntegrationTestBase {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
       }
 
-      // THROW_IN EVENT VALIDATION TESTS
-      @Test
-      void shouldReturnBadRequestWhenThrowInEventMissingSide() {
-        var scenario =
-            factory
-                .newScenario()
-                .createUser("sub-admin-throw-in")
-                .createInstitution("Test Institution")
-                .addMember("sub-admin-throw-in", InstitutionRole.ADMIN)
-                .createTeam("Test Team")
-                .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
-                .build();
-
-        var token = tokenHelper.issueAccessToken("sub-admin-throw-in");
-        var request =
-            CreateEventRequest.builder()
-                .kind(EventKind.THROW_IN)
-                .clockSeconds(2700)
-                .side(null)
-                .build();
-
-        ResponseEntity<EventDto> response =
-            eventTestClient.postEvent(
-                token,
-                scenario.institution().getId(),
-                scenario.teams().getFirst().getId(),
-                scenario.matches().getFirst().getId(),
-                request);
-
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-      }
 
       // PASSIVE FOUL VALIDATION TESTS (Should succeed with no participants)
       @Test
@@ -2020,7 +1946,7 @@ class EventIntegrationTest extends IntegrationTestBase {
               .kind(EventKind.SHOT)
               .clockSeconds(3300)
               .shotResult(ShotResult.CENTER_RIGHT)
-              .shotZone(Zone.CENTER)
+              .shotZone(Zone.INTERIOR_CENTER)
               .shotConverted(false)
               .participants(participants)
               .build();
@@ -2040,7 +1966,7 @@ class EventIntegrationTest extends IntegrationTestBase {
       assertThat(response.getBody().getKind()).isEqualTo(EventKind.SHOT);
       assertThat(response.getBody().getClockSeconds()).isEqualTo(3300);
       assertThat(response.getBody().getShotResult()).isEqualTo(ShotResult.CENTER_RIGHT);
-      assertThat(response.getBody().getShotZone()).isEqualTo(Zone.CENTER);
+      assertThat(response.getBody().getShotZone()).isEqualTo(Zone.INTERIOR_CENTER);
       assertThat(response.getBody().getShotConverted()).isFalse();
 
       assertThat(eventRepository.findAll()).hasSize(1);
@@ -2051,7 +1977,7 @@ class EventIntegrationTest extends IntegrationTestBase {
       assertThat(event.getKind()).isEqualTo(EventKind.SHOT);
       assertThat(event.getClockSeconds()).isEqualTo(3300);
       assertThat(event.getShotResult()).isEqualTo(ShotResult.CENTER_RIGHT);
-      assertThat(event.getShotZone()).isEqualTo(Zone.CENTER);
+      assertThat(event.getShotZone()).isEqualTo(Zone.INTERIOR_CENTER);
       assertThat(event.getShotConverted()).isFalse();
 
       assertThat(event.getParticipants()).hasSize(2);
@@ -2386,7 +2312,7 @@ class EventIntegrationTest extends IntegrationTestBase {
                 .kind(EventKind.SHOT)
                 .clockSeconds(2700)
                 .shotResult(ShotResult.CENTER)
-                .shotZone(Zone.CENTER)
+                .shotZone(Zone.INTERIOR_CENTER)
                 .shotConverted(true)
                 .build();
 
@@ -2436,7 +2362,7 @@ class EventIntegrationTest extends IntegrationTestBase {
             CreateEventRequest.builder()
                 .kind(EventKind.SHOT)
                 .clockSeconds(2700)
-                .shotZone(Zone.CENTER)
+                .shotZone(Zone.INTERIOR_CENTER)
                 .shotConverted(true)
                 .participants(participants)
                 .build();

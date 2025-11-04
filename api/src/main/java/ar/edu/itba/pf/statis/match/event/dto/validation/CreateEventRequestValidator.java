@@ -29,7 +29,7 @@ public class CreateEventRequestValidator
             case FOUL -> validateFoul(value, participants, context);
             case SUBSTITUTION -> validateSubstitution(participants, context);
             case TURNOVER -> validateTurnover(value, participants, context);
-            case TIMEOUT, THROW_IN -> validateSide(kind, value, context);
+            case TIMEOUT -> validateSide(kind, value, context);
             default -> {
                 context.disableDefaultConstraintViolation();
                 context.buildConstraintViolationWithTemplate(
@@ -188,7 +188,7 @@ public class CreateEventRequestValidator
                     valid = false;
                 }
             }
-            case FOUL, PENALTY -> {
+            case FOUL, ATTACK_FOUL, PENALTY -> {
                 if (participants == null || participants.size() != 2) {
                     context.disableDefaultConstraintViolation();
                     context.buildConstraintViolationWithTemplate(

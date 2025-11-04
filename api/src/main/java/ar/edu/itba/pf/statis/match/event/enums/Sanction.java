@@ -4,6 +4,5 @@ public enum Sanction {
     YELLOW,
     TWO_MIN,
     RED,
-    BLUE,
-    DISQUALIFICATION
+    BLUE
 }

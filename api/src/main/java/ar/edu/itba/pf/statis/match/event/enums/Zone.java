@@ -1,10 +1,14 @@
 package ar.edu.itba.pf.statis.match.event.enums;
 
 public enum Zone {
-    LEFT,
-    CENTER_LEFT,
-    CENTER,
-    CENTER_RIGHT,
-    RIGHT,
-    PENALTY_POINT
+    INTERIOR_LEFT,
+    INTERIOR_CENTER_LEFT,
+    INTERIOR_CENTER,
+    INTERIOR_CENTER_RIGHT,
+    INTERIOR_RIGHT,
+    EXTERIOR_CENTER_LEFT,
+    EXTERIOR_CENTER,
+    EXTERIOR_CENTER_RIGHT,
+    PENALTY_POINT,
+    BEHIND_HALF_COURT
 }

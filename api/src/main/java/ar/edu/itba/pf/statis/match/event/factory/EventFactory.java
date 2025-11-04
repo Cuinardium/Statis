@@ -38,9 +38,6 @@ public final class EventFactory {
             case TIMEOUT ->
                 EventBuilders.timeout(match, req.getClockSeconds()).side(req.getSide()).build();
 
-            case THROW_IN ->
-                EventBuilders.throwIn(match, req.getClockSeconds()).side(req.getSide()).build();
-
             default -> throw new IllegalArgumentException("Unsupported kind: " + req.getKind());
         };
     }

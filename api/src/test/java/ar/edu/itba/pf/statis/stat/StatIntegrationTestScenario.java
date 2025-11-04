@@ -238,13 +238,13 @@ public class StatIntegrationTestScenario {
                 // Alternate zine and result
                 if (s % 3 == 0) {
                     shot.setShotResult(ShotResult.TOP_LEFT);
-                    shot.setShotZone(Zone.LEFT);
+                    shot.setShotZone(Zone.INTERIOR_LEFT);
                 } else if (s % 3 == 1) {
                     shot.setShotResult(ShotResult.CENTER);
-                    shot.setShotZone(Zone.CENTER);
+                    shot.setShotZone(Zone.INTERIOR_CENTER);
                 } else {
                     shot.setShotResult(ShotResult.BOTTOM_RIGHT);
-                    shot.setShotZone(Zone.RIGHT);
+                    shot.setShotZone(Zone.INTERIOR_RIGHT);
                 }
 
                 shot.setShotConverted(s % 2 == 0); // alternate goal/miss
@@ -323,13 +323,13 @@ public class StatIntegrationTestScenario {
                 // Alternate shot result and zone
                 if (e % 3 == 0) {
                     enemyShot.setShotResult(ShotResult.TOP_LEFT);
-                    enemyShot.setShotZone(Zone.LEFT);
+                    enemyShot.setShotZone(Zone.INTERIOR_LEFT);
                 } else if (e % 3 == 1) {
                     enemyShot.setShotResult(ShotResult.CENTER);
-                    enemyShot.setShotZone(Zone.CENTER);
+                    enemyShot.setShotZone(Zone.INTERIOR_CENTER);
                 } else {
                     enemyShot.setShotResult(ShotResult.BOTTOM_RIGHT);
-                    enemyShot.setShotZone(Zone.RIGHT);
+                    enemyShot.setShotZone(Zone.INTERIOR_RIGHT);
                 }
 
                 enemyShot.setShotConverted(e % 2 == 1); // odd = goal, even = save
@@ -568,9 +568,9 @@ public class StatIntegrationTestScenario {
 
             // Calculate shot zone stats (same pattern for each match)
             List<ShotZoneStats> shotZoneStats = new ArrayList<>();
-            shotZoneStats.add(new ShotZoneStats(Zone.LEFT, 2L, 2L)); // 4 shots, 2 goals, 2 misses
-            shotZoneStats.add(new ShotZoneStats(Zone.CENTER, 1L, 2L)); // 3 shots, 1 goals, 2 miss
-            shotZoneStats.add(new ShotZoneStats(Zone.RIGHT, 2L, 1L)); // 3 shots, 2 goals, 1 miss
+            shotZoneStats.add(new ShotZoneStats(Zone.INTERIOR_LEFT, 2L, 2L)); // 4 shots, 2 goals, 2 misses
+            shotZoneStats.add(new ShotZoneStats(Zone.INTERIOR_CENTER, 1L, 2L)); // 3 shots, 1 goals, 2 miss
+            shotZoneStats.add(new ShotZoneStats(Zone.INTERIOR_RIGHT, 2L, 1L)); // 3 shots, 2 goals, 1 miss
             matchStats.setShotZoneStats(shotZoneStats);
 
             // Calculate shot result stats (same pattern for each match)
@@ -582,9 +582,9 @@ public class StatIntegrationTestScenario {
 
             // Calculate goalkeeper saves per shot zone
             List<GoalkeeperSavesPerShotZone> gkZoneStats = new ArrayList<>();
-            gkZoneStats.add(new GoalkeeperSavesPerShotZone(Zone.LEFT, 2L, 2L)); // 2 saves, 2 goals allowed
-            gkZoneStats.add(new GoalkeeperSavesPerShotZone(Zone.CENTER, 1L, 2L)); // 1 save, 2 goals allowed
-            gkZoneStats.add(new GoalkeeperSavesPerShotZone(Zone.RIGHT, 2L, 1L)); // 2 save, 1 goals allowed
+            gkZoneStats.add(new GoalkeeperSavesPerShotZone(Zone.INTERIOR_LEFT, 2L, 2L)); // 2 saves, 2 goals allowed
+            gkZoneStats.add(new GoalkeeperSavesPerShotZone(Zone.INTERIOR_CENTER, 1L, 2L)); // 1 save, 2 goals allowed
+            gkZoneStats.add(new GoalkeeperSavesPerShotZone(Zone.INTERIOR_RIGHT, 2L, 1L)); // 2 save, 1 goals allowed
             matchStats.setGoalkeeperSavesPerShotZone(gkZoneStats);
 
             // Calculate goalkeeper saves per shot result
@@ -634,7 +634,7 @@ public class StatIntegrationTestScenario {
                             userGoals += (s % 2 == 0) ? 1 : 0; // Every even shot is a goal
 
                             // Update shot zone and result stats based on shot pattern
-                            Zone zone = (s % 3 == 0) ? Zone.LEFT : (s % 3 == 1) ? Zone.CENTER : Zone.RIGHT;
+                            Zone zone = (s % 3 == 0) ? Zone.INTERIOR_LEFT : (s % 3 == 1) ? Zone.INTERIOR_CENTER : Zone.INTERIOR_RIGHT;
                             ShotResult result = (s % 3 == 0) ? ShotResult.TOP_LEFT
                                     : (s % 3 == 1) ? ShotResult.CENTER : ShotResult.BOTTOM_RIGHT;
                             boolean isGoal = (s % 2 == 0);
@@ -651,7 +651,7 @@ public class StatIntegrationTestScenario {
                     // This user participates as goalkeeper in some enemy shots
                     for (int e = 0; e < 10; e++) {
                         if (users.get(e % 2).equals(user)) {
-                            Zone zone = (e % 3 == 0) ? Zone.LEFT : (e % 3 == 1) ? Zone.CENTER : Zone.RIGHT;
+                            Zone zone = (e % 3 == 0) ? Zone.INTERIOR_LEFT : (e % 3 == 1) ? Zone.INTERIOR_CENTER : Zone.INTERIOR_RIGHT;
                             ShotResult result = (e % 3 == 0) ? ShotResult.TOP_LEFT
                                     : (e % 3 == 1) ? ShotResult.CENTER : ShotResult.BOTTOM_RIGHT;
                             boolean isGoal = (e % 2 == 1); // Odd shots are goals

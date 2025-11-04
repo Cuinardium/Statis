@@ -92,7 +92,7 @@ public class StatServiceImplTest {
         TeamMatchResultCount matchResults = new TeamMatchResultCount(5L, 3L, 2L, 10L);
         when(statRepository.findTeamMatchResults(TEST_TEAM_ID)).thenReturn(matchResults);
 
-        List<ShotZoneStats> shotZoneStats = List.of(new ShotZoneStats(Zone.CENTER, 3L, 2L));
+        List<ShotZoneStats> shotZoneStats = List.of(new ShotZoneStats(Zone.INTERIOR_CENTER, 3L, 2L));
         when(statRepository.findShotZoneStatsByTeam(TEST_TEAM_ID)).thenReturn(shotZoneStats);
 
         List<ShotResultStats> shotResultStats =
@@ -100,7 +100,7 @@ public class StatServiceImplTest {
         when(statRepository.findShotResultStatsByTeam(TEST_TEAM_ID)).thenReturn(shotResultStats);
 
         List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone =
-                List.of(new GoalkeeperSavesPerShotZone(Zone.CENTER, 2L, 1L));
+                List.of(new GoalkeeperSavesPerShotZone(Zone.INTERIOR_CENTER, 2L, 1L));
         when(statRepository.findGoalkeeperSavesPercentagePerShotZoneByTeam(TEST_TEAM_ID))
                 .thenReturn(goalkeeperSavesPerShotZone);
 
@@ -201,7 +201,7 @@ public class StatServiceImplTest {
                         TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MEMBER_ID, TEST_REQUESTER_ID))
                 .thenReturn(Optional.of(new TeamMember()));
 
-        List<ShotZoneStats> shotZoneStats = List.of(new ShotZoneStats(Zone.CENTER, 3L, 2L));
+        List<ShotZoneStats> shotZoneStats = List.of(new ShotZoneStats(Zone.INTERIOR_CENTER, 3L, 2L));
         when(statRepository.findShotZoneStatsByUser(TEST_MEMBER_ID)).thenReturn(shotZoneStats);
 
         List<ShotResultStats> shotResultStats =
@@ -209,7 +209,7 @@ public class StatServiceImplTest {
         when(statRepository.findShotResultStatsByUser(TEST_MEMBER_ID)).thenReturn(shotResultStats);
 
         List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone =
-                List.of(new GoalkeeperSavesPerShotZone(Zone.CENTER, 2L, 1L));
+                List.of(new GoalkeeperSavesPerShotZone(Zone.INTERIOR_CENTER, 2L, 1L));
         when(statRepository.findGoalkeeperSavesPercentagePerShotZoneByUser(TEST_MEMBER_ID))
                 .thenReturn(goalkeeperSavesPerShotZone);
 
@@ -278,7 +278,7 @@ public class StatServiceImplTest {
                         TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_REQUESTER_ID))
                 .thenReturn(Optional.of(match));
 
-        List<ShotZoneStats> shotZoneStats = List.of(new ShotZoneStats(Zone.CENTER, 3L, 2L));
+        List<ShotZoneStats> shotZoneStats = List.of(new ShotZoneStats(Zone.INTERIOR_CENTER, 3L, 2L));
         when(statRepository.findShotZoneStatsByMatch(TEST_MATCH_ID)).thenReturn(shotZoneStats);
 
         List<ShotResultStats> shotResultStats =
@@ -286,7 +286,7 @@ public class StatServiceImplTest {
         when(statRepository.findShotResultStatsByMatch(TEST_MATCH_ID)).thenReturn(shotResultStats);
 
         List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone =
-                List.of(new GoalkeeperSavesPerShotZone(Zone.CENTER, 2L, 1L));
+                List.of(new GoalkeeperSavesPerShotZone(Zone.INTERIOR_CENTER, 2L, 1L));
         when(statRepository.findGoalkeeperSavesPercentagePerShotZoneByMatch(TEST_MATCH_ID))
                 .thenReturn(goalkeeperSavesPerShotZone);
 
@@ -385,7 +385,7 @@ public class StatServiceImplTest {
                 .thenReturn(Optional.of(match));
         when(accessControlService.isAssigned(TEST_PLAYER_ID, TEST_MATCH_ID)).thenReturn(true);
 
-        List<ShotZoneStats> shotZoneStats = List.of(new ShotZoneStats(Zone.CENTER, 3L, 2L));
+        List<ShotZoneStats> shotZoneStats = List.of(new ShotZoneStats(Zone.INTERIOR_CENTER, 3L, 2L));
         when(statRepository.findShotZoneStatsByMatchAndUser(TEST_MATCH_ID, TEST_PLAYER_ID))
                 .thenReturn(shotZoneStats);
 
@@ -395,7 +395,7 @@ public class StatServiceImplTest {
                 .thenReturn(shotResultStats);
 
         List<GoalkeeperSavesPerShotZone> goalkeeperSavesPerShotZone =
-                List.of(new GoalkeeperSavesPerShotZone(Zone.CENTER, 2L, 1L));
+                List.of(new GoalkeeperSavesPerShotZone(Zone.INTERIOR_CENTER, 2L, 1L));
         when(statRepository.findGoalkeeperSavesPercentagePerShotZoneByMatchAndUser(
                         TEST_MATCH_ID, TEST_PLAYER_ID))
                 .thenReturn(goalkeeperSavesPerShotZone);

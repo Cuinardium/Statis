@@ -42,10 +42,6 @@ public final class EventBuilders {
         return new SideOnlyBuilder(base(m, EventKind.TIMEOUT, clock));
     }
 
-    public static SideOnlyBuilder throwIn(Match m, int clock) {
-        return new SideOnlyBuilder(base(m, EventKind.THROW_IN, clock));
-    }
-
     // ====== Builders ======
     public static final class ShotBuilder {
         private final Event e;

@@ -8,7 +8,6 @@ export const eventKindSchema = z.enum([
   'SUBSTITUTION',
   'TURNOVER',
   'TIMEOUT',
-  'THROW_IN'
 ]);
 
 export const shotResultSchema = z.enum([
@@ -25,13 +24,17 @@ export const shotResultSchema = z.enum([
   'BOTTOM_RIGHT'
 ]);
 
-export const zoneSchema = z.enum([
-  'LEFT',
-  'CENTER_LEFT',
-  'CENTER',
-  'CENTER_RIGHT',
-  'RIGHT',
-  'PENALTY_POINT'
+const zoneSchema = z.enum([
+  "INTERIOR_LEFT",
+  "INTERIOR_CENTER_LEFT",
+  "INTERIOR_CENTER",
+  "INTERIOR_CENTER_RIGHT",
+  "INTERIOR_RIGHT",
+  "EXTERIOR_CENTER_LEFT",
+  "EXTERIOR_CENTER",
+  "EXTERIOR_CENTER_RIGHT",
+  "PENALTY_POINT",
+  "BEHIND_HALF_COURT"
 ]);
 
 export const sanctionSchema = z.enum([
@@ -39,17 +42,17 @@ export const sanctionSchema = z.enum([
   'TWO_MIN',
   'RED',
   'BLUE',
-  'DISQUALIFICATION'
 ]);
 
-export const foulTypeSchema = z.enum([
-  'WALKING',
-  'DOUBLE_DRIBBLE',
-  'FOOT',
-  'THREE_SECONDS',
-  'PASSIVE',
-  'FOUL',
-  'PENALTY'
+const foulTypeSchema = z.enum([
+  "WALKING",
+  "DOUBLE_DRIBBLE",
+  "FOOT",
+  "THREE_SECONDS",
+  "PASSIVE",
+  "FOUL",
+  "ATTACK_FOUL",
+  "PENALTY",
 ]);
 
 export const turnoverReasonSchema = z.enum(['BAD_PASS', 'BAD_CONTROL']);

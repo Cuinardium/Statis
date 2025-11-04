@@ -7,5 +7,6 @@ public enum FoulType {
     THREE_SECONDS,
     PASSIVE,
     FOUL,
+    ATTACK_FOUL,
     PENALTY
 }
