@@ -1,15 +1,16 @@
-
 package ar.edu.itba.pf.statis.training.dto;
+
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
-
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 
 @Data
 @NoArgsConstructor
@@ -24,5 +25,5 @@ public class CreateTrainingTemplateRequest {
 
     @NotEmpty
     @NotNull
-    private List<Long> teams;
+    private List<@Positive(message = "Team ID must be positive") Long> teams;
 }
