@@ -42,13 +42,19 @@ export default function TabLayout() {
             ),
           }}
         />
+        <Tabs.Screen name="training" options={{
+          title: 'Entrenamientos',
+          tabBarIcon: ({ color }) => (
+            <IconSymbol size={30} name="figure.run" color={color} />
+          ),
+        }} />
         <Tabs.Screen
           name="matches"
           options={{
-              title:'Partidos',
-              tabBarIcon: ({ color }) => (
-                  <IconSymbol size={28} name="figure.handball.circle.fill" color={color} />
-              ),
+            title: 'Partidos',
+            tabBarIcon: ({ color }) => (
+              <IconSymbol size={28} name="figure.handball.circle.fill" color={color} />
+            ),
           }}
         />
         <Tabs.Screen
@@ -63,7 +69,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="profile"
           options={{
-            title:'Perfil',
+            title: 'Perfil',
             tabBarIcon: ({ color }) => (
               <IconSymbol size={28} name="person.fill" color={color} />
             ),
