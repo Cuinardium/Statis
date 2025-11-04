@@ -3,7 +3,7 @@ import { AdminOnly } from "@/components/auth/AdminOnly";
 
 export default function AdminInstitutionLayout() {
     return (
-        <AdminOnly redirectTo="/organization">
+        <AdminOnly redirectTo="/institution">
             <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="manage-invitations" />
             </Stack>
