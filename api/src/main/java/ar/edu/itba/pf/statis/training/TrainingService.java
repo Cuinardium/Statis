@@ -2,6 +2,7 @@
 package ar.edu.itba.pf.statis.training;
 
 import java.util.List;
+import java.util.Optional;
 
 import ar.edu.itba.pf.statis.training.dto.CreateTrainingTemplateRequest;
 import ar.edu.itba.pf.statis.training.dto.TrainingQuery;
@@ -60,5 +61,15 @@ public interface TrainingService {
      * @throws ar.edu.itba.pf.statis.team.exception.TeamNotFoundException if any of the specified teams do not exist.
      */
     Slice<Training> findTrainings(long institutionId, TrainingQuery query, Pageable pageable, long requesterId);
+
+    /**
+     * Retrieves a training by its ID within an institution
+     * @param institutionId The ID of the institution.
+     * @param trainingId The ID of the training.
+     * @param requesterId The ID of the user making the request.
+     * @return An Optional containing the Training if found, or empty if not found or not accessible.
+     * @throws ar.edu.itba.pf.statis.institution.exception.InstitutionNotFoundException if the institution does not exist.
+     */
+    Optional<Training> getTrainingById(long institutionId, long trainingId, long requesterId);
     
 }

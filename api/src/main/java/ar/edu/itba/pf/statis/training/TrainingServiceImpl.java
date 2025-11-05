@@ -24,6 +24,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -179,6 +180,16 @@ public class TrainingServiceImpl implements TrainingService {
         }
 
         return trainingRepository.findAll(spec, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Training> getTrainingById(long institutionId, long trainingId, long requesterId) {
+        institutionService
+                .getInstitutionById(institutionId, requesterId)
+                .orElseThrow(() -> new InstitutionNotFoundException(institutionId));
+
+        return trainingRepository.findById(trainingId);
     }
 
     private void createTrainingFromTemplate(TrainingTemplate template, LocalDate date) {

@@ -32,4 +32,12 @@ public class TrainingExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
+    @ExceptionHandler(TrainingNotFoundException.class)
+    public ResponseEntity<ErrorDto> handleTrainingNotFound(TrainingNotFoundException ex) {
+        logger.info("Training not found: {}", ex.getMessage());
+
+        ErrorDto error = new ErrorDto("TRAINING_NOT_FOUND", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
+
 }
