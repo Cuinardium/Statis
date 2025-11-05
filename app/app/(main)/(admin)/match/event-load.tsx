@@ -909,6 +909,7 @@ export default function MatchInputScreen() {
                 <PauseModal
                     visible={isVisiblePauseModal}
                     setIsVisible={setIsVisiblePauseModal}
+                    onSubmitEvent={submitEvent}
                     toggleTimer={toggleTimer}
                 />
 

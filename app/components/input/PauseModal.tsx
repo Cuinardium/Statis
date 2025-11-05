@@ -3,13 +3,15 @@ import tw from "twrnc";
 import {IconSymbol} from "@/components/ui/IconSymbol";
 import {Colors} from "@/constants/Colors";
 import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
+import {PendingEvent} from "@/app/(main)/input/types";
 
 interface PauseModalProps extends ModalProps {
     setIsVisible: (num: boolean) => void;
     toggleTimer: () => void;
+    onSubmitEvent: (event: PendingEvent) => void;
 }
 
-export default function PauseModal({visible, setIsVisible, toggleTimer}:PauseModalProps) {
+export default function PauseModal({visible, setIsVisible, toggleTimer, onSubmitEvent}:PauseModalProps) {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? 'dark'];
 
@@ -43,12 +45,14 @@ export default function PauseModal({visible, setIsVisible, toggleTimer}:PauseMod
                 <StatisFilledTextButton
                     text={"Tiempo muerto nosotros"}
                     onPress={() => {
+                        onSubmitEvent({kind: "TIMEOUT", side: "OURS", participants: []});
                         setIsVisible(false);
                     }}
                 />
                 <StatisFilledTextButton
                     text={"Tiempo muerto ellos"}
                     onPress={() => {
+                        onSubmitEvent({kind: "TIMEOUT", side: "OPPONENT", participants: []});
                         setIsVisible(false);
                     }}
                 />
