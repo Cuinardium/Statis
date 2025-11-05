@@ -1,0 +1,32 @@
+
+
+package ar.edu.itba.pf.statis.training.absence;
+
+import ar.edu.itba.pf.statis.training.Training;
+import ar.edu.itba.pf.statis.user.User;
+import jakarta.persistence.Column;
+import jakarta.persistence.EmbeddedId;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MapsId;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "training_absences")
+public class TrainingAbsence {
+
+    @EmbeddedId
+    private TrainingAbsenceId id = new TrainingAbsenceId();
+
+    @MapsId("trainingId")
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    private Training training;
+
+    @MapsId("userId")
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    private User user;
+
+    @Column(nullable = false, length = 1000)
+    private String reason;
+}
