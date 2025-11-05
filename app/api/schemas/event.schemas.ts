@@ -24,7 +24,7 @@ export const shotResultSchema = z.enum([
   'BOTTOM_RIGHT'
 ]);
 
-const zoneSchema = z.enum([
+export const zoneSchema = z.enum([
   "INTERIOR_LEFT",
   "INTERIOR_CENTER_LEFT",
   "INTERIOR_CENTER",
@@ -44,7 +44,7 @@ export const sanctionSchema = z.enum([
   'BLUE',
 ]);
 
-const foulTypeSchema = z.enum([
+export const foulTypeSchema = z.enum([
   "WALKING",
   "DOUBLE_DRIBBLE",
   "FOOT",

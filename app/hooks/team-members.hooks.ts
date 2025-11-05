@@ -95,7 +95,8 @@ export function useMatchAssignedPlayersWithDetails(teamId: number | undefined | 
             return {
               id: member.userId,
               number: member.shirtNumber,
-              name: user.name
+              name: user.name,
+              role: member.teamRole
             };
           } catch (error) {
             console.error(`Error loading user ${member.userId}:`, error);

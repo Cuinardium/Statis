@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { foulTypeSchema, shotResultSchema, turnoverReasonSchema, zoneSchema } from "../types";
+import {shotResultSchema, turnoverReasonSchema } from "../types";
+import {zoneSchema, foulTypeSchema} from "./event.schemas"
 
 export const shotZoneStatsSchema = z.object({
   shotZone: zoneSchema,

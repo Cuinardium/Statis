@@ -42,7 +42,15 @@ const MAPPING = {
   'person.2.fill':'people',
   'exclamationmark.circle.fill': 'error',
   'lock.rotation':'lock-reset',
-  'iphone.and.arrow.right.inward':'login'
+  'iphone.and.arrow.right.inward':'login',
+  'list.bullet':'list',
+  'pause.fill':'pause',
+  'play.fill':'play-arrow',
+  'shield.fill':'shield',
+  'dot.scope':'my-location',
+  'rectangle.portrait.on.rectangle.portrait':'content-copy',
+  'hand.thumbsdown.fill':'thumb-down',
+  'hand.thumbsup.fill':'thumb-up',
 } as IconMapping;
 
 /**
