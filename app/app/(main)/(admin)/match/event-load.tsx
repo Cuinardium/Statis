@@ -100,6 +100,13 @@ export enum MENU {
     ATTACK = 'ATTACK',
 }
 
+interface MenuOption {
+    label: string;
+    bgColor: string;
+    onPress: () => void;
+}
+
+
 export default function MatchInputScreen() {
     const router = useRouter();
     const colorScheme = useColorScheme();
@@ -532,10 +539,6 @@ export default function MatchInputScreen() {
         return summary;
     };
 
-
-
-
-
     const [shotResultZone, setShotResultZone] = useState<ShotResult | null>(null);
     const [shotTakingZone, setShotTakingZone] = useState<SVGZone | null>(null);
     const [isGoalKeeper, setIsGoalKeeper] = useState<boolean>(false);
@@ -560,10 +563,140 @@ export default function MatchInputScreen() {
         return <ThemedLoader/>
     }
 
-    const MENU_OPTIONS = {
-        [MENU.SANCTION]: ["Tarjeta amarilla", "2 minutos", "Tarjeta roja"],
-        [MENU.DEFENSE]: ["Concedió Penal", "Perdió 1vs1", "Falta", "Bloqueó", "Ganó foul de ataque", "Robo pelota"],
-        [MENU.ATTACK]: ["Pasos", "Doble-dribbling", "Foul de ataque", "Perdida de balón", "Tiro libre", "Tiro bloqueado", "Causo 2 min", "Causo Penal", "Gano 1vs1"],
+    const handleSanction = (sanction: Sanction) => {
+        submitEvent({
+            kind: 'SANCTION',
+            side: "OURS",
+            sanction: sanction,
+            participants: [{role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}]
+        })
+    };
+
+    const handleDefense = (defenseAction: string) => {
+        console.log(defenseAction);
+        /*submitEvent({
+            kind: 'SANCTION',
+            side: "OURS",
+            participants: []
+        })*/
+    };
+
+    const handleAttack = (attackAction: string) => {
+        console.log(attackAction);
+        /*submitEvent({
+            kind: 'SANCTION',
+            side: "OURS",
+            participants: []
+        })*/
+    };
+
+    const MENU_OPTIONS: Record<MENU, MenuOption[]> = {
+        [MENU.SANCTION]: [
+            {
+                label: "Tarjeta amarilla",
+                bgColor: theme.yellow,
+                onPress: () => handleSanction("YELLOW"),
+            },
+            {
+                label: "2 minutos",
+                bgColor: theme.gray,
+                onPress: () => handleSanction("TWO_MIN"),
+            },
+            {
+                label: "Tarjeta roja",
+                bgColor: theme.red,
+                onPress: () => handleSanction("RED"),
+            },
+            {
+                label: "Tarjeta azul",
+                bgColor: theme.blue,
+                onPress: () => handleSanction("BLUE"),
+            },
+        ],
+        [MENU.DEFENSE]: [
+            {
+                label: "Concedió Penal",
+                bgColor: theme.red,
+                onPress: () => handleDefense("PENALTY_CONCEDED"),
+            },
+            {
+                label: "Perdió 1vs1",
+                bgColor: theme.red,
+                onPress: () => handleDefense("LOST_1V1"),
+            },
+            {
+                label: "Falta",
+                bgColor: theme.gray,
+                onPress: () => handleDefense("FOUL"),
+            },
+            {
+                label: "Bloqueó",
+                bgColor: theme.gray,
+                onPress: () => handleDefense("BLOCKED"),
+            },
+            {
+                label: "Ganó foul de ataque",
+                bgColor: theme.primary,
+                onPress: () => handleDefense("WON_ATTACK_FOUL"),
+            },
+            {
+                label: "Robo pelota",
+                bgColor: theme.primary,
+                onPress: () => handleDefense("STEAL"),
+            },
+        ],
+        [MENU.ATTACK]: [
+            {
+                label: "Pasos",
+                bgColor: theme.red,
+                onPress: () => handleAttack("WALKING"),
+            },
+            {
+                label: "Doble-dribbling",
+                bgColor: theme.red,
+                onPress: () => handleAttack("DOUBLE_DRIBBLE"),
+            },
+            {
+                label: "Foul de ataque",
+                bgColor: theme.red,
+                onPress: () => handleAttack("ATTACK_FOUL"),
+            },
+            {
+                label: "Mal pase",
+                bgColor: theme.red,
+                onPress: () => handleAttack("TURNOVER"),
+            },
+            {
+                label: "Mal control",
+                bgColor: theme.red,
+                onPress: () => handleAttack("TURNOVER"),
+            },
+            {
+                label: "Obtuvo tiro libre",
+                bgColor: theme.gray,
+                onPress: () => handleAttack("FREE_THROW"),
+            },
+            {
+                label: "Tiro bloqueado",
+                bgColor: theme.gray,
+                onPress: () => handleAttack("BLOCKED_SHOT"),
+            },
+            {
+                label: "Causo 2 min",
+                bgColor: theme.primary,
+                onPress: () => handleAttack("DREW_TWO_MIN"),
+            },
+            {
+                label: "Causo Penal",
+                bgColor: theme.primary,
+                onPress: () => handleAttack("DREW_PENALTY"),
+            },
+            {
+                label: "Gano 1vs1",
+                bgColor: theme.primary,
+                onPress: () => handleAttack("WON_1V1"),
+            },
+        ],
     };
 
 
@@ -668,14 +801,24 @@ export default function MatchInputScreen() {
                 {selectedMenu && !!selectedPlayer && (
                     <View
                         style={[
-                            tw`absolute top-0 left-0 right-0 bottom-0 bg-black/40 items-center`,
-                            { justifyContent: "flex-start", paddingTop: 20 },
+                            tw`absolute top-0 left-0 right-0 bottom-0 items-center gap-1`,
+                            {
+                                backgroundColor: theme.card,
+                                justifyContent: "flex-start", paddingTop: 10
+                            },
                         ]}
                     >
                         {/* Example buttons for overlay */}
-                        {MENU_OPTIONS[selectedMenu].map((label, i) => (
-                                <Pressable key={i} style={tw`bg-white rounded-md py-2 px-8 my-2 w-3/4 items-center`}>
-                                    <ThemedText type={"body_01_sm"}>{label}</ThemedText>
+                        {MENU_OPTIONS[selectedMenu].map((option, i) => (
+                                <Pressable
+                                    key={i}
+                                    style={[{backgroundColor: option.bgColor}, tw`rounded-md py-2 px-8 w-3/4 items-center`]}
+                                    onPress={() => {
+                                        option.onPress();
+                                        setSelectedMenu(null);
+                                    }}
+                                >
+                                    <ThemedText type={"button"} >{option.label}</ThemedText>
                                 </Pressable>
                             ))}
                     </View>
@@ -804,7 +947,9 @@ export default function MatchInputScreen() {
                         <Pressable
                             key={player.id ?? player.number}
                             style={[
-                                { backgroundColor: isSelectedPlayer(player) ? (player.role === "GOALKEEPER"? theme.blueChipBackground : theme.greenChipBackground) : theme.inputBackground },
+                                {
+                                    backgroundColor: isSelectedPlayer(player) ? (player.role === "GOALKEEPER"? theme.blueChipBackground : theme.greenChipBackground) : theme.inputBackground,
+                                },
                                 tw`w-2/19 rounded-md border p-1 mx-0.5 mb-1 items-center justify-center`,
                             ]}
                             onPress={() => {

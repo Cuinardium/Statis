@@ -31,6 +31,10 @@ export const Colors = {
     greenChipBackground: 'rgba(50, 210, 100, 0.6)',
     blueChipBackground: 'rgba(96, 165, 250, 0.5)',
     skeletonBackground: '#9ca3af',
+    yellow: '#eab308',
+    red: '#ef4444',
+    gray: '#6b7280',
+    blue: '#1e40af',
   },
   dark: {
     text: '#ECEDEE',
@@ -59,5 +63,9 @@ export const Colors = {
     greenChipBackground: 'rgba(34, 197, 94, 0.2)',
     blueChipBackground: 'rgba(96, 165, 250, 0.4)',
     skeletonBackground: '#9ca3af',
+    yellow: '#eab308',
+    red: '#ef4444',
+    gray: '#6b7280',
+    blue: '#1e40af',
   },
 };
