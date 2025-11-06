@@ -20,6 +20,7 @@ function StatisFilledTextButton({ style, text, disabled, ...rest }: StatisFilled
                 (pressed || disabled) && tw`opacity-50`,
                 style as StyleProp<ViewStyle>,
             ]}
+            disabled={disabled}
             {...rest}
         >
             <ThemedText type={"button"} >
