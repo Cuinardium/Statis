@@ -70,7 +70,7 @@ public class TrainingAbsenceServiceImpl implements TrainingAbsenceService {
                                                 user.getId(), team.getId()));
 
         if (!isTeamMember) {
-            throw new NotTeamMemberException(user.getId(), trainingId);
+            throw new NotTeamMemberException(user.getId());
         }
 
         TrainingAbsenceId absenceId = new TrainingAbsenceId();
@@ -87,7 +87,7 @@ public class TrainingAbsenceServiceImpl implements TrainingAbsenceService {
         trainingAbsence.setReason(createTrainingAbsenceRequest.getReason());
 
         training.addAbsence(trainingAbsence);
-        return trainingAbsenceRepository.save(trainingAbsence);
+        return trainingAbsence;
     }
 
     @Override

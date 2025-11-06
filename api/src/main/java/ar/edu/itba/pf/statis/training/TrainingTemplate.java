@@ -18,7 +18,6 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -28,7 +27,6 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-@EqualsAndHashCode
 public class TrainingTemplate {
 
     @Id
@@ -55,9 +53,30 @@ public class TrainingTemplate {
         this.getTeams().add(team);
         team.getTrainingTemplates().add(this);
     }
-    
+
+    public void removeTeams() {
+        // new set to avoid ConcurrentModificationException
+        for (Team team : new HashSet<>(teams)) {
+            team.getTrainingTemplates().remove(this);
+        }
+        teams.clear();
+    }
+
     public void addTraining(Training training) {
         this.getTrainings().add(training);
         training.setTrainingTemplate(this);
+    }
+
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof TrainingTemplate other)) return false;
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }

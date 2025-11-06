@@ -120,6 +120,7 @@ public class TrainingServiceImpl implements TrainingService {
                 .findById(templateId)
                 .orElseThrow(() -> new TrainingTemplateNotFoundException(templateId));
 
+        template.removeTeams();
         trainingTemplateRepository.delete(template);
     }
 

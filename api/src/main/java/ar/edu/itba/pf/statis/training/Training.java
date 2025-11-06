@@ -1,10 +1,7 @@
 package ar.edu.itba.pf.statis.training;
 
-import java.time.LocalDate;
-import java.util.HashSet;
-import java.util.Set;
-
 import ar.edu.itba.pf.statis.training.absence.TrainingAbsence;
+
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,17 +12,20 @@ import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import lombok.EqualsAndHashCode;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "trainings")
 @Getter
 @Setter
 @NoArgsConstructor
-@EqualsAndHashCode
 public class Training {
 
     @Id
@@ -49,5 +49,17 @@ public class Training {
     public void removeAbsence(TrainingAbsence absence) {
         this.getAbsences().remove(absence);
         absence.setTraining(null);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Training other)) return false;
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }
