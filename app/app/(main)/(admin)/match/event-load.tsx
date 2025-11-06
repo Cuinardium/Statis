@@ -700,6 +700,28 @@ export default function MatchInputScreen() {
         ],
     };
 
+    const handleShotEvent = (shotConverted: boolean)=> {
+        // TODO: this is only for the type checker to shut up
+        if(shotTakingZone === 'AREA_6M') {
+            return;
+        }
+        submitEvent(
+            {
+                shotResult: shotResultZone!,
+                shotZone: shotTakingZone!,
+                kind: "SHOT",
+                participants: [
+                    {role: isGoalKeeper? "SECONDARY" : "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
+                    {role: isGoalKeeper? "PRIMARY" : "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}
+                ],
+                shotConverted: shotConverted
+            }
+        )
+        // reset selections
+        setShotResultZone(null);
+        setShotTakingZone(null);
+        setSelectedPlayer(null);
+    }
 
     return (
         <ThemedView style={tw`py-6`}>
@@ -879,19 +901,7 @@ export default function MatchInputScreen() {
                                 <>
                                     <Pressable
                                         style={tw`flex items-center justify-center`}
-                                        onPress={() => {submitEvent(
-                                            {
-                                                shotResult: shotResultZone!,
-                                                shotZone: shotTakingZone!,
-                                                kind: "SHOT",
-                                                participants: [
-                                                    {role: isGoalKeeper? "SECONDARY" : "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
-                                                    {role: isGoalKeeper? "PRIMARY" : "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}
-                                                ],
-                                                shotConverted: isGoalKeeper
-                                            }
-                                        );
-                                    }}
+                                        onPress={() => handleShotEvent(isGoalKeeper)}
                                     >
                                         <IconSymbol name="hand.thumbsdown.fill" color={theme.icon} />
                                         <ThemedText type={"body_02"}> {isGoalKeeper? "GOL":"NO GOL"} </ThemedText>
@@ -899,18 +909,7 @@ export default function MatchInputScreen() {
 
                                     <Pressable
                                         style={tw`flex items-center justify-center`}
-                                        onPress={() => submitEvent(
-                                            {
-                                                shotResult: shotResultZone!,
-                                                shotZone: shotTakingZone!,
-                                                kind: "SHOT",
-                                                participants: [
-                                                    {role: isGoalKeeper? "SECONDARY" : "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
-                                                    {role: isGoalKeeper? "PRIMARY" : "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}
-                                                ],
-                                                shotConverted: !isGoalKeeper
-                                            }
-                                        )}
+                                        onPress={()=>handleShotEvent(!isGoalKeeper)}
                                     >
                                         <IconSymbol name="hand.thumbsup.fill" color={theme.icon} />
                                         <ThemedText type={"body_02"}> {isGoalKeeper? "NO GOL":"GOL"} </ThemedText>
