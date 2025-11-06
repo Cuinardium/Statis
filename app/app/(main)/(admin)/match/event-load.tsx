@@ -922,19 +922,24 @@ export default function MatchInputScreen() {
 
                 {/* PLAYER / GOALKEEPER - SWITCH*/}
                 <View style={tw`flex-row flex-1 items-center justify-center gap-1`}>
-                    <IconSymbol name={"figure.handball.circle.fill"} color={ isGoalKeeper ? theme.icon:theme.primary}/>
-                    <Switch
-                        trackColor={{ false: theme.greenChipBackground, true: theme.blueChipBackground }}
-                        thumbColor={isGoalKeeper ? 'blue' : theme.primary500}
-                        ios_backgroundColor={theme.greenChipBackground}
-                        onValueChange={() => setIsGoalKeeper((prev) => !prev)}
-                        value={isGoalKeeper}
-                    />
-                    <IconSymbol name={"hands.and.sparkles"} color={isGoalKeeper ? 'blue':theme.icon}/>
-
+                    {!!selectedPlayer &&
+                        <>
+                            <IconSymbol name={"figure.handball.circle.fill"} color={ isGoalKeeper ? theme.icon:theme.primary}/>
+                            <Switch
+                                trackColor={{ false: theme.greenChipBackground, true: theme.blueChipBackground }}
+                                thumbColor={isGoalKeeper ? 'blue' : theme.primary500}
+                                ios_backgroundColor={theme.greenChipBackground}
+                                onValueChange={() => setIsGoalKeeper((prev) => !prev)}
+                                value={isGoalKeeper}
+                            />
+                            <IconSymbol name={"hands.and.sparkles"} color={isGoalKeeper ? 'blue':theme.icon}/>
+                        </>
+                    }
                 </View>
             </View>
 
+
+            <View style={tw`flex-1`}/>
 
             <PlayerSelector
                 selectedPlayer={selectedPlayer}
