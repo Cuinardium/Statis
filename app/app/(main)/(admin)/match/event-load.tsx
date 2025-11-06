@@ -84,6 +84,7 @@ const foulTypeLabels: Record<FoulType, string> = {
     DOUBLE_DRIBBLE: 'Doble Bote',
     FOOT: 'Pie',
     THREE_SECONDS: '3 Segundos',
+    STEP_IN: "Pisa",
     PASSIVE: 'Pasivo',
     FOUL: 'Falta',
     ATTACK_FOUL: 'Falta de ataque',
@@ -639,6 +640,16 @@ export default function MatchInputScreen() {
                     }
                 )
                 break;
+            case ATTACK_ACTIONS.FOOT:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "FOOT",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}
+                        ]
+                    })
+                break;
             case ATTACK_ACTIONS.STEPS:
                 submitEvent(
                     {
@@ -719,8 +730,6 @@ export default function MatchInputScreen() {
                     }
                 )
                 break;
-
-
         }
         setSelectedMenu(null);
         setSelectedPlayer(null);
@@ -741,7 +750,7 @@ export default function MatchInputScreen() {
             submitEvent(
                 {
                     kind: "FOUL",
-                    foulType: "FOOT",
+                    foulType: "STEP_IN",
                     participants: [
                         participant
                     ]

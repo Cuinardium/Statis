@@ -33,6 +33,7 @@ export enum ATTACK_ACTIONS {
     BAD_PASS,
     BAD_CONTROL,
     THREE_SECONDS,
+    FOOT,
     OBTAINED_FREE_THROW,
     GOT_BLOCKED,
     CAUSED_2_MIN,
@@ -136,6 +137,11 @@ export default function Menus ({selectedMenu, handleSanction, handleDefense, han
                 label: "Tres segundos",
                 bgColor: theme.red,
                 onPress: () => handleAttack(ATTACK_ACTIONS.THREE_SECONDS),
+            },
+            {
+                label: "Pie",
+                bgColor: theme.red,
+                onPress: () => handleAttack(ATTACK_ACTIONS.FOOT),
             },
             {
                 label: "Obtuvo tiro libre",

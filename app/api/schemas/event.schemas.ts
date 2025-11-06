@@ -49,6 +49,7 @@ export const foulTypeSchema = z.enum([
   "DOUBLE_DRIBBLE",
   "FOOT",
   "THREE_SECONDS",
+  "STEP_IN",
   "PASSIVE",
   "FOUL",
   "ATTACK_FOUL",
