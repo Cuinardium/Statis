@@ -2,6 +2,7 @@ package ar.edu.itba.pf.statis.training;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
@@ -25,4 +26,8 @@ public interface TrainingTemplateRepository extends JpaRepository<TrainingTempla
     /** Finds all training templates for a given day of the week. */
     @EntityGraph(attributePaths = { "teams" })
     List<TrainingTemplate> findByDay(DayOfWeek day);
+
+    @Query("SELECT t FROM TrainingTemplate t LEFT JOIN FETCH t.teams")
+    @EntityGraph(attributePaths = { "teams" })
+    List<TrainingTemplate> findAllWithTeams();
 }

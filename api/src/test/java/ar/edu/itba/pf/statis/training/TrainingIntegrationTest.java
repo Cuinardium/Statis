@@ -192,7 +192,7 @@ class TrainingIntegrationTest extends IntegrationTestBase {
 
             // Verify template is persisted in repository
             assertThat(trainingTemplateRepository.findAll()).hasSize(1);
-            var template = trainingTemplateRepository.findAll().getFirst();
+            var template = trainingTemplateRepository.findAllWithTeams().getFirst();
             assertThat(template.getId()).isEqualTo(response.getBody().getId());
             assertThat(template.getDay()).isEqualTo(DayOfWeek.MONDAY);
             assertThat(template.getTime()).isEqualTo(LocalTime.of(10, 0));
