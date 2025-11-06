@@ -25,6 +25,7 @@ public final class EventFactory {
 
             case FOUL ->
                 EventBuilders.foul(match, req.getClockSeconds())
+                        .side(req.getSide())
                         .type(req.getFoulType())
                         .build();
 

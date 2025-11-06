@@ -8,5 +8,6 @@ public enum FoulType {
     PASSIVE,
     FOUL,
     ATTACK_FOUL,
-    PENALTY
+    PENALTY,
+    STEP_IN
 }

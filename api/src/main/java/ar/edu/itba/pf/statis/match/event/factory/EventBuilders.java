@@ -109,6 +109,11 @@ public final class EventBuilders {
             return this;
         }
 
+        public FoulBuilder side(Side s) {
+            e.setSide(s);
+            return this;
+        }
+
         public FoulBuilder participants(Set<EventParticipant> ps) {
             setPs(e, ps);
             return this;

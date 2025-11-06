@@ -3,8 +3,10 @@ package ar.edu.itba.pf.statis.match.event.dto.validation;
 import ar.edu.itba.pf.statis.match.event.dto.CreateEventParticipantRequest;
 import ar.edu.itba.pf.statis.match.event.dto.CreateEventRequest;
 import ar.edu.itba.pf.statis.match.event.enums.*;
+
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
+
 import java.util.Set;
 
 public class CreateEventRequestValidator
@@ -32,15 +34,15 @@ public class CreateEventRequestValidator
             case TIMEOUT -> validateSide(kind, value, context);
             default -> {
                 context.disableDefaultConstraintViolation();
-                context.buildConstraintViolationWithTemplate(
-                                "Unsupported event kind: " + kind)
+                context.buildConstraintViolationWithTemplate("Unsupported event kind: " + kind)
                         .addConstraintViolation();
                 yield false;
             }
         };
     }
 
-    private boolean validateSide(EventKind kind, CreateEventRequest value, ConstraintValidatorContext context) {
+    private boolean validateSide(
+            EventKind kind, CreateEventRequest value, ConstraintValidatorContext context) {
         if (value.getSide() == null) {
             context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate(kind + " event must have side")
@@ -82,7 +84,7 @@ public class CreateEventRequestValidator
         if (participants == null || participants.size() != 2) {
             context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate(
-                            "SHOT event must have exactly 2 participants")
+                    "SHOT event must have exactly 2 participants")
                     .addPropertyNode("participants")
                     .addConstraintViolation();
             return false;
@@ -90,16 +92,20 @@ public class CreateEventRequestValidator
 
         boolean hasOurs = false, hasTheirs = false, hasPrimary = false, hasSecondary = false;
         for (CreateEventParticipantRequest p : participants) {
-            if (p.getSide() == Side.OURS) hasOurs = true;
-            if (p.getSide() == Side.OPPONENT) hasTheirs = true;
-            if (p.getRole() == ParticipantRole.PRIMARY) hasPrimary = true;
-            if (p.getRole() == ParticipantRole.SECONDARY) hasSecondary = true;
+            if (p.getSide() == Side.OURS)
+                hasOurs = true;
+            if (p.getSide() == Side.OPPONENT)
+                hasTheirs = true;
+            if (p.getRole() == ParticipantRole.PRIMARY)
+                hasPrimary = true;
+            if (p.getRole() == ParticipantRole.SECONDARY)
+                hasSecondary = true;
         }
 
         if (!hasOurs || !hasTheirs) {
             context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate(
-                            "SHOT event must have one OURS and one OPPONENT participant")
+                    "SHOT event must have one OURS and one OPPONENT participant")
                     .addPropertyNode("participants")
                     .addConstraintViolation();
             valid = false;
@@ -107,7 +113,7 @@ public class CreateEventRequestValidator
         if (!hasPrimary || !hasSecondary) {
             context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate(
-                            "SHOT event must have one PRIMARY and one SECONDARY participant")
+                    "SHOT event must have one PRIMARY and one SECONDARY participant")
                     .addPropertyNode("participants")
                     .addConstraintViolation();
             valid = false;
@@ -133,7 +139,7 @@ public class CreateEventRequestValidator
         if (participants == null || participants.size() != 1) {
             context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate(
-                            "SANCTION event must have exactly 1 participant")
+                    "SANCTION event must have exactly 1 participant")
                     .addPropertyNode("participants")
                     .addConstraintViolation();
             return false;
@@ -143,7 +149,7 @@ public class CreateEventRequestValidator
         if (p.getRole() != ParticipantRole.PRIMARY) {
             context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate(
-                            "SANCTION event participant must be PRIMARY")
+                    "SANCTION event participant must be PRIMARY")
                     .addPropertyNode("participants")
                     .addConstraintViolation();
             valid = false;
@@ -168,11 +174,11 @@ public class CreateEventRequestValidator
         }
 
         switch (foulType) {
-            case WALKING, DOUBLE_DRIBBLE, FOOT, THREE_SECONDS -> {
+            case WALKING, DOUBLE_DRIBBLE, FOOT, THREE_SECONDS, STEP_IN -> {
                 if (participants == null || participants.size() != 1) {
                     context.disableDefaultConstraintViolation();
                     context.buildConstraintViolationWithTemplate(
-                                    "FOUL (simple) must have exactly 1 participant")
+                            "FOUL (simple) must have exactly 1 participant")
                             .addPropertyNode("participants")
                             .addConstraintViolation();
                     return false;
@@ -182,7 +188,7 @@ public class CreateEventRequestValidator
                 if (p.getRole() != ParticipantRole.PRIMARY) {
                     context.disableDefaultConstraintViolation();
                     context.buildConstraintViolationWithTemplate(
-                                    "FOUL (simple) participant must be PRIMARY")
+                            "FOUL (simple) participant must be PRIMARY")
                             .addPropertyNode("participants")
                             .addConstraintViolation();
                     valid = false;
@@ -192,24 +198,32 @@ public class CreateEventRequestValidator
                 if (participants == null || participants.size() != 2) {
                     context.disableDefaultConstraintViolation();
                     context.buildConstraintViolationWithTemplate(
-                                    "FOUL/penalty must have exactly 2 participants")
+                            "FOUL (complex) must have exactly 2 participants")
                             .addPropertyNode("participants")
                             .addConstraintViolation();
                     return false;
                 }
 
-                boolean hasOurs = false, hasTheirs = false, hasPrimary = false, hasSecondary = false;
+                boolean hasOurs = false,
+                        hasTheirs = false,
+                        hasPrimary = false,
+                        hasSecondary = false;
                 for (CreateEventParticipantRequest p : participants) {
-                    if (p.getSide() == Side.OURS) hasOurs = true;
-                    if (p.getSide() == Side.OPPONENT) hasTheirs = true;
-                    if (p.getRole() == ParticipantRole.PRIMARY) hasPrimary = true;
-                    if (p.getRole() == ParticipantRole.SECONDARY) hasSecondary = true;
+                    if (p.getSide() == Side.OURS)
+                        hasOurs = true;
+                    if (p.getSide() == Side.OPPONENT)
+                        hasTheirs = true;
+                    if (p.getRole() == ParticipantRole.PRIMARY)
+                        hasPrimary = true;
+                    if (p.getRole() == ParticipantRole.SECONDARY)
+                        hasSecondary = true;
                 }
 
                 if (!hasOurs || !hasTheirs) {
                     context.disableDefaultConstraintViolation();
                     context.buildConstraintViolationWithTemplate(
-                                    "FOUL/penalty must have one OURS and one OPPONENT participant")
+                            "FOUL (complex) must have one OURS and one OPPONENT"
+                                    + " participant")
                             .addPropertyNode("participants")
                             .addConstraintViolation();
                     valid = false;
@@ -217,14 +231,23 @@ public class CreateEventRequestValidator
                 if (!hasPrimary || !hasSecondary) {
                     context.disableDefaultConstraintViolation();
                     context.buildConstraintViolationWithTemplate(
-                                    "FOUL/penalty must have one PRIMARY and one SECONDARY participant")
+                            "FOUL (complex) must have one PRIMARY and one SECONDARY"
+                                    + " participant")
                             .addPropertyNode("participants")
                             .addConstraintViolation();
                     valid = false;
                 }
             }
             case PASSIVE -> {
-                return true;
+                if (value.getSide() == null) {
+                    context.disableDefaultConstraintViolation();
+                    context.buildConstraintViolationWithTemplate(
+                            "FOUL (team) must ahve a SIDE specified")
+                            .addPropertyNode("side")
+                            .addConstraintViolation();
+
+                    valid = false;
+                }
             }
         }
 
@@ -236,7 +259,7 @@ public class CreateEventRequestValidator
         if (participants == null || participants.size() != 2) {
             context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate(
-                            "SUBSTITUTION must have exactly 2 participants")
+                    "SUBSTITUTION must have exactly 2 participants")
                     .addPropertyNode("participants")
                     .addConstraintViolation();
             return false;
@@ -246,7 +269,7 @@ public class CreateEventRequestValidator
         if (arr[0].getSide() != arr[1].getSide()) {
             context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate(
-                            "SUBSTITUTION participants must be from the same side")
+                    "SUBSTITUTION participants must be from the same side")
                     .addPropertyNode("participants")
                     .addConstraintViolation();
             return false;
@@ -254,14 +277,16 @@ public class CreateEventRequestValidator
 
         boolean hasPrimary = false, hasSecondary = false;
         for (CreateEventParticipantRequest p : participants) {
-            if (p.getRole() == ParticipantRole.PRIMARY) hasPrimary = true;
-            if (p.getRole() == ParticipantRole.SECONDARY) hasSecondary = true;
+            if (p.getRole() == ParticipantRole.PRIMARY)
+                hasPrimary = true;
+            if (p.getRole() == ParticipantRole.SECONDARY)
+                hasSecondary = true;
         }
 
         if (!hasPrimary || !hasSecondary) {
             context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate(
-                            "SUBSTITUTION must have one PRIMARY and one SECONDARY participant")
+                    "SUBSTITUTION must have one PRIMARY and one SECONDARY participant")
                     .addPropertyNode("participants")
                     .addConstraintViolation();
             return false;
@@ -287,7 +312,7 @@ public class CreateEventRequestValidator
         if (participants == null || participants.size() != 1) {
             context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate(
-                            "TURNOVER event must have exactly 1 participant")
+                    "TURNOVER event must have exactly 1 participant")
                     .addPropertyNode("participants")
                     .addConstraintViolation();
             return false;
@@ -297,7 +322,7 @@ public class CreateEventRequestValidator
         if (p.getRole() != ParticipantRole.PRIMARY) {
             context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate(
-                            "TURNOVER event participant must be PRIMARY")
+                    "TURNOVER event participant must be PRIMARY")
                     .addPropertyNode("participants")
                     .addConstraintViolation();
             valid = false;

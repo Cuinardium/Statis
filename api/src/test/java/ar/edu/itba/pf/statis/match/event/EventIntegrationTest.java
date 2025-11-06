@@ -334,7 +334,59 @@ class EventIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void shouldCreateFoulEventWhenAllRequiredFieldsProvided() {
+    void shouldCreateTeamFoulEventWhenAllRequiredFieldsProvided() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createUser("sub-player")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .addMember("sub-player", InstitutionRole.MEMBER)
+              .createTeam("Test Team")
+              .addTeamMember("Test Team", "sub-player", 10, TeamRole.PLAYER)
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createAssignment("Test Team", "Opponent Team", "sub-player")
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+
+      var request =
+          CreateEventRequest.builder()
+              .kind(EventKind.FOUL)
+              .clockSeconds(2700)
+              .foulType(FoulType.PASSIVE)
+              .side(Side.OURS)
+              .build();
+
+      ResponseEntity<EventDto> response =
+          eventTestClient.postEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              request);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+      assertThat(response.getBody()).isNotNull();
+      assertThat(response.getBody().getKind()).isEqualTo(EventKind.FOUL);
+      assertThat(response.getBody().getClockSeconds()).isEqualTo(2700);
+
+      assertThat(eventRepository.findAll()).hasSize(1);
+      var event =
+          eventRepository
+              .findByIdAndMatchId(response.getBody().getId(), scenario.matches().getFirst().getId())
+              .orElseThrow();
+      assertThat(event.getKind()).isEqualTo(EventKind.FOUL);
+      assertThat(event.getClockSeconds()).isEqualTo(2700);
+      assertThat(event.getFoulType()).isEqualTo(FoulType.PASSIVE);
+      assertThat(event.getSide()).isEqualTo(Side.OURS);
+
+      assertThat(event.getParticipants()).isEmpty();
+    }
+
+    @Test
+    void shouldCreateSimpleFoulEventWhenAllRequiredFieldsProvided() {
       var scenario =
           factory
               .newScenario()
@@ -363,7 +415,7 @@ class EventIntegrationTest extends IntegrationTestBase {
           CreateEventRequest.builder()
               .kind(EventKind.FOUL)
               .clockSeconds(2700)
-              .foulType(FoulType.WALKING)
+              .foulType(FoulType.STEP_IN)
               .participants(participants)
               .build();
 
@@ -387,13 +439,85 @@ class EventIntegrationTest extends IntegrationTestBase {
               .orElseThrow();
       assertThat(event.getKind()).isEqualTo(EventKind.FOUL);
       assertThat(event.getClockSeconds()).isEqualTo(2700);
-      assertThat(event.getFoulType()).isEqualTo(FoulType.WALKING);
+      assertThat(event.getFoulType()).isEqualTo(FoulType.STEP_IN);
 
       assertThat(event.getParticipants()).hasSize(1);
       var participant = event.getParticipants().stream().findFirst().get();
       assertThat(participant.getSide()).isEqualTo(Side.OURS);
       assertThat(participant.getRole()).isEqualTo(ParticipantRole.PRIMARY);
       assertThat(participant.getUser().getSub()).isEqualTo("sub-player");
+    }
+
+    @Test
+    void shouldCreateComplexFoulEventWhenAllRequiredFieldsProvided() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createUser("sub-player")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .addMember("sub-player", InstitutionRole.MEMBER)
+              .createTeam("Test Team")
+              .addTeamMember("Test Team", "sub-player", 10, TeamRole.PLAYER)
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createAssignment("Test Team", "Opponent Team", "sub-player")
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+
+      var participants =
+          Set.of(
+              new CreateEventParticipantRequest(
+                  ParticipantRole.PRIMARY,
+                  Side.OURS,
+                  scenario.getUser("sub-player").getId(),
+                  null),
+              new CreateEventParticipantRequest(
+                  ParticipantRole.SECONDARY,
+                  Side.OPPONENT,
+                  null,
+                  10)
+            );
+
+      var request =
+          CreateEventRequest.builder()
+              .kind(EventKind.FOUL)
+              .clockSeconds(2700)
+              .foulType(FoulType.FOUL)
+              .participants(participants)
+              .build();
+
+      ResponseEntity<EventDto> response =
+          eventTestClient.postEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              request);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+      assertThat(response.getBody()).isNotNull();
+      assertThat(response.getBody().getKind()).isEqualTo(EventKind.FOUL);
+      assertThat(response.getBody().getClockSeconds()).isEqualTo(2700);
+
+      assertThat(eventRepository.findAll()).hasSize(1);
+      var event =
+          eventRepository
+              .findByIdAndMatchId(response.getBody().getId(), scenario.matches().getFirst().getId())
+              .orElseThrow();
+      assertThat(event.getKind()).isEqualTo(EventKind.FOUL);
+      assertThat(event.getClockSeconds()).isEqualTo(2700);
+      assertThat(event.getFoulType()).isEqualTo(FoulType.FOUL);
+
+      assertThat(event.getParticipants()).hasSize(2);
+      var participant = event.getParticipants().stream().filter(p -> p.getSide() == Side.OURS).findFirst().get();
+      assertThat(participant.getRole()).isEqualTo(ParticipantRole.PRIMARY);
+      assertThat(participant.getUser().getSub()).isEqualTo("sub-player");
+      
+      participant = event.getParticipants().stream().filter(p -> p.getSide() == Side.OPPONENT).findFirst().get();
+      assertThat(participant.getRole()).isEqualTo(ParticipantRole.SECONDARY);
+      assertThat(participant.getOpponentShirtNumber()).isEqualTo(10);
     }
 
     @Test
@@ -1847,6 +1971,7 @@ class EventIntegrationTest extends IntegrationTestBase {
                 .kind(EventKind.FOUL)
                 .clockSeconds(2700)
                 .foulType(FoulType.PASSIVE)
+                .side(Side.OPPONENT)
                 .build();
 
         ResponseEntity<EventDto> response =
