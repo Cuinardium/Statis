@@ -41,14 +41,14 @@ export default function PlayerSelector ({selectedPlayer, players, onPressPlayer}
                         <Pressable
                             key={player.id}
                             style={[
-                                tw`rounded-md border items-center justify-center m-1`,
+                                tw`rounded-md items-center justify-center m-1`,
                                 {
                                     width: "10%",
                                     aspectRatio: 1,
                                     backgroundColor:
                                         player.id === selectedPlayer?.id
                                             ? selectedColor(player)
-                                            : theme.background,
+                                            : player.role === "GOALKEEPER"?theme.blueChipBackground:theme.greenChipBackground,
                                     borderColor: player.id === selectedPlayer?.id ? selectedColor(player) : theme.inputBorder,
                                 },
                             ]}
