@@ -149,9 +149,10 @@ export default function MatchDetailScreen() {
             {
                 isAdmin ? (
                     <StatisFilledTextButton
-                    text={"Cargar Eventos"}
-                    style={tw`mb-6`}
-                    onPress={() => handleLoadEventsPress()}
+                        text={5 > matchPlayers?.length! ? "Convocá 5 jugadores para cargar eventos" : "Cargar eventos"}
+                        style={tw`mb-6`}
+                        onPress={() => handleLoadEventsPress()}
+                        disabled={5 > matchPlayers?.length!}
                     />
                 ) : (
                     <View style={tw`py-3`}/>
