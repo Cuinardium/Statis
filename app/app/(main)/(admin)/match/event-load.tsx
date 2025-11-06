@@ -10,7 +10,7 @@ import {ThemedView} from '@/components/shared/ThemedView';
 import {ThemedConfirmationModal} from '@/components/shared/ThemedConfirmationModal';
 import {HalftimeStatsModal} from '@/components/stats/HalftimeStatsModal';
 import {useCreateEvent, useDeleteEvent, useMatchEvents, useUpdateEvent} from '@/hooks/events.hooks';
-import {useMatchAssignedPlayersWithDetails} from '@/hooks/team-members.hooks';
+import {PlayerDetailed, useMatchAssignedPlayersWithDetails} from '@/hooks/team-members.hooks';
 import type {
     CreateEventParticipantRequest,
     CreateEventRequest,
@@ -30,6 +30,7 @@ import ReviewModal from '@/components/input/ReviewModal';
 import HandballFieldSVG, {SVGZone} from "@/components/shared/handballFieldSVG";
 import PauseModal from "@/components/input/PauseModal";
 import {Player} from "@/app/(main)/input/types";
+import PlayerSelector from "@/components/input/PlayerSelector";
 
 type EventParticipant = CreateEventParticipantRequest & {
     displayName?: string; // For UI display
@@ -935,35 +936,15 @@ export default function MatchInputScreen() {
             </View>
 
 
-            <View style={tw`flex items-center`}>
-                <View style={tw`flex-row w-85/100 justify-between pt-2 ml-3`}>
-                    <ThemedText type="body_01_sm">Jugadores</ThemedText>
-                    {!!selectedPlayer && <ThemedText type={"body_02"}>
-                        {selectedPlayer.number} - {selectedPlayer.name}
-                    </ThemedText>}
-                </View>
-                <View style={tw`flex-row flex-wrap w-85/100 items-center`}>
-                    {ourPlayers.map((player) => (
-                        <Pressable
-                            key={player.id ?? player.number}
-                            style={[
-                                {
-                                    backgroundColor: isSelectedPlayer(player) ? (player.role === "GOALKEEPER"? theme.blueChipBackground : theme.greenChipBackground) : theme.inputBackground,
-                                },
-                                tw`w-2/19 rounded-md border p-1 mx-0.5 mb-1 items-center justify-center`,
-                            ]}
-                            onPress={() => {
-                                handleSelectPlayer(player)
-                                setIsGoalKeeper(player.role === "GOALKEEPER");
-                            }}
-                        >
-                            <ThemedText type="body_01_sm" style={tw`text-center`}>
-                                {player.number}
-                            </ThemedText>
-                        </Pressable>
-                    ))}
-                </View>
-        </View>
+            <PlayerSelector
+                selectedPlayer={selectedPlayer}
+                players={ourPlayers}
+                onPressPlayer={(player: PlayerDetailed) => {
+                    handleSelectPlayer(player);
+                    setIsGoalKeeper(player.role === "GOALKEEPER");
+                }}
+            />
+
 
                 {/* Opponent Number Modal */}
                 {/*<ThemedModal
