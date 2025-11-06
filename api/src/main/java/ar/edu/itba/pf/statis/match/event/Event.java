@@ -55,6 +55,9 @@ public class Event {
     @Column
     private Boolean shotConverted;
 
+    @Column
+    private Boolean actionSuccessful;
+
     @Enumerated(EnumType.STRING)
     private Sanction sanction;
 

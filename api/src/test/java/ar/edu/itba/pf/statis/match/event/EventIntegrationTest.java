@@ -679,7 +679,7 @@ class EventIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void shouldCreateTurnoverEventWhenAllRequiredFieldsProvided() {
+    void shouldCreateSimpleTurnoverEventWhenAllRequiredFieldsProvided() {
       var scenario =
           factory
               .newScenario()
@@ -741,6 +741,230 @@ class EventIntegrationTest extends IntegrationTestBase {
               .orElseThrow();
       assertThat(primaryParticipant.getSide()).isEqualTo(Side.OURS);
       assertThat(primaryParticipant.getUser().getSub()).isEqualTo("sub-player");
+    }
+
+    @Test
+    void shouldCreateComplexTurnoverEventWhenAllRequiredFieldsProvided() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createUser("sub-player")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .addMember("sub-player", InstitutionRole.MEMBER)
+              .createTeam("Test Team")
+              .addTeamMember("Test Team", "sub-player", 10, TeamRole.PLAYER)
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createAssignment("Test Team", "Opponent Team", "sub-player")
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+
+      var participants =
+          Set.of(
+              new CreateEventParticipantRequest(
+                  ParticipantRole.PRIMARY,
+                  Side.OURS,
+                  scenario.getUser("sub-player").getId(),
+                  null),
+              new CreateEventParticipantRequest(
+                  ParticipantRole.SECONDARY,
+                  Side.OPPONENT,
+                  null,
+                  10)
+            );
+
+      var request =
+          CreateEventRequest.builder()
+              .kind(EventKind.TURNOVER)
+              .clockSeconds(2700)
+              .turnoverReason(TurnoverReason.BALL_STEAL)
+              .participants(participants)
+              .build();
+
+      ResponseEntity<EventDto> response =
+          eventTestClient.postEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              request);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+      assertThat(response.getBody()).isNotNull();
+      assertThat(response.getBody().getKind()).isEqualTo(EventKind.TURNOVER);
+
+      assertThat(eventRepository.findAll()).hasSize(1);
+      var event =
+          eventRepository
+              .findByIdAndMatchId(response.getBody().getId(), scenario.matches().getFirst().getId())
+              .orElseThrow();
+      assertThat(event.getKind()).isEqualTo(EventKind.TURNOVER);
+      assertThat(event.getClockSeconds()).isEqualTo(2700);
+      assertThat(event.getTurnoverReason()).isEqualTo(TurnoverReason.BALL_STEAL);
+
+      assertThat(event.getParticipants()).hasSize(2);
+      var primaryParticipant =
+          event.getParticipants().stream()
+              .filter(p -> p.getRole() == ParticipantRole.PRIMARY)
+              .findFirst()
+              .orElseThrow();
+      assertThat(primaryParticipant.getSide()).isEqualTo(Side.OURS);
+      assertThat(primaryParticipant.getUser().getSub()).isEqualTo("sub-player");
+      var secondaryParticipant = 
+            event.getParticipants().stream()
+              .filter(p -> p.getRole() == ParticipantRole.SECONDARY)
+              .findFirst()
+              .orElseThrow();
+      assertThat(secondaryParticipant.getSide()).isEqualTo(Side.OPPONENT);
+      assertThat(secondaryParticipant.getOpponentShirtNumber()).isEqualTo(10);
+    }
+
+    @Test
+    void shouldCreateOneVOneEventWhenAllRequiredFieldsProvided() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createUser("sub-player")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .addMember("sub-player", InstitutionRole.MEMBER)
+              .createTeam("Test Team")
+              .addTeamMember("Test Team", "sub-player", 10, TeamRole.PLAYER)
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createAssignment("Test Team", "Opponent Team", "sub-player")
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+
+      var participants =
+          Set.of(
+              new CreateEventParticipantRequest(
+                  ParticipantRole.PRIMARY, Side.OURS, scenario.getUser("sub-player").getId(), null),
+              new CreateEventParticipantRequest(ParticipantRole.SECONDARY, Side.OPPONENT, null, 7));
+
+      var request =
+          CreateEventRequest.builder()
+              .kind(EventKind.ONE_V_ONE)
+              .clockSeconds(2700)
+              .actionSuccessful(true)
+              .participants(participants)
+              .build();
+
+      ResponseEntity<EventDto> response =
+          eventTestClient.postEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              request);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+      assertThat(response.getBody()).isNotNull();
+      assertThat(response.getBody().getKind()).isEqualTo(EventKind.ONE_V_ONE);
+      assertThat(response.getBody().getClockSeconds()).isEqualTo(2700);
+
+      assertThat(eventRepository.findAll()).hasSize(1);
+      var event =
+          eventRepository
+              .findByIdAndMatchId(response.getBody().getId(), scenario.matches().getFirst().getId())
+              .orElseThrow();
+      assertThat(event.getKind()).isEqualTo(EventKind.ONE_V_ONE);
+      assertThat(event.getClockSeconds()).isEqualTo(2700);
+      assertThat(event.getActionSuccessful()).isTrue();
+
+      assertThat(event.getParticipants()).hasSize(2);
+      var primaryParticipant =
+          event.getParticipants().stream()
+              .filter(p -> p.getRole() == ParticipantRole.PRIMARY)
+              .findFirst()
+              .orElseThrow();
+      assertThat(primaryParticipant.getSide()).isEqualTo(Side.OURS);
+      assertThat(primaryParticipant.getUser().getSub()).isEqualTo("sub-player");
+
+      var secondaryParticipant =
+          event.getParticipants().stream()
+              .filter(p -> p.getRole() == ParticipantRole.SECONDARY)
+              .findFirst()
+              .orElseThrow();
+      assertThat(secondaryParticipant.getSide()).isEqualTo(Side.OPPONENT);
+      assertThat(secondaryParticipant.getUser()).isNull();
+      assertThat(secondaryParticipant.getOpponentShirtNumber()).isEqualTo(7);
+    }
+
+    @Test
+    void shouldCreateBlockEventWhenAllRequiredFieldsProvided() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createUser("sub-player")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .addMember("sub-player", InstitutionRole.MEMBER)
+              .createTeam("Test Team")
+              .addTeamMember("Test Team", "sub-player", 10, TeamRole.PLAYER)
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .createAssignment("Test Team", "Opponent Team", "sub-player")
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+
+      var participants =
+          Set.of(
+              new CreateEventParticipantRequest(
+                  ParticipantRole.PRIMARY, Side.OURS, scenario.getUser("sub-player").getId(), null),
+              new CreateEventParticipantRequest(ParticipantRole.SECONDARY, Side.OPPONENT, null, 7));
+
+      var request =
+          CreateEventRequest.builder()
+              .kind(EventKind.BLOCK)
+              .clockSeconds(2700)
+              .actionSuccessful(true)
+              .participants(participants)
+              .build();
+
+      ResponseEntity<EventDto> response =
+          eventTestClient.postEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              request);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+      assertThat(response.getBody()).isNotNull();
+      assertThat(response.getBody().getKind()).isEqualTo(EventKind.BLOCK);
+      assertThat(response.getBody().getClockSeconds()).isEqualTo(2700);
+
+      assertThat(eventRepository.findAll()).hasSize(1);
+      var event =
+          eventRepository
+              .findByIdAndMatchId(response.getBody().getId(), scenario.matches().getFirst().getId())
+              .orElseThrow();
+      assertThat(event.getKind()).isEqualTo(EventKind.BLOCK);
+      assertThat(event.getClockSeconds()).isEqualTo(2700);
+      assertThat(event.getActionSuccessful()).isTrue();
+
+      assertThat(event.getParticipants()).hasSize(2);
+      var primaryParticipant =
+          event.getParticipants().stream()
+              .filter(p -> p.getRole() == ParticipantRole.PRIMARY)
+              .findFirst()
+              .orElseThrow();
+      assertThat(primaryParticipant.getSide()).isEqualTo(Side.OURS);
+      assertThat(primaryParticipant.getUser().getSub()).isEqualTo("sub-player");
+
+      var secondaryParticipant =
+          event.getParticipants().stream()
+              .filter(p -> p.getRole() == ParticipantRole.SECONDARY)
+              .findFirst()
+              .orElseThrow();
+      assertThat(secondaryParticipant.getSide()).isEqualTo(Side.OPPONENT);
+      assertThat(secondaryParticipant.getUser()).isNull();
+      assertThat(secondaryParticipant.getOpponentShirtNumber()).isEqualTo(7);
     }
 
     @Test
@@ -1855,7 +2079,7 @@ class EventIntegrationTest extends IntegrationTestBase {
 
       // TURNOVER EVENT VALIDATION TESTS
       @Test
-      void shouldReturnBadRequestWhenTurnoverEventHasWrongNumberOfParticipants() {
+      void shouldReturnBadRequestWhenSimpleTurnoverEventHasWrongNumberOfParticipants() {
         var scenario =
             factory
                 .newScenario()
@@ -1907,7 +2131,7 @@ class EventIntegrationTest extends IntegrationTestBase {
       }
 
       @Test
-      void shouldReturnBadRequestWhenTurnoverEventParticipantNotPrimary() {
+      void shouldReturnBadRequestWhenSimpleTurnoverEventParticipantNotPrimary() {
         var scenario =
             factory
                 .newScenario()

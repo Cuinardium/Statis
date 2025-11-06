@@ -42,6 +42,7 @@ type PendingEvent = {
     shotResult?: ShotResult;
     shotZone?: Zone;
     shotConverted?: boolean;
+    successfulAction?: boolean;
     sanction?: Sanction;
     foulType?: FoulType;
     turnoverReason?: TurnoverReason;
@@ -57,6 +58,8 @@ const eventKindLabels: Record<EventKind, string> = {
     SUBSTITUTION: 'Cambio',
     TURNOVER: 'Pérdida',
     TIMEOUT: 'Tiempo Muerto',
+    ONE_V_ONE: '1v1',
+    BLOCK: 'Bloqueo'
 };
 
 const zoneLabels: Record<Zone, string> = {
@@ -93,7 +96,8 @@ const foulTypeLabels: Record<FoulType, string> = {
 
 const turnoverReasonLabels: Record<TurnoverReason, string> = {
     BAD_PASS: 'Mal Pase',
-    BAD_CONTROL: 'Mal Control'
+    BAD_CONTROL: 'Mal Control',
+    BALL_STEAL: 'Robo de pelota'
 };
 
 export default function MatchInputScreen() {
@@ -567,13 +571,40 @@ export default function MatchInputScreen() {
         switch (defenseAction) {
             // TODO: thisones
             case DEFENSE_ACTIONS.BLOCKED_SHOT:
-                console.log("BLOCKED HAS NO API CALL")
+                submitEvent((
+                  {
+                    kind: "BLOCK",
+                    successfulAction: true,
+                    participants: [
+                      { role: "PRIMARY", side : "OURS", userId: selectedPlayer?.id },
+                      { role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0 }
+                    ]
+                  }
+                ))
                 break;
             case DEFENSE_ACTIONS.LOST_1v1:
-                console.log("LOST_1v1 HAS NO API CALL")
+                submitEvent((
+                  {
+                    kind: "ONE_V_ONE",
+                    successfulAction: false,
+                    participants: [
+                      { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.id },
+                      { role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0 }
+                    ]
+                  }
+                ))
                 break;
             case DEFENSE_ACTIONS.STOLE_BALL:
-                console.log("STOLE_BALL HAS NO API CALL")
+                submitEvent((
+                  {
+                    kind: "TURNOVER",
+                    turnoverReason: "BALL_STEAL",
+                    participants: [
+                      { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.id },
+                      { role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0 }
+                    ]
+                  }
+                ))
                 break;
 
             case DEFENSE_ACTIONS.CONCEDED_PENALTY:
@@ -619,12 +650,29 @@ export default function MatchInputScreen() {
 
     const handleAttack = (attackAction: ATTACK_ACTIONS) => {
         switch (attackAction) {
-            // TODO: thisones
             case ATTACK_ACTIONS.GOT_BLOCKED:
-                console.log("GOT_BLOCKED HAS NO API CALL")
+                submitEvent((
+                  {
+                    kind: "BLOCK",
+                    successfulAction: true,
+                    participants: [
+                      { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.id },
+                      { role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0 }
+                    ]
+                  }
+                ))
                 break;
             case ATTACK_ACTIONS.WON_1v1:
-                console.log("WON_1v1 HAS NO API CALL")
+                submitEvent((
+                  {
+                    kind: "ONE_V_ONE",
+                    successfulAction: true,
+                    participants: [
+                      { role: "PRIMARY", side : "OURS", userId: selectedPlayer?.id },
+                      { role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0 }
+                    ]
+                  }
+                ))
                 break;
             case ATTACK_ACTIONS.THREE_SECONDS:
                 submitEvent(

@@ -27,6 +27,7 @@ public class CreateEventRequest {
     private ShotResult shotResult;
     private Zone shotZone;
     private Boolean shotConverted;
+    private Boolean actionSuccessful;
     private Sanction sanction;
     private FoulType foulType;
     private TurnoverReason turnoverReason;
