@@ -8,10 +8,13 @@ import {PendingEvent} from "@/app/(main)/input/types";
 interface PauseModalProps extends ModalProps {
     setIsVisible: (num: boolean) => void;
     toggleTimer: () => void;
+    isVisibleHalfTimeButton: boolean;
+    onSetHalfTime: () => void;
+    onSetFinishTime: () => void;
     onSubmitEvent: (event: PendingEvent) => void;
 }
 
-export default function PauseModal({visible, setIsVisible, toggleTimer, onSubmitEvent}:PauseModalProps) {
+export default function PauseModal({visible, setIsVisible, isVisibleHalfTimeButton, toggleTimer, onSetHalfTime, onSetFinishTime, onSubmitEvent}:PauseModalProps) {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? 'dark'];
 
@@ -56,15 +59,19 @@ export default function PauseModal({visible, setIsVisible, toggleTimer, onSubmit
                         setIsVisible(false);
                     }}
                 />
-                <StatisFilledTextButton
-                    text={"Fin de mitad"}
-                    onPress={() => {
-                        setIsVisible(false);
-                    }}
-                />
+                {isVisibleHalfTimeButton &&
+                    <StatisFilledTextButton
+                        text={"Fin de mitad"}
+                        onPress={() => {
+                            onSetHalfTime();
+                            setIsVisible(false);
+                        }}
+                    />
+                }
                 <StatisFilledTextButton
                     text={"Fin de partido"}
                     onPress={() => {
+                        onSetFinishTime();
                         setIsVisible(false);
                     }}
                 />

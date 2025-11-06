@@ -1073,6 +1073,13 @@ export default function MatchInputScreen() {
 
                 <PauseModal
                     visible={isVisiblePauseModal}
+                    isVisibleHalfTimeButton={seconds < 30*60}
+                    onSetHalfTime={() => {
+                        setSeconds(30*60);
+                        setHalftimeModal(true);
+                        setHasShownHalftime(true);
+                    }}
+                    onSetFinishTime={() => setFinishMatchModal(true)}
                     setIsVisible={setIsVisiblePauseModal}
                     onSubmitEvent={submitEvent}
                     toggleTimer={toggleTimer}
