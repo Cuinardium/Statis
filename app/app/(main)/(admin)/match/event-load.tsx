@@ -620,9 +620,6 @@ export default function MatchInputScreen() {
     const handleAttack = (attackAction: ATTACK_ACTIONS) => {
         switch (attackAction) {
             // TODO: thisones
-            case ATTACK_ACTIONS.CAUSED_2_MIN:
-                console.log("CAUSED_2_MIN HAS NO API CALL")
-                break;
             case ATTACK_ACTIONS.GOT_BLOCKED:
                 console.log("GOT_BLOCKED HAS NO API CALL")
                 break;

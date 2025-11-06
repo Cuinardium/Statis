@@ -36,7 +36,6 @@ export enum ATTACK_ACTIONS {
     FOOT,
     OBTAINED_FREE_THROW,
     GOT_BLOCKED,
-    CAUSED_2_MIN,
     OBTAINED_PENALTY,
     WON_1v1
 }
@@ -152,11 +151,6 @@ export default function Menus ({selectedMenu, handleSanction, handleDefense, han
                 label: "Tiro bloqueado",
                 bgColor: theme.gray,
                 onPress: () => handleAttack(ATTACK_ACTIONS.GOT_BLOCKED),
-            },
-            {
-                label: "Causo 2 min",
-                bgColor: theme.primary,
-                onPress: () => handleAttack(ATTACK_ACTIONS.CAUSED_2_MIN),
             },
             {
                 label: "Causo Penal",
