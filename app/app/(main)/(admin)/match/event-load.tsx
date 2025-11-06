@@ -22,8 +22,7 @@ import type {
     ShotResult,
     Side,
     TurnoverReason,
-    Zone,
-    zoneSchema
+    Zone
 } from '@/api/types';
 import {ThemedLoader} from '@/components/shared/ThemedLoader';
 import ReviewModal from '@/components/input/ReviewModal';
@@ -31,6 +30,7 @@ import HandballFieldSVG, {SVGZone} from "@/components/shared/handballFieldSVG";
 import PauseModal from "@/components/input/PauseModal";
 import {Player} from "@/app/(main)/input/types";
 import PlayerSelector from "@/components/input/PlayerSelector";
+import Menus, {ATTACK_ACTIONS, DEFENSE_ACTIONS, MENU} from "@/components/input/Menus";
 
 type EventParticipant = CreateEventParticipantRequest & {
     displayName?: string; // For UI display
@@ -94,19 +94,6 @@ const turnoverReasonLabels: Record<TurnoverReason, string> = {
     BAD_PASS: 'Mal Pase',
     BAD_CONTROL: 'Mal Control'
 };
-
-export enum MENU {
-    SANCTION = 'SANCTION',
-    DEFENSE = 'DEFENSE',
-    ATTACK = 'ATTACK',
-}
-
-interface MenuOption {
-    label: string;
-    bgColor: string;
-    onPress: () => void;
-}
-
 
 export default function MatchInputScreen() {
     const router = useRouter();
@@ -571,138 +558,194 @@ export default function MatchInputScreen() {
             sanction: sanction,
             participants: [{role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}]
         })
+        setSelectedMenu(null);
+        setSelectedPlayer(null);
     };
 
-    const handleDefense = (defenseAction: string) => {
-        console.log(defenseAction);
-        /*submitEvent({
-            kind: 'SANCTION',
-            side: "OURS",
-            participants: []
-        })*/
+    const handleDefense = (defenseAction: DEFENSE_ACTIONS) => {
+        switch (defenseAction) {
+            // TODO: thisones
+            case DEFENSE_ACTIONS.BLOCKED_SHOT:
+                console.log("BLOCKED HAS NO API CALL")
+                break;
+            case DEFENSE_ACTIONS.LOST_1v1:
+                console.log("LOST_1v1 HAS NO API CALL")
+                break;
+            case DEFENSE_ACTIONS.STOLE_BALL:
+                console.log("STOLE_BALL HAS NO API CALL")
+                break;
+
+            case DEFENSE_ACTIONS.CONCEDED_PENALTY:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "PENALTY",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},    // Victimario
+                            {role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}   // Victima
+                        ]
+                    }
+                )
+                break;
+            case DEFENSE_ACTIONS.CAUSED_FREE_THROW:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "FOUL",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},    // Victimario
+                            {role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}   // Victima
+                        ]
+                    }
+                )
+                break;
+            case DEFENSE_ACTIONS.WON_ATTACK_FOUL:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "ATTACK_FOUL",
+                        participants: [
+                            {role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0},    // Victimario
+                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.id},  // Victima
+                        ]
+                    }
+                )
+                break;
+        }
+        setSelectedMenu(null);
+        setSelectedPlayer(null);
     };
 
-    const handleAttack = (attackAction: string) => {
-        console.log(attackAction);
-        /*submitEvent({
-            kind: 'SANCTION',
-            side: "OURS",
-            participants: []
-        })*/
-    };
+    const handleAttack = (attackAction: ATTACK_ACTIONS) => {
+        switch (attackAction) {
+            // TODO: thisones
+            case ATTACK_ACTIONS.CAUSED_2_MIN:
+                console.log("CAUSED_2_MIN HAS NO API CALL")
+                break;
+            case ATTACK_ACTIONS.GOT_BLOCKED:
+                console.log("GOT_BLOCKED HAS NO API CALL")
+                break;
+            case ATTACK_ACTIONS.WON_1v1:
+                console.log("WON_1v1 HAS NO API CALL")
+                break;
+            case ATTACK_ACTIONS.THREE_SECONDS:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "THREE_SECONDS",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}
+                        ]
+                    }
+                )
+                break;
+            case ATTACK_ACTIONS.STEPS:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "WALKING",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}
+                        ]
+                    }
+                )
+                break;
+            case ATTACK_ACTIONS.OBTAINED_PENALTY:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "PENALTY",
+                        participants: [
+                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.id},  // Victima
+                            {role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0}     // Victimario
+                        ]
+                    }
+                )
+                break;
+            case ATTACK_ACTIONS.BAD_PASS:
+                submitEvent(
+                    {
+                        kind: "TURNOVER",
+                        turnoverReason: "BAD_PASS",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
+                        ]
+                    }
+                )
+                break;
+            case ATTACK_ACTIONS.BAD_CONTROL:
+                submitEvent(
+                    {
+                        kind: "TURNOVER",
+                        turnoverReason: "BAD_CONTROL",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
+                        ]
+                    }
+                )
+                break;
+            case ATTACK_ACTIONS.ATTACK_FOUL:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "ATTACK_FOUL",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},    // Victimario
+                            {role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0},  // Victima
+                        ]
+                    }
+                )
+                break;
+            case ATTACK_ACTIONS.OBTAINED_FREE_THROW:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "FOUL",
+                        participants: [
+                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.id},  // Victima
+                            {role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0},    // Victimario
+                        ]
+                    }
+                )
+                break;
+            case ATTACK_ACTIONS.DOUBLE_DRIBBLING:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "DOUBLE_DRIBBLE",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
+                        ]
+                    }
+                )
+                break;
 
-    const MENU_OPTIONS: Record<MENU, MenuOption[]> = {
-        [MENU.SANCTION]: [
-            {
-                label: "Tarjeta amarilla",
-                bgColor: theme.yellow,
-                onPress: () => handleSanction("YELLOW"),
-            },
-            {
-                label: "2 minutos",
-                bgColor: theme.gray,
-                onPress: () => handleSanction("TWO_MIN"),
-            },
-            {
-                label: "Tarjeta roja",
-                bgColor: theme.red,
-                onPress: () => handleSanction("RED"),
-            },
-            {
-                label: "Tarjeta azul",
-                bgColor: theme.blue,
-                onPress: () => handleSanction("BLUE"),
-            },
-        ],
-        [MENU.DEFENSE]: [
-            {
-                label: "Concedió Penal",
-                bgColor: theme.red,
-                onPress: () => handleDefense("PENALTY_CONCEDED"),
-            },
-            {
-                label: "Perdió 1vs1",
-                bgColor: theme.red,
-                onPress: () => handleDefense("LOST_1V1"),
-            },
-            {
-                label: "Falta",
-                bgColor: theme.gray,
-                onPress: () => handleDefense("FOUL"),
-            },
-            {
-                label: "Bloqueó",
-                bgColor: theme.gray,
-                onPress: () => handleDefense("BLOCKED"),
-            },
-            {
-                label: "Ganó foul de ataque",
-                bgColor: theme.primary,
-                onPress: () => handleDefense("WON_ATTACK_FOUL"),
-            },
-            {
-                label: "Robo pelota",
-                bgColor: theme.primary,
-                onPress: () => handleDefense("STEAL"),
-            },
-        ],
-        [MENU.ATTACK]: [
-            {
-                label: "Pasos",
-                bgColor: theme.red,
-                onPress: () => handleAttack("WALKING"),
-            },
-            {
-                label: "Doble-dribbling",
-                bgColor: theme.red,
-                onPress: () => handleAttack("DOUBLE_DRIBBLE"),
-            },
-            {
-                label: "Foul de ataque",
-                bgColor: theme.red,
-                onPress: () => handleAttack("ATTACK_FOUL"),
-            },
-            {
-                label: "Mal pase",
-                bgColor: theme.red,
-                onPress: () => handleAttack("TURNOVER"),
-            },
-            {
-                label: "Mal control",
-                bgColor: theme.red,
-                onPress: () => handleAttack("TURNOVER"),
-            },
-            {
-                label: "Obtuvo tiro libre",
-                bgColor: theme.gray,
-                onPress: () => handleAttack("FREE_THROW"),
-            },
-            {
-                label: "Tiro bloqueado",
-                bgColor: theme.gray,
-                onPress: () => handleAttack("BLOCKED_SHOT"),
-            },
-            {
-                label: "Causo 2 min",
-                bgColor: theme.primary,
-                onPress: () => handleAttack("DREW_TWO_MIN"),
-            },
-            {
-                label: "Causo Penal",
-                bgColor: theme.primary,
-                onPress: () => handleAttack("DREW_PENALTY"),
-            },
-            {
-                label: "Gano 1vs1",
-                bgColor: theme.primary,
-                onPress: () => handleAttack("WON_1V1"),
-            },
-        ],
+
+        }
+        setSelectedMenu(null);
+        setSelectedPlayer(null);
     };
 
     const handleShotEvent = (shotConverted: boolean)=> {
-        // TODO: this is only for the type checker to shut up
         if(shotTakingZone === 'AREA_6M') {
+            const participant: EventParticipant = isGoalKeeper
+                ? {
+                    role: "PRIMARY",
+                    side: "OPPONENT",
+                    opponentShirtNumber: 0
+                } : {
+                    role: "PRIMARY",
+                    side: "OURS",
+                    userId: selectedPlayer?.id
+                };
+            submitEvent(
+                {
+                    kind: "FOUL",
+                    foulType: "FOOT",
+                    participants: [
+                        participant
+                    ]
+                })
             return;
         }
         submitEvent(
@@ -831,19 +874,13 @@ export default function MatchInputScreen() {
                             },
                         ]}
                     >
-                        {/* Example buttons for overlay */}
-                        {MENU_OPTIONS[selectedMenu].map((option, i) => (
-                                <Pressable
-                                    key={i}
-                                    style={[{backgroundColor: option.bgColor}, tw`rounded-md py-2 px-8 w-3/4 items-center`]}
-                                    onPress={() => {
-                                        option.onPress();
-                                        setSelectedMenu(null);
-                                    }}
-                                >
-                                    <ThemedText type={"button"} >{option.label}</ThemedText>
-                                </Pressable>
-                            ))}
+                        <Menus
+                            selectedMenu={selectedMenu}
+                            handleSanction={handleSanction}
+                            handleDefense={handleDefense}
+                            handleAttack={handleAttack}
+                        />
+
                     </View>
                 )}
             </View>
@@ -884,15 +921,7 @@ export default function MatchInputScreen() {
                         ( (shotTakingZone === 'AREA_6M' || shotResultZone === 'CLANK' || shotResultZone === 'OUTSIDE') ?
                                 <Pressable
                                     style={tw`flex items-center`}
-                                    /* TODO:
-                                        onPress={() => submitEvent(
-                                        {
-                                            kind: "FOUL",
-                                            side: isGoalKeeper ? "OPPONENT" : "OURS",
-                                            participants: [],
-                                            foulType: "STEP_IN"
-                                        }
-                                    )}*/
+                                    onPress={() => handleShotEvent(false)}
                                 >
                                     <IconSymbol name={isGoalKeeper ? "hand.thumbsup.fill": "hand.thumbsdown.fill"} color={theme.icon} />
                                     <ThemedText type={"body_02"}> {shotTakingZone === 'AREA_6M' ? "PISA":"AFUERA"} </ThemedText>

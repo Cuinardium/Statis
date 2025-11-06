@@ -25,7 +25,7 @@ export default function PlayerSelector ({selectedPlayer, players, onPressPlayer}
         <View style={tw`flex justify-center px-4 items-center`}>
             <View style={tw`w-full`}>
                 {/* HEADER */}
-                <View style={tw`flex-row items-center justify-between mb-2 pb-2 border-b`}>
+                <View style={[{borderColor: theme.inputBorder}, tw`flex-row items-center justify-between mb-2 pb-2 border-b-2`]}>
                     <ThemedText type="body_01_sm">Jugadores</ThemedText>
                     <ThemedText type={"body_01"}>
                         {!!selectedPlayer ? `${selectedPlayer.number} - ${selectedPlayer.name}` : "¡Selecciona un jugador!"}
