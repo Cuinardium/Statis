@@ -3,11 +3,9 @@ import {
   useUpdateInstitutionMember,
 } from "@/hooks/institution-members.hooks";
 import tw from "twrnc";
-import { useUser } from "@/hooks/users.hooks";
 import { useState } from "react";
 import {
   Text,
-  ActivityIndicator,
   View,
   TouchableOpacity,
   Modal,
@@ -19,17 +17,20 @@ import { IconSymbol } from "../ui/IconSymbol";
 export const MemberItem = ({
   userId,
   role,
+  name,
+  birthDate,
   institutionId,
   currentUserRole,
   currentUserId,
 }: {
   userId: number;
   role: string;
+  name: string;
+  birthDate: string;
   institutionId: number;
   currentUserRole?: string;
   currentUserId?: number;
 }) => {
-  const { data: user, isLoading } = useUser(userId);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPromoteModal, setShowPromoteModal] = useState(false);
   const [showErrorModal, setShowErrorModal] = useState(false);
@@ -82,15 +83,6 @@ export const MemberItem = ({
       }
     },
   );
-
-  if (isLoading || !user) {
-    return (
-      <View style={tw`flex-row items-center py-3 mb-2`}>
-        <ActivityIndicator size="small" color="#22c55e" />
-        <Text style={tw`text-white ml-3`}>Cargando...</Text>
-      </View>
-    );
-  }
 
   const getRoleText = (role: string) => {
     switch (role) {
@@ -164,7 +156,7 @@ export const MemberItem = ({
     <>
       <View style={tw`flex-row items-center py-3 mb-2`}>
         <View style={tw`flex-1`}>
-          <Text style={tw`text-white text-lg font-medium`}>{user.name}</Text>
+          <Text style={tw`text-white text-lg font-medium`}>{name}</Text>
         </View>
 
         <View style={tw`bg-gray-700 px-3 py-1 rounded-full mr-3`}>
@@ -222,7 +214,7 @@ export const MemberItem = ({
               ¿Estás seguro?
             </Text>
             <Text style={tw`text-gray-300 text-center mb-6`}>
-              Esta acción eliminará permanentemente a {user.name} de la
+              Esta acción eliminará permanentemente a {name} de la
               institución.
             </Text>
 
@@ -262,8 +254,8 @@ export const MemberItem = ({
             </Text>
             <Text style={tw`text-gray-300 text-center mb-6`}>
               {role === "MEMBER"
-                ? `¿Promover a ${user.name} a Administrador?`
-                : `¿Degradar a ${user.name} a Miembro?`}
+                ? `¿Promover a ${name} a Administrador?`
+                : `¿Degradar a ${name} a Miembro?`}
             </Text>
 
             <View style={tw`flex-row`}>

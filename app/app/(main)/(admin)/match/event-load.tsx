@@ -433,7 +433,7 @@ export default function MatchInputScreen() {
         const mappedParticipants: EventParticipant[] = (event.participants || []).map(p => ({
             ...p,
             displayName: p.userId
-                ? ourPlayers?.find(player => player.id === p.userId)?.name ||
+                ? ourPlayers?.find(player => player.userId === p.userId)?.name ||
                 `Jugador #${p.userId}`
                 : p.opponentShirtNumber
                     ? `Rival #${p.opponentShirtNumber}`
@@ -521,7 +521,7 @@ export default function MatchInputScreen() {
         if (event.participants && event.participants.length > 0) {
             const participantNames = event.participants.map(p =>
                 p.userId
-                    ? ourPlayers?.find(player => player.id === p.userId)?.name ||
+                    ? ourPlayers?.find(player => player.userId === p.userId)?.name ||
                     `Jugador #${p.userId}`
                     : p.opponentShirtNumber
                         ? `Rival #${p.opponentShirtNumber}`
@@ -562,7 +562,7 @@ export default function MatchInputScreen() {
             kind: 'SANCTION',
             side: "OURS",
             sanction: sanction,
-            participants: [{role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}]
+            participants: [{role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId}]
         })
         setSelectedMenu(null);
         setSelectedPlayer(null);
@@ -577,7 +577,7 @@ export default function MatchInputScreen() {
                     kind: "BLOCK",
                     actionSuccessful: true,
                     participants: [
-                      { role: "PRIMARY", side : "OURS", userId: selectedPlayer?.id },
+                      { role: "PRIMARY", side : "OURS", userId: selectedPlayer?.userId },
                       { role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0 }
                     ]
                   }
@@ -589,7 +589,7 @@ export default function MatchInputScreen() {
                     kind: "ONE_V_ONE",
                     actionSuccessful: false,
                     participants: [
-                      { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.id },
+                      { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.userId },
                       { role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0 }
                     ]
                   }
@@ -601,7 +601,7 @@ export default function MatchInputScreen() {
                     kind: "TURNOVER",
                     turnoverReason: "BALL_STEAL",
                     participants: [
-                      { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.id },
+                      { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.userId },
                       { role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0 }
                     ]
                   }
@@ -614,7 +614,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "PENALTY",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},    // Victimario
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},    // Victimario
                             {role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}   // Victima
                         ]
                     }
@@ -626,7 +626,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "FOUL",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},    // Victimario
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},    // Victimario
                             {role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}   // Victima
                         ]
                     }
@@ -639,7 +639,7 @@ export default function MatchInputScreen() {
                         foulType: "ATTACK_FOUL",
                         participants: [
                             {role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0},    // Victimario
-                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.id},  // Victima
+                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.userId},  // Victima
                         ]
                     }
                 )
@@ -657,7 +657,7 @@ export default function MatchInputScreen() {
                     kind: "BLOCK",
                     actionSuccessful: true,
                     participants: [
-                      { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.id },
+                      { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.userId },
                       { role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0 }
                     ]
                   }
@@ -669,7 +669,7 @@ export default function MatchInputScreen() {
                     kind: "ONE_V_ONE",
                     actionSuccessful: true,
                     participants: [
-                      { role: "PRIMARY", side : "OURS", userId: selectedPlayer?.id },
+                      { role: "PRIMARY", side : "OURS", userId: selectedPlayer?.userId },
                       { role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0 }
                     ]
                   }
@@ -681,7 +681,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "THREE_SECONDS",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId}
                         ]
                     }
                 )
@@ -692,7 +692,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "FOOT",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId}
                         ]
                     })
                 break;
@@ -702,7 +702,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "WALKING",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId}
                         ]
                     }
                 )
@@ -713,7 +713,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "PENALTY",
                         participants: [
-                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.id},  // Victima
+                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.userId},  // Victima
                             {role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0}     // Victimario
                         ]
                     }
@@ -725,7 +725,7 @@ export default function MatchInputScreen() {
                         kind: "TURNOVER",
                         turnoverReason: "BAD_PASS",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},
                         ]
                     }
                 )
@@ -736,7 +736,7 @@ export default function MatchInputScreen() {
                         kind: "TURNOVER",
                         turnoverReason: "BAD_CONTROL",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},
                         ]
                     }
                 )
@@ -747,7 +747,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "ATTACK_FOUL",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},    // Victimario
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},    // Victimario
                             {role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0},  // Victima
                         ]
                     }
@@ -759,7 +759,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "FOUL",
                         participants: [
-                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.id},  // Victima
+                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.userId},  // Victima
                             {role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0},    // Victimario
                         ]
                     }
@@ -771,7 +771,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "DOUBLE_DRIBBLE",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},
                         ]
                     }
                 )
@@ -791,7 +791,7 @@ export default function MatchInputScreen() {
                 } : {
                     role: "PRIMARY",
                     side: "OURS",
-                    userId: selectedPlayer?.id
+                    userId: selectedPlayer?.userId
                 };
             submitEvent(
                 {
@@ -809,7 +809,7 @@ export default function MatchInputScreen() {
                 shotZone: shotTakingZone!,
                 kind: "SHOT",
                 participants: [
-                    {role: isGoalKeeper? "SECONDARY" : "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
+                    {role: isGoalKeeper? "SECONDARY" : "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},
                     {role: isGoalKeeper? "PRIMARY" : "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}
                 ],
                 shotConverted: shotConverted
@@ -1029,7 +1029,7 @@ export default function MatchInputScreen() {
                 players={ourPlayers}
                 onPressPlayer={(player: PlayerDetailed) => {
                     handleSelectPlayer(player);
-                    setIsGoalKeeper(player.role === "GOALKEEPER");
+                    setIsGoalKeeper(player.teamRole === "GOALKEEPER");
                 }}
             />
 

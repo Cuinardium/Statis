@@ -3,7 +3,6 @@ import { View, Modal, FlatList, TouchableOpacity, ActivityIndicator } from 'reac
 import tw from 'twrnc';
 import { ThemedText } from '@/components/shared/ThemedText';
 import { useTeamMembers } from '@/hooks/team-members.hooks';
-import { useUser } from '@/hooks/users.hooks';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 
 interface TeamMembersListModalProps {
@@ -18,6 +17,8 @@ interface TeamMembersListModalProps {
 interface MemberRowProps {
   userId: number;
   shirtNumber: number;
+  name: string;
+  birthDate: string;
   teamRole: 'PLAYER' | 'GOALKEEPER';
   onMemberPress: (memberId: number) => void;
 }
@@ -25,11 +26,11 @@ interface MemberRowProps {
 const MemberRow: React.FC<MemberRowProps> = ({ 
   userId,
   shirtNumber,
+  name,
+  birthDate,
   teamRole,
   onMemberPress 
 }) => {
-  const { data: user, isLoading } = useUser(userId);
-
   const getRoleText = (role: string) => {
     switch (role) {
       case 'PLAYER':
@@ -51,25 +52,6 @@ const MemberRow: React.FC<MemberRowProps> = ({
     }
   };
 
-  if (isLoading) {
-    return (
-      <View style={tw`bg-gray-800 p-4 rounded-lg border border-gray-700 mb-3`}>
-        <View style={tw`flex-row items-center`}>
-          <ActivityIndicator size="small" color="#22c55e" />
-          <ThemedText type={"body_01"} style={tw`text-gray-400 ml-3`}>Cargando...</ThemedText>
-        </View>
-      </View>
-    );
-  }
-
-  if (!user) {
-    return (
-      <View style={tw`bg-gray-800 p-4 rounded-lg border border-gray-700 mb-3`}>
-        <ThemedText type={"body_01"} style={tw`text-gray-400`}>Usuario no encontrado</ThemedText>
-      </View>
-    );
-  }
-
   return (
     <TouchableOpacity
       onPress={() => onMemberPress(userId)}
@@ -79,7 +61,7 @@ const MemberRow: React.FC<MemberRowProps> = ({
         <View style={tw`flex-1`}>
           <View style={tw`flex-row items-center`}>
             <ThemedText type={"body_01"} style={tw`text-base font-semibold text-white`}>
-              {user?.name}
+              {name}
             </ThemedText>
           </View>
           <View style={tw`flex-row items-center mt-1`}>
@@ -162,6 +144,8 @@ export const TeamMembersListModal: React.FC<TeamMembersListModalProps> = ({
                 renderItem={({ item }) => (
                   <MemberRow
                     userId={item.userId}
+                    name={item.name}
+                    birthDate={item.birthDate}
                     shirtNumber={item.shirtNumber}
                     teamRole={item.teamRole}
                     onMemberPress={handleMemberPress}

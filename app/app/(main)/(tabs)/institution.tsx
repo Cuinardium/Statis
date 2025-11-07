@@ -237,6 +237,8 @@ export default function InstitutionScreen() {
                     <MemberItem
                       userId={item.userId}
                       role={item.role}
+                      name={item.name}
+                      birthDate={item.birthDate}
                       institutionId={institutionId || 0}
                       currentUserRole={role}
                       currentUserId={currentUser?.id}

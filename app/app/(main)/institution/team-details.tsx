@@ -134,6 +134,8 @@ export default function TeamDetailsScreen() {
               <TeamMemberItem
                 userId={item.userId}
                 shirtNumber={item.shirtNumber}
+                name={item.name}
+                birthDate={item.birthDate}
                 teamRole={item.teamRole}
                 teamId={parseInt(teamId || "0")}
                 institutionId={parseInt(institutionId || "0")}

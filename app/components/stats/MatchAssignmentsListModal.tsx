@@ -9,7 +9,6 @@ import {
 import tw from "twrnc";
 import { ThemedText } from "@/components/shared/ThemedText";
 import { useMatchPlayers } from "@/hooks/matches.hooks";
-import { useUser } from "@/hooks/users.hooks";
 import { useTeamMembers } from "@/hooks/team-members.hooks";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 
@@ -25,6 +24,8 @@ interface AssignmentRowProps {
   assignment: {
     userId: number;
     shirtNumber: number;
+    name: string;
+    birthDate: string;
     teamRole: "PLAYER" | "GOALKEEPER";
   };
   onAssignmentPress: (playerId: number) => void;
@@ -34,8 +35,6 @@ const AssignmentRow: React.FC<AssignmentRowProps> = ({
   assignment,
   onAssignmentPress,
 }) => {
-  const { data: user, isLoading } = useUser(assignment.userId);
-
   const getRoleText = (role: string) => {
     switch (role) {
       case "PLAYER":
@@ -58,25 +57,6 @@ const AssignmentRow: React.FC<AssignmentRowProps> = ({
     }
   };
 
-  if (isLoading) {
-    return (
-      <View style={tw`bg-gray-800 p-4 rounded-lg border border-gray-700 mb-3`}>
-        <View style={tw`flex-row items-center`}>
-          <ActivityIndicator size="small" color="#22c55e" />
-          <ThemedText type={"body_02"} style={tw`ml-3`}>Cargando...</ThemedText>
-        </View>
-      </View>
-    );
-  }
-
-  if (!user) {
-    return (
-      <View style={tw`bg-gray-800 p-4 rounded-lg border border-gray-700 mb-3`}>
-        <ThemedText type={"body_02"}>Usuario no encontrado</ThemedText>
-      </View>
-    );
-  }
-
   return (
     <TouchableOpacity
       onPress={() => onAssignmentPress(assignment.userId)}
@@ -86,7 +66,7 @@ const AssignmentRow: React.FC<AssignmentRowProps> = ({
         <View style={tw`flex-1`}>
           <View style={tw`flex-row items-center`}>
             <ThemedText type={"body_01_sm"} style={tw`text-base`}>
-              {user.name}
+              {assignment.name}
             </ThemedText>
           </View>
           <View style={tw`flex-row items-center mt-1`}>
@@ -135,6 +115,8 @@ export const MatchAssignmentsListModal: React.FC<
       const teamMember = teamMembers?.find(
         (member: {
           userId: number;
+          name: string;
+          birthDate: string;
           shirtNumber: number;
           teamRole: "PLAYER" | "GOALKEEPER";
         }) => member.userId === assignment.userId,
@@ -142,6 +124,8 @@ export const MatchAssignmentsListModal: React.FC<
       return {
         userId: assignment.userId,
         shirtNumber: teamMember?.shirtNumber || 0,
+        name: teamMember?.name || "Desconocido",
+        birthDate: teamMember?.birthDate || "Desconocido",
         teamRole: teamMember?.teamRole || ("PLAYER" as const),
       };
     },

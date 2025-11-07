@@ -4,12 +4,10 @@ import {
   Text,
   TouchableOpacity,
   Modal,
-  ActivityIndicator,
 } from "react-native";
 import Toast from 'react-native-toast-message';
 import tw from "twrnc";
 import { useDeleteTeamMember } from "@/hooks/team-members.hooks";
-import { useUser } from "@/hooks/users.hooks";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import { EditTeamMemberModal } from "./EditTeamMemberModal";
 import { TeamRole } from "@/api/types";
@@ -19,6 +17,8 @@ export const TeamMemberItem = ({
   userId,
   shirtNumber,
   teamRole,
+  name,
+  birthDate,
   teamId,
   institutionId,
   currentUserRole,
@@ -27,12 +27,13 @@ export const TeamMemberItem = ({
   userId: number;
   shirtNumber: number;
   teamRole: TeamRole;
+  name: string;
+  birthDate: string;
   teamId: number;
   institutionId: number;
   currentUserRole?: string;
   currentUserId?: number;
 }) => {
-  const { data: user, isLoading } = useUser(userId);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
@@ -53,23 +54,6 @@ export const TeamMemberItem = ({
       });
     },
   );
-
-  if (isLoading) {
-    return (
-      <View style={tw`flex-row items-center py-3 mb-2`}>
-        <ActivityIndicator size="small" color="#22c55e" />
-        <Text style={tw`text-white ml-3`}>Cargando...</Text>
-      </View>
-    );
-  }
-
-  if (!user) {
-    return (
-      <View style={tw`flex-row items-center py-3 mb-2`}>
-        <Text style={tw`text-gray-400`}>Usuario no encontrado</Text>
-      </View>
-    );
-  }
 
   const getRoleText = (role: string) => {
     switch (role) {
@@ -124,7 +108,7 @@ export const TeamMemberItem = ({
         </View>
 
         <View style={tw`flex-1 ml-4`}>
-          <Text style={tw`text-white text-lg font-medium`}>{user.name}</Text>
+          <Text style={tw`text-white text-lg font-medium`}>{name}</Text>
         </View>
 
         <View style={tw`bg-gray-700 px-3 py-1 rounded-full mr-3`}>
@@ -188,7 +172,7 @@ export const TeamMemberItem = ({
                 ¿Estás seguro?
               </Text>
               <Text style={tw`text-gray-300 text-center mb-6`}>
-                Esta acción eliminará permanentemente a {user.name} del equipo.
+                Esta acción eliminará permanentemente a {name} del equipo.
               </Text>
 
               <View style={tw`flex-row justify-center`}>

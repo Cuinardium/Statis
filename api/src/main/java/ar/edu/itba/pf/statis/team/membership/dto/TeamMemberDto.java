@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.time.LocalDate;
 
 /** TeamMemberDto */
 @Data
@@ -21,6 +22,8 @@ public class TeamMemberDto {
     private long teamId;
 
     private int shirtNumber;
+    private String name;
+    private LocalDate birthDate;
     private TeamRole teamRole;
 
     // Links
@@ -39,6 +42,8 @@ public class TeamMemberDto {
                 teamMember.getUser().getId(),
                 teamMember.getTeam().getId(),
                 teamMember.getShirtNumber(),
+                teamMember.getUser().getName(),
+                teamMember.getUser().getBirthDate(),
                 teamMember.getTeamRole(),
                 url);
     }

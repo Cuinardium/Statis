@@ -13,7 +13,6 @@ import { GoalkeeperResultGrid } from "@/components/stats/GoalkeeperResultGrid";
 import { FoulStats } from "@/components/stats/FoulStats";
 import { StatsFallback } from "@/components/stats/StatsFallback";
 import { IconSymbol } from "@/components/ui/IconSymbol";
-import { useUser } from "@/hooks/users.hooks";
 import { useTeamMember } from "@/hooks/team-members.hooks";
 
 export default function MemberStatsScreen() {
@@ -39,9 +38,8 @@ export default function MemberStatsScreen() {
     teamId,
     memberId,
   );
-  const { data: user, isPending: isPendingUser } = useUser(memberId);
 
-  if (isPending || isPendingMember || isPendingUser) {
+  if (isPending || isPendingMember) {
     return (
       <ThemedView style={tw`flex-1 items-center justify-center`}>
         <ThemedText type={"body_01"} >Cargando estadísticas del miembro...</ThemedText>
@@ -78,7 +76,7 @@ export default function MemberStatsScreen() {
               <IconSymbol name="chevron.left" size={24} color="white" />
             </TouchableOpacity>
             <View>
-              <ThemedText type="title">{user?.name}</ThemedText>
+              <ThemedText type="title">{member?.name}</ThemedText>
               <View style={tw`flex-row items-center mt-1`}>
                 <View style={tw`bg-primary/20 px-2 py-1 rounded mr-2`}>
                   <ThemedText type={"body_01"} style={tw`text-primary font-bold text-xs`}>

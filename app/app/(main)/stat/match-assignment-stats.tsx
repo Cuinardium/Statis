@@ -14,8 +14,6 @@ import { FoulStats } from '@/components/stats/FoulStats';
 import { TurnoverStats } from '@/components/stats/TurnoverStats';
 import { StatsFallback } from '@/components/stats/StatsFallback';
 import { IconSymbol } from '@/components/ui/IconSymbol';
-import { useUser } from '@/hooks/users.hooks';
-import { useMatchPlayers } from '@/hooks/matches.hooks';
 import { useTeamMembers } from '@/hooks/team-members.hooks';
 
 export default function MatchAssignmentStatsScreen() {
@@ -34,12 +32,11 @@ export default function MatchAssignmentStatsScreen() {
 
   const { stats, isPending, error } = useMatchAssignmentStats(institutionId, teamId, matchId, playerId);
   const { data: teamMembers } = useTeamMembers(teamId);
-  const { data: user, isPending: isPendingUser } = useUser(playerId);
 
   // Get team member info for shirt number and role
   const player = teamMembers?.find((member: { userId: number; shirtNumber: number; teamRole: string }) => member.userId === playerId);
 
-  if (isPending || isPendingUser || !stats) {
+  if (isPending  || !stats) {
     return (
       <ThemedView style={tw`flex-1 items-center justify-center`}>
         <ThemedText type={"body_01"} >Cargando estadísticas del jugador...</ThemedText>
@@ -76,7 +73,7 @@ export default function MatchAssignmentStatsScreen() {
               <IconSymbol name="chevron.left" size={24} color="white" />
             </TouchableOpacity>
             <View>
-              <ThemedText type="title">{user?.name}</ThemedText>
+              <ThemedText type="title">{player?.name}</ThemedText>
               <View style={tw`flex-row items-center mt-1`}>
                 <View style={tw`bg-primary/20 px-2 py-1 rounded mr-2`}>
                   <ThemedText type={"body_01_sm"}  style={tw`text-primary font-bold text-xs`}>

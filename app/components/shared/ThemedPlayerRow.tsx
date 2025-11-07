@@ -4,7 +4,6 @@ import {ThemedText} from "@/components/shared/ThemedText";
 import {Colors} from "@/constants/Colors";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import {useEffect, useRef} from "react";
-import {useUser} from "@/hooks/users.hooks";
 import {useTeamMember} from "@/hooks/team-members.hooks";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import {IconSymbol} from "@/components/ui/IconSymbol";
@@ -37,7 +36,6 @@ export default function ThemedPlayerRow({
     const SkeletonAnimationTime = 2000
     const fadeAnim = useRef(new Animated.Value(SkeletonOpacityStart)).current; // Initial value for opacity
     const {data:teamMember, isPending:isPendingTeamMember} = useTeamMember(teamId, playerId);
-    const {data:user, isPending:isPendingUser} = useUser(playerId);
 
 
     const fadeIn = () => {
@@ -63,7 +61,7 @@ export default function ThemedPlayerRow({
 
     useEffect(fadeIn);
 
-    if(isPendingUser || isPendingTeamMember) {
+    if(isPendingTeamMember) {
         // skeleton
         return (
             <ThemedCard style={[{}, tw`mb-1 px-3 py-3`]}>
@@ -92,7 +90,7 @@ export default function ThemedPlayerRow({
                 <View style={[{backgroundColor: playerIconBackground}, tw`mx-1 p-2 rounded-md`]}>
                     <IconSymbol name={playerIcon} size={16} color={theme.onPrimary} />
                 </View>
-                <ThemedText type={"body_01_sm"}> {`${teamMember?.shirtNumber} - ${user?.name}`} </ThemedText>
+                <ThemedText type={"body_01_sm"}> {`${teamMember?.shirtNumber} - ${teamMember?.name}`} </ThemedText>
             </View>
             {
                 onPress &&
