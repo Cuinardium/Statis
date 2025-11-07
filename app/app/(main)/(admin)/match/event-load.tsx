@@ -156,7 +156,8 @@ export default function MatchInputScreen() {
             Toast.show({
                 type: 'success',
                 text1: 'Evento Registrado',
-                text2: 'El evento se ha registrado correctamente'
+                text2: 'El evento se ha registrado correctamente',
+                visibilityTime: 1000
             });
         },
         (error) => {
@@ -389,8 +390,8 @@ export default function MatchInputScreen() {
             }
 
             // Handle timer based on event type
-            if (event.kind === 'SANCTION' && event.sanction === 'TWO_MIN') {
-                // Pause timer for 2-minute sanctions (don't resume automatically)
+            if (event.kind === 'SANCTION' && (event.sanction === 'TWO_MIN' || event.sanction === "RED" || event.sanction === "BLUE")) {
+                // Pause timer for 2-minute, red && blue sanctions (don't resume automatically)
                 setIsRunning(false);
             }
             // For TIMEOUT and all other events, timer remains in current state
