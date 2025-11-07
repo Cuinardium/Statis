@@ -823,7 +823,7 @@ export default function MatchInputScreen() {
     return (
         <ThemedView style={tw`py-6`}>
             {/* Header */}
-            <View style={[tw`border-b-2 px-6 pt-3`, {borderColor: theme.inputBorder }]}>
+            <View style={tw`px-6 pt-4`}>
                 <View style={tw`flex-row items-center justify-between mb-2`}>
                     <View style={tw`flex-1 flex-row items-center justify-between`}>
                             {/* Go back arrow */}
