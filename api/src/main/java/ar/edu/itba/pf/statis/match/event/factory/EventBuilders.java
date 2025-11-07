@@ -38,8 +38,16 @@ public final class EventBuilders {
         return new TurnoverBuilder(base(m, EventKind.TURNOVER, clock));
     }
 
-    public static SideOnlyBuilder timeout(Match m, int clock) {
-        return new SideOnlyBuilder(base(m, EventKind.TIMEOUT, clock));
+    public static TimeoutBuilder timeout(Match m, int clock) {
+        return new TimeoutBuilder(base(m, EventKind.TIMEOUT, clock));
+    }
+
+    public static OneVOneBuilder oneVOne(Match m, int clock) {
+        return new OneVOneBuilder(base(m, EventKind.ONE_V_ONE, clock));
+    }
+
+    public static BlockBuilder block(Match m, int clock) {
+        return new BlockBuilder(base(m, EventKind.BLOCK, clock));
     }
 
     // ====== Builders ======
@@ -109,6 +117,11 @@ public final class EventBuilders {
             return this;
         }
 
+        public FoulBuilder side(Side s) {
+            e.setSide(s);
+            return this;
+        }
+
         public FoulBuilder participants(Set<EventParticipant> ps) {
             setPs(e, ps);
             return this;
@@ -158,15 +171,59 @@ public final class EventBuilders {
         }
     }
 
-    public static final class SideOnlyBuilder {
+    public static final class TimeoutBuilder {
         private final Event e;
 
-        private SideOnlyBuilder(Event e) {
+        private TimeoutBuilder(Event e) {
             this.e = e;
         }
 
-        public SideOnlyBuilder side(Side s) {
+        public TimeoutBuilder side(Side s) {
             e.setSide(s);
+            return this;
+        }
+
+        public Event build() {
+            return e;
+        }
+    }
+
+    public static final class OneVOneBuilder {
+        private final Event e;
+
+        private OneVOneBuilder(Event e) {
+            this.e = e;
+        }
+
+        public OneVOneBuilder successful(Boolean b) {
+            e.setActionSuccessful(b);
+            return this;
+        }
+
+        public OneVOneBuilder participants(EventParticipant a, EventParticipant b) {
+            setPs(e, Set.of(a, b));
+            return this;
+        }
+
+        public Event build() {
+            return e;
+        }
+    }
+
+    public static final class BlockBuilder {
+        private final Event e;
+
+        private BlockBuilder(Event e) {
+            this.e = e;
+        }
+
+        public BlockBuilder successful(Boolean b) {
+            e.setActionSuccessful(b);
+            return this;
+        }
+
+        public BlockBuilder participants(EventParticipant a, EventParticipant b) {
+            setPs(e, Set.of(a, b));
             return this;
         }
 

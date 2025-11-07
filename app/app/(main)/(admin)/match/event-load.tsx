@@ -1,45 +1,36 @@
-import React, { useState, useEffect, useRef, useCallback} from 'react';
-import { View, Text, TouchableOpacity, ScrollView, TextInput, FlatList, ActivityIndicator, useColorScheme } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
+import {Dimensions, Pressable, Switch, useColorScheme, View} from 'react-native';
+import {useLocalSearchParams, useRouter} from 'expo-router';
 import tw from 'twrnc';
 import Toast from 'react-native-toast-message';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { Colors } from '@/constants/Colors';
-import { ThemedCard } from '@/components/shared/ThemedCard';
-import { ThemedText } from '@/components/shared/ThemedText';
-import { ThemedView } from '@/components/shared/ThemedView';
-import { ThemedModal } from '@/components/shared/ThemedModal';
-import { ThemedConfirmationModal } from '@/components/shared/ThemedConfirmationModal';
-import { HalftimeStatsModal } from '@/components/stats/HalftimeStatsModal';
-import {
-    ThemedButton,
-} from '@/components/match-input/ThemedMatchComponents';
-import { useMatchEvents, useCreateEvent, useUpdateEvent, useDeleteEvent } from '@/hooks/events.hooks';
-import { useMatchAssignedPlayersWithDetails } from '@/hooks/team-members.hooks';
+import {IconSymbol} from '@/components/ui/IconSymbol';
+import {Colors} from '@/constants/Colors';
+import {ThemedText} from '@/components/shared/ThemedText';
+import {ThemedView} from '@/components/shared/ThemedView';
+import {ThemedConfirmationModal} from '@/components/shared/ThemedConfirmationModal';
+import {HalftimeStatsModal} from '@/components/stats/HalftimeStatsModal';
+import {useCreateEvent, useDeleteEvent, useMatchEvents, useUpdateEvent} from '@/hooks/events.hooks';
+import {PlayerDetailed, useMatchAssignedPlayersWithDetails} from '@/hooks/team-members.hooks';
 import type {
-    EventKind,
-    ShotResult,
-    Zone,
-    Sanction,
-    FoulType,
-    TurnoverReason,
-    Side,
-    ParticipantRole,
     CreateEventParticipantRequest,
     CreateEventRequest,
     EventDto,
+    EventKind,
+    FoulType,
+    ParticipantRole,
+    Sanction,
+    ShotResult,
+    Side,
+    TurnoverReason,
+    Zone
 } from '@/api/types';
-import { ShotForm } from '@/components/input/ShotForm';
-import { SanctionForm } from '@/components/input/SanctionForm';
-import { FoulForm } from '@/components/input/FoulForm';
-import { SubstitutionForm } from '@/components/input/SubstitutionForm';
-import { TurnoverForm } from '@/components/input/TurnoverForm';
-import { SideSelectionForm } from '@/components/input/SideSelectionForm';
-import { ThemedLoader } from '@/components/shared/ThemedLoader';
+import {ThemedLoader} from '@/components/shared/ThemedLoader';
 import ReviewModal from '@/components/input/ReviewModal';
-
+import HandballFieldSVG, {SVGZone} from "@/components/shared/handballFieldSVG";
+import PauseModal from "@/components/input/PauseModal";
+import {Player} from "@/app/(main)/input/types";
+import PlayerSelector from "@/components/input/PlayerSelector";
+import Menus, {ATTACK_ACTIONS, DEFENSE_ACTIONS, MENU} from "@/components/input/Menus";
 
 type EventParticipant = CreateEventParticipantRequest & {
     displayName?: string; // For UI display
@@ -51,6 +42,7 @@ type PendingEvent = {
     shotResult?: ShotResult;
     shotZone?: Zone;
     shotConverted?: boolean;
+    actionSuccessful?: boolean;
     sanction?: Sanction;
     foulType?: FoulType;
     turnoverReason?: TurnoverReason;
@@ -65,16 +57,21 @@ const eventKindLabels: Record<EventKind, string> = {
     FOUL: 'Falta',
     SUBSTITUTION: 'Cambio',
     TURNOVER: 'Pérdida',
-    THROW_IN: 'Lateral',
     TIMEOUT: 'Tiempo Muerto',
+    ONE_V_ONE: '1v1',
+    BLOCK: 'Bloqueo'
 };
 
 const zoneLabels: Record<Zone, string> = {
-    LEFT: 'Izquierda',
-    CENTER_LEFT: 'Centro-Izq',
-    CENTER: 'Centro',
-    CENTER_RIGHT: 'Centro-Der',
-    RIGHT: 'Derecha',
+    INTERIOR_LEFT: 'Izquierda',
+    INTERIOR_CENTER_LEFT: 'Centro-Izq',
+    INTERIOR_CENTER: 'Centro',
+    INTERIOR_CENTER_RIGHT: 'Centro-Der',
+    INTERIOR_RIGHT: 'Derecha',
+    EXTERIOR_CENTER_LEFT: 'Exterior-Centro-Izq',
+    EXTERIOR_CENTER: 'Exterior-Centro',
+    EXTERIOR_CENTER_RIGHT: 'Exterior-Centro-Der',
+    BEHIND_HALF_COURT: 'Atrás de mitad de cancha',
     PENALTY_POINT: '7m'
 };
 
@@ -83,7 +80,6 @@ const sanctionLabels: Record<Sanction, string> = {
     TWO_MIN: '2 Min',
     RED: 'Roja',
     BLUE: 'Azul',
-    DISQUALIFICATION: 'Descalificación'
 };
 
 const foulTypeLabels: Record<FoulType, string> = {
@@ -91,14 +87,17 @@ const foulTypeLabels: Record<FoulType, string> = {
     DOUBLE_DRIBBLE: 'Doble Bote',
     FOOT: 'Pie',
     THREE_SECONDS: '3 Segundos',
+    STEP_IN: "Pisa",
     PASSIVE: 'Pasivo',
     FOUL: 'Falta',
+    ATTACK_FOUL: 'Falta de ataque',
     PENALTY: 'Penalti (7m)'
 };
 
 const turnoverReasonLabels: Record<TurnoverReason, string> = {
     BAD_PASS: 'Mal Pase',
-    BAD_CONTROL: 'Mal Control'
+    BAD_CONTROL: 'Mal Control',
+    BALL_STEAL: 'Robo de pelota'
 };
 
 export default function MatchInputScreen() {
@@ -120,7 +119,7 @@ export default function MatchInputScreen() {
     // Timer state
     const [seconds, setSeconds] = useState(0);
     const [isRunning, setIsRunning] = useState(false);
-    const intervalRef = useRef<number | null>(null);
+    const intervalRef = useRef<NodeJS.Timeout | null>(null);
     const [halfDuration, setHalfDuration] = useState<20 | 25 | 30>(30);
 
     // Score state
@@ -136,7 +135,7 @@ export default function MatchInputScreen() {
     // Event registration state
     const [selectedEventKind, setSelectedEventKind] = useState<EventKind | null>(null);
     const [eventReq, setPendingEvent] = useState<PendingEvent | null>(null);
-    const [showOpponentNumberModal, setShowOpponentNumberModal] = useState(false);
+    //const [showOpponentNumberModal, setShowOpponentNumberModal] = useState(false);
     const [opponentNumber, setOpponentNumber] = useState('');
     const [pendingParticipantRole, setPendingParticipantRole] = useState<ParticipantRole | null>(null);
 
@@ -157,7 +156,8 @@ export default function MatchInputScreen() {
             Toast.show({
                 type: 'success',
                 text1: 'Evento Registrado',
-                text2: 'El evento se ha registrado correctamente'
+                text2: 'El evento se ha registrado correctamente',
+                visibilityTime: 1000
             });
         },
         (error) => {
@@ -296,19 +296,6 @@ export default function MatchInputScreen() {
         if (isMatchFinished) return; // Don't allow timer to start if match is finished
         setIsRunning(!isRunning);
     };
-    const adjustTime = (amount: number) => {
-        if (isMatchFinished) return; // Don't allow time adjustment if match is finished
-        setSeconds((prev) => Math.max(0, prev + amount));
-    };
-
-    const toggleHalfDuration = () => {
-        if (isMatchFinished) return; // Don't allow duration change if match is finished
-        setHalfDuration((prev) => {
-            if (prev === 20) return 25;
-            if (prev === 25) return 30;
-            return 20;
-        });
-    };
 
     // Event handlers
     const startNewEvent = (kind: EventKind) => {
@@ -359,7 +346,7 @@ export default function MatchInputScreen() {
             ]
         });
 
-        setShowOpponentNumberModal(false);
+        //setShowOpponentNumberModal(false);
         setPendingParticipantRole(null);
     };
 
@@ -403,8 +390,8 @@ export default function MatchInputScreen() {
             }
 
             // Handle timer based on event type
-            if (event.kind === 'SANCTION' && event.sanction === 'TWO_MIN') {
-                // Pause timer for 2-minute sanctions (don't resume automatically)
+            if (event.kind === 'SANCTION' && (event.sanction === 'TWO_MIN' || event.sanction === "RED" || event.sanction === "BLUE")) {
+                // Pause timer for 2-minute, red && blue sanctions (don't resume automatically)
                 setIsRunning(false);
             }
             // For TIMEOUT and all other events, timer remains in current state
@@ -523,7 +510,6 @@ export default function MatchInputScreen() {
                 summary += ` - ${event.turnoverReason ? turnoverReasonLabels[event.turnoverReason] : '?'}`;
                 break;
             case 'TIMEOUT':
-            case 'THROW_IN':
                 // Determine side from participants
                 const timeoutSide = event.participants && event.participants.length > 0
                     ? event.participants[0].side
@@ -547,205 +533,509 @@ export default function MatchInputScreen() {
         return summary;
     };
 
+    const [shotResultZone, setShotResultZone] = useState<ShotResult | null>(null);
+    const [shotTakingZone, setShotTakingZone] = useState<SVGZone | null>(null);
+    const [isGoalKeeper, setIsGoalKeeper] = useState<boolean>(false);
+    const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
+    const [isVisiblePauseModal, setIsVisiblePauseModal] = useState<boolean>(false);
+
+    const [selectedMenu, setSelectedMenu] = useState<MENU | null>(null);
+
+    const handleShowMenu = (menu: MENU) => {
+        setSelectedMenu((prev) => (prev === menu ? null : menu));
+    };
+
+    const isSelectedPlayer = (player: Player) => {
+        return selectedPlayer === player;
+    };
+
+    const handleSelectPlayer = (player: Player) => {
+        setSelectedPlayer((prev) => (prev === player ? null : player))
+    };
 
     if (isLoadingPlayers || !ourPlayers) {
         return <ThemedLoader/>
     }
 
-    // Render event-specific form
-    const renderEventForm = () => {
-        if (!selectedEventKind || !eventReq) return null;
-
-        const initialEvent = editingEventId ? { ...eventReq, id: editingEventId } : undefined;
-
-        switch (selectedEventKind) {
-            case 'SHOT':
-                return <ShotForm ourPlayers={ourPlayers} onSubmit={submitEvent} initialEvent={initialEvent}/>;
-            case 'SANCTION':
-                return <SanctionForm ourPlayers={ourPlayers} onSubmit={submitEvent} initialEvent={initialEvent}/>;
-            case 'FOUL':
-                return <FoulForm ourPlayers={ourPlayers} onSubmit={submitEvent} initialEvent={initialEvent}/>;
-            case 'SUBSTITUTION':
-                return <SubstitutionForm ourPlayers={ourPlayers} onSubmit={submitEvent} initialEvent={initialEvent}/>;
-            case 'TURNOVER':
-                return <TurnoverForm ourPlayers={ourPlayers} onSubmit={submitEvent} initialEvent={initialEvent}/>;
-            case 'TIMEOUT':
-                return <SideSelectionForm eventKind='TIMEOUT' onSubmit={submitEvent} initialEvent={initialEvent}/>;
-            case 'THROW_IN':
-                return <SideSelectionForm eventKind='THROW_IN' onSubmit={submitEvent} initialEvent={initialEvent}/>;
-            default:
-                return null;
-        }
+    const handleSanction = (sanction: Sanction) => {
+        submitEvent({
+            kind: 'SANCTION',
+            side: "OURS",
+            sanction: sanction,
+            participants: [{role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}]
+        })
+        setSelectedMenu(null);
+        setSelectedPlayer(null);
     };
 
+    const handleDefense = (defenseAction: DEFENSE_ACTIONS) => {
+        switch (defenseAction) {
+            // TODO: thisones
+            case DEFENSE_ACTIONS.BLOCKED_SHOT:
+                submitEvent((
+                  {
+                    kind: "BLOCK",
+                    actionSuccessful: true,
+                    participants: [
+                      { role: "PRIMARY", side : "OURS", userId: selectedPlayer?.id },
+                      { role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0 }
+                    ]
+                  }
+                ))
+                break;
+            case DEFENSE_ACTIONS.LOST_1v1:
+                submitEvent((
+                  {
+                    kind: "ONE_V_ONE",
+                    actionSuccessful: false,
+                    participants: [
+                      { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.id },
+                      { role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0 }
+                    ]
+                  }
+                ))
+                break;
+            case DEFENSE_ACTIONS.STOLE_BALL:
+                submitEvent((
+                  {
+                    kind: "TURNOVER",
+                    turnoverReason: "BALL_STEAL",
+                    participants: [
+                      { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.id },
+                      { role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0 }
+                    ]
+                  }
+                ))
+                break;
+
+            case DEFENSE_ACTIONS.CONCEDED_PENALTY:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "PENALTY",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},    // Victimario
+                            {role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}   // Victima
+                        ]
+                    }
+                )
+                break;
+            case DEFENSE_ACTIONS.CAUSED_FREE_THROW:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "FOUL",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},    // Victimario
+                            {role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}   // Victima
+                        ]
+                    }
+                )
+                break;
+            case DEFENSE_ACTIONS.WON_ATTACK_FOUL:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "ATTACK_FOUL",
+                        participants: [
+                            {role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0},    // Victimario
+                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.id},  // Victima
+                        ]
+                    }
+                )
+                break;
+        }
+        setSelectedMenu(null);
+        setSelectedPlayer(null);
+    };
+
+    const handleAttack = (attackAction: ATTACK_ACTIONS) => {
+        switch (attackAction) {
+            case ATTACK_ACTIONS.GOT_BLOCKED:
+                submitEvent((
+                  {
+                    kind: "BLOCK",
+                    actionSuccessful: true,
+                    participants: [
+                      { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.id },
+                      { role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0 }
+                    ]
+                  }
+                ))
+                break;
+            case ATTACK_ACTIONS.WON_1v1:
+                submitEvent((
+                  {
+                    kind: "ONE_V_ONE",
+                    actionSuccessful: true,
+                    participants: [
+                      { role: "PRIMARY", side : "OURS", userId: selectedPlayer?.id },
+                      { role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0 }
+                    ]
+                  }
+                ))
+                break;
+            case ATTACK_ACTIONS.THREE_SECONDS:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "THREE_SECONDS",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}
+                        ]
+                    }
+                )
+                break;
+            case ATTACK_ACTIONS.FOOT:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "FOOT",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}
+                        ]
+                    })
+                break;
+            case ATTACK_ACTIONS.STEPS:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "WALKING",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}
+                        ]
+                    }
+                )
+                break;
+            case ATTACK_ACTIONS.OBTAINED_PENALTY:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "PENALTY",
+                        participants: [
+                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.id},  // Victima
+                            {role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0}     // Victimario
+                        ]
+                    }
+                )
+                break;
+            case ATTACK_ACTIONS.BAD_PASS:
+                submitEvent(
+                    {
+                        kind: "TURNOVER",
+                        turnoverReason: "BAD_PASS",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
+                        ]
+                    }
+                )
+                break;
+            case ATTACK_ACTIONS.BAD_CONTROL:
+                submitEvent(
+                    {
+                        kind: "TURNOVER",
+                        turnoverReason: "BAD_CONTROL",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
+                        ]
+                    }
+                )
+                break;
+            case ATTACK_ACTIONS.ATTACK_FOUL:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "ATTACK_FOUL",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},    // Victimario
+                            {role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0},  // Victima
+                        ]
+                    }
+                )
+                break;
+            case ATTACK_ACTIONS.OBTAINED_FREE_THROW:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "FOUL",
+                        participants: [
+                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.id},  // Victima
+                            {role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0},    // Victimario
+                        ]
+                    }
+                )
+                break;
+            case ATTACK_ACTIONS.DOUBLE_DRIBBLING:
+                submitEvent(
+                    {
+                        kind: "FOUL",
+                        foulType: "DOUBLE_DRIBBLE",
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
+                        ]
+                    }
+                )
+                break;
+        }
+        setSelectedMenu(null);
+        setSelectedPlayer(null);
+    };
+
+    const handleShotEvent = (shotConverted: boolean)=> {
+        if(shotTakingZone === 'AREA_6M') {
+            const participant: EventParticipant = isGoalKeeper
+                ? {
+                    role: "PRIMARY",
+                    side: "OPPONENT",
+                    opponentShirtNumber: 0
+                } : {
+                    role: "PRIMARY",
+                    side: "OURS",
+                    userId: selectedPlayer?.id
+                };
+            submitEvent(
+                {
+                    kind: "FOUL",
+                    foulType: "STEP_IN",
+                    participants: [
+                        participant
+                    ]
+                })
+            return;
+        }
+        submitEvent(
+            {
+                shotResult: shotResultZone!,
+                shotZone: shotTakingZone!,
+                kind: "SHOT",
+                participants: [
+                    {role: isGoalKeeper? "SECONDARY" : "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
+                    {role: isGoalKeeper? "PRIMARY" : "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}
+                ],
+                shotConverted: shotConverted
+            }
+        )
+        // reset selections
+        setShotResultZone(null);
+        setShotTakingZone(null);
+        setSelectedPlayer(null);
+    }
 
     return (
-        <ThemedView style={tw`flex-1`}>
-            <SafeAreaView style={tw`flex-1`}>
-                {/* Sticky Header */}
-                <View style={[tw`border-b-2 px-6 py-3`, { backgroundColor: theme.card, borderColor: theme.icon }]}>
-                    <View style={tw`flex-row items-center justify-between mb-2`}>
-                        <View style={tw`flex-row items-center`}>
-                            <TouchableOpacity onPress={() => router.back()}>
-                                <IconSymbol name="chevron.left" size={24} color="#22c55e" />
-                            </TouchableOpacity>
+        <ThemedView style={tw`py-6`}>
+            {/* Header */}
+            <View style={tw`px-6 pt-4`}>
+                <View style={tw`flex-row items-center justify-between mb-2`}>
+                    <View style={tw`flex-1 flex-row items-center justify-between`}>
+                            {/* Go back arrow */}
+                            <Pressable onPress={() => router.back()}>
+                                <IconSymbol name="chevron.left" size={28} color={theme.icon} />
+                            </Pressable>
 
-                            {/* Demo Mode Indicator */}
-                            {(!matchId || !teamId || !institutionId) && (
-                                <View style={tw`ml-3 bg-yellow-600 px-2 py-1 rounded`}>
-                                    <Text style={tw`text-white text-xs font-bold`}>DEMO</Text>
-                                </View>
-                            )}
-                        </View>
-
-                        {/* Review Button */}
-                        <TouchableOpacity
-                            onPress={() => setShowReviewModal(!showReviewModal)}
-                            style={tw`bg-blue-600 rounded-lg px-3 py-2 relative`}
-                        >
-                            <MaterialIcons name="list" size={24} color="white" />
-                            {registeredEvents.length > 0 && (
-                                <View style={tw`absolute -top-1 -right-1 bg-red-600 rounded-full w-5 h-5 items-center justify-center`}>
-                                    <Text style={tw`text-white text-xs font-bold`}>
-                                        {registeredEvents.length}
-                                    </Text>
-                                </View>
-                            )}
-                        </TouchableOpacity>
+                            {/* Goal score */}
+                            <View style={tw`flex-row`}>
+                                <ThemedText type="title" style={{color: theme.primary}}>{homeScore}</ThemedText>
+                                <ThemedText type="title" style={tw`mx-1`}>-</ThemedText>
+                                <ThemedText type="title" style={{color: theme.delete}}>{awayScore}</ThemedText>
+                            </View>
                     </View>
 
-                    {/* Score and Timer - only show in input mode */}
-                    {/* Score */}
-                    <View style={tw`items-center mb-3`}>
-                        <View style={tw`flex-row items-center justify-center`}>
-                            <ThemedText type="title" style={tw`text-3xl`}>{homeScore}</ThemedText>
-                            <ThemedText type="title" style={tw`text-2xl mx-4 opacity-50`}>-</ThemedText>
-                            <ThemedText type="title" style={tw`text-3xl`}>{awayScore}</ThemedText>
-                        </View>
-                    </View>
 
-                    {/* Timer with Duration Button */}
-                    <View style={tw`flex-row items-center justify-center mb-2`}>
-                        <ThemedText type="title" style={tw`text-2xl font-mono mr-3`}>
+                    {/* Play pause time control button */}
+                    <Pressable
+                        onPress={() => {
+                            toggleTimer();
+                            if(isRunning) {
+                                setIsVisiblePauseModal(true)
+                            }
+                        }}
+                        style={[{backgroundColor: theme.primary}, tw`rounded-xl items-center justify-center mx-2 py-2 px-4`]}
+                    >
+                        <IconSymbol name={isRunning ? 'pause.fill': 'play.fill'} size={16} color={theme.onPrimary}/>
+                    </Pressable>
+
+
+                    <View style={tw`flex-1 flex-row items-center justify-between`}>
+                        {/* Timer with Duration Button */}
+                        <ThemedText type="headline_02" style={tw`font-mono`}>
                             {formatTime(seconds)}
                         </ThemedText>
-                        <TouchableOpacity
-                            onPress={toggleHalfDuration}
-                            style={tw`bg-gray-800 px-3 py-1.5 rounded-lg ${isMatchFinished ? 'opacity-50' : ''}`}
-                            disabled={isMatchFinished}
+
+                        {/*TODO: saco esto? - selector 20 / 25 / 30 min */}
+                        {/* <TouchableOpacity
+                                onPress={toggleHalfDuration}
+                                style={tw`bg-gray-800 px-3 py-1.5 rounded-lg ${isMatchFinished ? 'opacity-50' : ''}`}
+                                disabled={isMatchFinished}
+                            >
+                                <Text style={tw`text-green-500 text-sm font-semibold`}>
+                                    {halfDuration}m
+                                </Text>
+                            </TouchableOpacity>
+                            */}
+
+
+                        {/* Review events button */}
+                        <Pressable
+                            onPress={() => setShowReviewModal(!showReviewModal)}
+                            style={[{backgroundColor: theme.primary}, tw`rounded-lg px-2 py-1`]}
                         >
-                            <Text style={tw`text-green-500 text-sm font-semibold`}>
-                                {halfDuration}m
-                            </Text>
-                        </TouchableOpacity>
-                    </View>
-
-                    {/* Timer Controls */}
-                    <View style={tw`flex-row items-center justify-center`}>
-                        {isMatchFinished ? (
-                            <View style={tw`items-center`}>
-                                <ThemedText type="subtitle" style={tw`text-red-500 mb-2`}>
-                                    Partido Terminado
-                                </ThemedText>
-                                <ThemedText  type={"body_01_sm"} style={tw` opacity-70 mb-3`}>
-                                    Tiempo total: {halfDuration * 2} minutos
-                                </ThemedText>
-                                <TouchableOpacity
-                                    onPress={() => {
-                                        setSeconds(prev => Math.max(0, prev - 60)); // Go back 1 minute
-                                        setIsMatchFinished(false); // Allow timer to continue
-                                    }}
-                                    style={tw`bg-orange-500 px-4 py-2 rounded-lg`}
-                                >
-                                    <Text style={tw`text-white text-sm font-semibold`}>
-                                        Seguir Cargando
-                                    </Text>
-                                </TouchableOpacity>
-                            </View>
-                        ) : (
-                            <>
-                                <TouchableOpacity
-                                    onPress={() => adjustTime(-10)}
-                                    style={tw`bg-gray-800 w-10 h-10 rounded-full items-center justify-center`}
-                                >
-                                    <MaterialIcons name="replay-10" size={20} color="#22c55e" />
-                                </TouchableOpacity>
-
-                                <TouchableOpacity
-                                    onPress={toggleTimer}
-                                    style={tw`bg-green-600 w-14 h-14 rounded-full items-center justify-center mx-4`}
-                                >
-                                    <MaterialIcons name={isRunning ? 'pause' : 'play-arrow'} size={32} color="white" />
-                                </TouchableOpacity>
-
-                                <TouchableOpacity
-                                    onPress={() => adjustTime(10)}
-                                    style={tw`bg-gray-800 w-10 h-10 rounded-full items-center justify-center`}
-                                >
-                                    <MaterialIcons name="forward-10" size={20} color="#22c55e" />
-                                </TouchableOpacity>
-                            </>
-                        )}
+                            <IconSymbol name="list.bullet" size={24} color={theme.onPrimary} />
+                            {/* Width changes with registeredEvents.length to acomodate for the hundreds*/}
+                            {
+                                registeredEvents.length > 0 && (
+                                <View style={
+                                    [
+                                        {backgroundColor: theme.delete},
+                                        tw`absolute -top-3 -right-3 rounded-full 
+                                        w-${registeredEvents.length > 99 ? '8':'6'} 
+                                        h-5 items-center justify-center`
+                                    ]
+                                }>
+                                    <ThemedText type={"body_01_sm"} style={{color: theme.onPrimary}}>
+                                        {registeredEvents.length}
+                                    </ThemedText>
+                                </View>
+                            )}
+                        </Pressable>
                     </View>
                 </View>
-
-                <ScrollView style={tw`flex-1`} showsVerticalScrollIndicator={false}>
-                    <View style={tw`px-6 py-4`}>
-                        {!selectedEventKind ? (
-                            // Event Type Selection
-                            <View>
-                                <ThemedText type="title" style={tw`mb-4`}>Seleccionar Evento</ThemedText>
-                                <View style={tw`flex-row flex-wrap w-full gap-2 justify-center`}>
-                                    {(Object.keys(eventKindLabels) as EventKind[]).map(kind => {
-                                        const colors = {
-                                            SHOT: 'bg-blue-600',
-                                            SANCTION: 'bg-red-600',
-                                            FOUL: 'bg-orange-600',
-                                            SUBSTITUTION: 'bg-green-600',
-                                            TURNOVER: 'bg-purple-600',
-                                            TIMEOUT: 'bg-yellow-600',
-                                            THROW_IN: 'bg-teal-600'
-                                        };
-                                        return (
-                                            <TouchableOpacity
-                                                key={kind}
-                                                onPress={() => startNewEvent(kind)}
-                                                style={tw`${colors[kind]} rounded-lg py-4 m-2 w-[40%]`}
-                                            >
-                                                <Text style={tw`text-white font-bold text-lg text-center`}>
-                                                    {eventKindLabels[kind]}
-                                                </Text>
-                                            </TouchableOpacity>
-                                        );
-                                    })}
-                                </View>
-                            </View>
-                        ) : (
-                            // Event Form
-                            <View>
-                                <View style={tw`flex-row items-center justify-between mb-4`}>
-                                    <View>
-                                        <ThemedText type="title">
-                                            {eventKindLabels[selectedEventKind]}
-                                        </ThemedText>
-                                        {editingEventId && (
-                                            <Text style={tw`text-blue-400 text-sm mt-1`}>Editando evento</Text>
-                                        )}
-                                    </View>
-                                    <TouchableOpacity onPress={cancelEvent}>
-                                        <Text style={tw`text-red-500 font-semibold`}>Cancelar</Text>
-                                    </TouchableOpacity>
-                                </View>
+            </View>
 
 
-                                {renderEventForm()}
-                            </View>
-                        )}
+
+
+            <View style={tw`relative`}>
+                {/* SVG field */}
+                <HandballFieldSVG
+                    scale={Dimensions.get("screen").width}
+                    selectedShotResultZone={shotResultZone}
+                    onSelectShotResultZone={(zone: ShotResult)=> {
+                        setShotResultZone((prev: ShotResult | null) => prev === zone ? null : zone)
+                    }}
+                    selectedShotTakingZone={shotTakingZone}
+                    onSelectShotTakingZone={(zone: SVGZone)=> {
+                        setShotTakingZone((prev: SVGZone | null) => prev === zone ? null : zone)
+                    }}
+                />
+
+                {/* Overlay (conditionally visible) */}
+                {selectedMenu && !!selectedPlayer && (
+                    <View
+                        style={[
+                            tw`absolute top-0 left-0 right-0 bottom-0 items-center gap-1`,
+                            {
+                                backgroundColor: theme.card,
+                                justifyContent: "flex-start", paddingTop: 10
+                            },
+                        ]}
+                    >
+                        <Menus
+                            selectedMenu={selectedMenu}
+                            handleSanction={handleSanction}
+                            handleDefense={handleDefense}
+                            handleAttack={handleAttack}
+                        />
+
                     </View>
-                </ScrollView>
+                )}
+            </View>
+
+
+            <View style={tw`flex-row items-center justify-between px-3 min-h-16`}>
+                {/* --- LEFT SECTION: MENUS --- */}
+                <View style={tw`flex-1 items-center`}>
+                    {!!selectedPlayer &&
+                        <View style={tw`flex-row flex-1 items-center gap-4`}>
+                            <Pressable onPress={() => handleShowMenu(MENU.SANCTION)}>
+                                <IconSymbol
+                                    name="rectangle.portrait.on.rectangle.portrait"
+                                    color={selectedMenu === MENU.SANCTION ? theme.primary : theme.icon}
+                                />
+                            </Pressable>
+
+                            <Pressable onPress={() => handleShowMenu(MENU.DEFENSE)}>
+                                <IconSymbol
+                                    name="shield.fill"
+                                    color={selectedMenu === MENU.DEFENSE ? theme.primary : theme.icon}
+                                />
+                            </Pressable>
+
+                            <Pressable onPress={() => handleShowMenu(MENU.ATTACK)}>
+                                <IconSymbol
+                                    name="dot.scope"
+                                    color={selectedMenu === MENU.ATTACK ? theme.primary : theme.icon}
+                                />
+                            </Pressable>
+                        </View>
+                    }
+                </View>
+
+                {/* GOAL / NO GOAL / STEP_IN / OUTSIDE  */}
+                <View style={tw`flex-row flex-1 items-center justify-center gap-4 pt-3`}>
+                    { !!selectedPlayer && ((!!shotResultZone && !!shotTakingZone) || (shotTakingZone === 'AREA_6M')) &&
+                        ( (shotTakingZone === 'AREA_6M' || shotResultZone === 'CLANK' || shotResultZone === 'OUTSIDE') ?
+                                <Pressable
+                                    style={tw`flex items-center`}
+                                    onPress={() => handleShotEvent(false)}
+                                >
+                                    <IconSymbol name={isGoalKeeper ? "hand.thumbsup.fill": "hand.thumbsdown.fill"} color={theme.icon} />
+                                    <ThemedText type={"body_02"}> {shotTakingZone === 'AREA_6M' ? "PISA":"AFUERA"} </ThemedText>
+                                </Pressable>
+                            :
+                                <>
+                                    <Pressable
+                                        style={tw`flex items-center justify-center`}
+                                        onPress={() => handleShotEvent(isGoalKeeper)}
+                                    >
+                                        <IconSymbol name="hand.thumbsdown.fill" color={theme.icon} />
+                                        <ThemedText type={"body_02"}> {isGoalKeeper? "GOL":"NO GOL"} </ThemedText>
+                                    </Pressable>
+
+                                    <Pressable
+                                        style={tw`flex items-center justify-center`}
+                                        onPress={()=>handleShotEvent(!isGoalKeeper)}
+                                    >
+                                        <IconSymbol name="hand.thumbsup.fill" color={theme.icon} />
+                                        <ThemedText type={"body_02"}> {isGoalKeeper? "NO GOL":"GOL"} </ThemedText>
+                                    </Pressable>
+                                </>
+                    )
+                    }
+                </View>
+
+                {/* PLAYER / GOALKEEPER - SWITCH*/}
+                <View style={tw`flex-row flex-1 items-center justify-center gap-1`}>
+                    {!!selectedPlayer &&
+                        <>
+                            <IconSymbol name={"figure.handball.circle.fill"} color={ isGoalKeeper ? theme.icon:theme.primary}/>
+                            <Switch
+                                trackColor={{ false: theme.greenChipBackground, true: theme.blueChipBackground }}
+                                thumbColor={isGoalKeeper ? 'blue' : theme.primary500}
+                                ios_backgroundColor={theme.greenChipBackground}
+                                onValueChange={() => setIsGoalKeeper((prev) => !prev)}
+                                value={isGoalKeeper}
+                            />
+                            <IconSymbol name={"hands.and.sparkles"} color={isGoalKeeper ? 'blue':theme.icon}/>
+                        </>
+                    }
+                </View>
+            </View>
+
+
+            <View style={tw`flex-1`}/>
+
+            <PlayerSelector
+                selectedPlayer={selectedPlayer}
+                players={ourPlayers}
+                onPressPlayer={(player: PlayerDetailed) => {
+                    handleSelectPlayer(player);
+                    setIsGoalKeeper(player.role === "GOALKEEPER");
+                }}
+            />
+
 
                 {/* Opponent Number Modal */}
-                <ThemedModal
+                {/*<ThemedModal
                     visible={showOpponentNumberModal}
                     onClose={() => setShowOpponentNumberModal(false)}
                     title="Número del Rival"
@@ -775,7 +1065,7 @@ export default function MatchInputScreen() {
                             variant="primary"
                         />
                     </View>
-                </ThemedModal>
+                </ThemedModal>*/}
 
                 {/* Delete Event Confirmation Modal */}
                 <ThemedConfirmationModal
@@ -829,7 +1119,21 @@ export default function MatchInputScreen() {
                         halfDuration={halfDuration}
                     />
                 )}
-            </SafeAreaView>
+
+                <PauseModal
+                    visible={isVisiblePauseModal}
+                    isVisibleHalfTimeButton={seconds < 30*60}
+                    onSetHalfTime={() => {
+                        setSeconds(30*60);
+                        setHalftimeModal(true);
+                        setHasShownHalftime(true);
+                    }}
+                    onSetFinishTime={() => setFinishMatchModal(true)}
+                    setIsVisible={setIsVisiblePauseModal}
+                    onSubmitEvent={submitEvent}
+                    toggleTimer={toggleTimer}
+                />
+
         </ThemedView>
     );
 }

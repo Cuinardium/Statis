@@ -97,7 +97,7 @@ export default function MatchDetailScreen() {
                 />
 
                 <ThemedCard style={tw`flex-2`}>
-                    <View style={tw`flex-row justify-between align-center items-center mb-1 p-1`}>
+                    <View style={tw`flex-row justify-between items-center mb-1 p-1`}>
                         <ThemedText style={tw`my-1`} type={"subtitle"}>
                             Convocados
                         </ThemedText>
@@ -113,7 +113,7 @@ export default function MatchDetailScreen() {
 
                     {/*TODO: no me convence q no este centrado - entre otras cosas*/}
                     {matchPlayers?.length === 0 ? (
-                        <View style={tw`flex-1 items-center align-center justify-center`}>
+                        <View style={tw`flex-1 items-center justify-center`}>
                             <IconSymbol name="rectangle.3.group" size={64} color={theme.icon} />
                             <ThemedText type={"body_01_sm"}>
                                 Aún no hay jugadores convocados
@@ -149,9 +149,10 @@ export default function MatchDetailScreen() {
             {
                 isAdmin ? (
                     <StatisFilledTextButton
-                    text={"Cargar Eventos"}
-                    style={tw`mb-6`}
-                    onPress={() => handleLoadEventsPress()}
+                        text={5 > matchPlayers?.length! ? "Convocá 5 jugadores para cargar eventos" : "Cargar eventos"}
+                        style={tw`mb-6`}
+                        onPress={() => handleLoadEventsPress()}
+                        disabled={5 > matchPlayers?.length!}
                     />
                 ) : (
                     <View style={tw`py-3`}/>

@@ -10,7 +10,7 @@ import {
 } from 'react-native'
 import {Colors} from "@/constants/Colors";
 import tw from "twrnc";
-import React from "react";
+import React, {forwardRef} from "react";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 export interface ThemedTextInputProps extends TextInputProps {
@@ -22,7 +22,10 @@ export interface ThemedTextInputProps extends TextInputProps {
     containerStyle?: StyleProp<ViewStyle>;
 }
 
-export default function ThemedTextInput({ style, label, labelStyle, leftIcon, rightIcon, onPressRightIcon, containerStyle, ...props }: ThemedTextInputProps) {
+const ThemedTextInput = forwardRef<TextInput, ThemedTextInputProps>(function ThemedTextInput(
+    { style, label, labelStyle, leftIcon, rightIcon, onPressRightIcon, containerStyle, ...props },
+    ref
+) {
     const colorScheme = useColorScheme()
     const theme = Colors[colorScheme ?? "dark"];
 
@@ -32,35 +35,38 @@ export default function ThemedTextInput({ style, label, labelStyle, leftIcon, ri
                 {label}
             </Text>
             }
-        <View style={
-            [
-                {
-                    backgroundColor: theme.inputBackground,
-                    borderColor: theme.inputBorder,
-
-                },
-                tw`px-3 rounded-xl border flex-row items-center`,
-                containerStyle
-            ]
-            }>
-            {leftIcon && <MaterialIcons name={leftIcon} size={18} color={theme.icon} />}
-            <TextInput
-
-                placeholderTextColor={theme.placeholderTextColor}
-                style={
+            <View style={
                 [
                     {
-                        color: theme.onBackground
+                        backgroundColor: theme.inputBackground,
+                        borderColor: theme.inputBorder,
+
                     },
-                    tw`flex-1 py-4 ${leftIcon ? 'ml-2' : ''} ${rightIcon ? 'mr-2' : ''}`,
-                    style
-                ]}
-                {...props}
-            />
-            <Pressable onPress={onPressRightIcon}>
-                {rightIcon && <MaterialIcons name={rightIcon} size={18} color={theme.icon} />}
-            </Pressable>
-        </View>
+                    tw`px-3 rounded-xl border flex-row items-center`,
+                    containerStyle
+                ]
+                }>
+                {leftIcon && <MaterialIcons name={leftIcon} size={18} color={theme.icon} />}
+                <TextInput
+                    ref={ref}
+                    placeholderTextColor={theme.placeholderTextColor}
+                    style={
+                    [
+                        {
+                            color: theme.onBackground
+                        },
+                        tw`flex-1 py-4 ${leftIcon ? 'ml-2' : ''} ${rightIcon ? 'mr-2' : ''}`,
+                        style
+                    ]}
+                    {...props}
+                />
+                <Pressable onPress={onPressRightIcon}>
+                    {rightIcon && <MaterialIcons name={rightIcon} size={18} color={theme.icon} />}
+                </Pressable>
+            </View>
         </View>
     );
-}
+    }
+);
+
+export default ThemedTextInput;

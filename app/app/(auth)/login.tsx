@@ -1,6 +1,5 @@
 import { useRouter } from "expo-router";
-import React from "react";
-import {View, useColorScheme} from "react-native";
+import {View, useColorScheme, KeyboardAvoidingView, ScrollView, Platform, TextInput} from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -9,12 +8,12 @@ import { useAuth } from "@/providers/AuthProvider";
 import { emailSchema } from "@/api/schemas/common.schemas";
 import EmailInput from "@/components/ui/EmailInput";
 import PasswordInput from "@/components/ui/PasswordInput";
-import {ThemedView} from "@/components/shared/ThemedView";
 import {ThemedText} from "@/components/shared/ThemedText";
 import {Colors} from "@/constants/Colors";
 import StatisTextButton from "@/components/buttons/StatisTextButton";
 import {IconSymbol} from "@/components/ui/IconSymbol";
-import ThemedButton from "@/components/shared/ThemedButton";
+import {useRef} from "react";
+import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
 
 // Zod validation schema
 const loginSchema = z.object({
@@ -27,6 +26,8 @@ type LoginFormData = z.infer<typeof loginSchema>;
 export default function Login() {
   const router = useRouter();
   const { loginUser } = useAuth();
+
+  const passwordRef = useRef<TextInput | null>(null);
 
   const colorScheme = useColorScheme();
   const theme = Colors[colorScheme ?? "dark"];
@@ -56,116 +57,126 @@ export default function Login() {
   };
 
   return (
-    <ThemedView
-      style={tw`flex-grow justify-center min-h-full`}
-    >
-      {/* Header */}
-      <View style={tw`pb-6 px-6`}>
-        <View style={tw`items-center mb-6`}>
-          <View style={[{backgroundColor: theme.greenChipBackground}, tw`p-3 rounded-full mb-3`]}>
-            <IconSymbol name="iphone.and.arrow.right.inward" size={40} color={theme.primary}/>
-          </View>
-          <ThemedText type={"title"} style={tw`mb-2`}>
-            Iniciar sesión
-          </ThemedText>
-          <ThemedText type={"body_02"} style={[tw`text-center`]}>
-            Ingresa tus credenciales para continuar
-          </ThemedText>
-        </View>
-      </View>
-
-      {/* Form */}
-      <View style={tw`px-6`}>
-        {/* Email */}
-        <Controller
-          control={control}
-          name="email"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <EmailInput
-              label={"Correo electrónico"}
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              editable={!isSubmitting}
-              returnKeyType="next"
-            />
-          )}
-        />
-        {errors.email && (
-          <ThemedText type={"error"} style={tw`mt-1`}>
-            {errors.email.message}
-          </ThemedText>
-        )}
-
-        {/* Password */}
-        <Controller
-          control={control}
-          name="password"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <PasswordInput
-              label={"Contraseña"}
-              labelStyle={tw`mt-4`}
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              editable={!isSubmitting}
-              returnKeyType="go"
-              onSubmitEditing={handleSubmit(onSubmit)}
-            />
-          )}
-        />
-        {errors.password && (
-          <ThemedText type={"error"} style={tw`mt-1`}>
-            {errors.password.message}
-          </ThemedText>
-        )}
-
-        {/* Login Button */}
-        <ThemedButton
-          onPress={handleSubmit(onSubmit)}
-          style={tw`p-3 rounded-xl items-center my-4 `}
-          disabled={!isValid || isSubmitting}
+      <KeyboardAvoidingView behavior="padding" style={tw`flex-1`} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}>
+        <ScrollView
+            contentContainerStyle={tw`flex-1 justify-center px-6 py-12`}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            bounces={false}
         >
-          <ThemedText type={"button"} style={{color: theme.onPrimary}}>
-            {isSubmitting ? "Iniciando..." : "Iniciar sesión"}
-          </ThemedText>
-        </ThemedButton>
+          <View>
+            {/* Header */}
+            <View style={tw`pb-6`}>
+              <View style={tw`items-center mb-6`}>
+                <View style={[{ backgroundColor: theme.greenChipBackground }, tw`p-3 rounded-full mb-3`]}>
+                  <IconSymbol name="iphone.and.arrow.right.inward" size={40} color={theme.primary} />
+                </View>
+                <ThemedText type={"title"} style={tw`mb-2`}>
+                  Iniciar sesión
+                </ThemedText>
+                <ThemedText type={"body_02"} style={[tw`text-center`]}>
+                  Ingresa tus credenciales para continuar
+                </ThemedText>
+              </View>
+            </View>
 
-        {/* Error Message */}
-        {errors.root?.message && (
-          <View
-            style={[{
-              backgroundColor: theme.redChipBackground,
-              borderColor: theme.error
-            }, tw`p-3 rounded-xl mb-4 border`]}
-          >
-            <ThemedText type={"error"} style={tw`text-center`}>
-              {errors.root.message}
-            </ThemedText>
+            {/* Form */}
+            <View>
+              {/* Email */}
+              <Controller
+                  control={control}
+                  name="email"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                      <EmailInput
+                          label={"Correo electrónico"}
+                          value={value}
+                          onChangeText={onChange}
+                          onBlur={onBlur}
+                          editable={!isSubmitting}
+                          returnKeyType="next"
+                          submitBehavior={'submit'}
+                          onSubmitEditing={() => passwordRef.current?.focus()}
+                      />
+                  )}
+              />
+              {errors.email && (
+                  <ThemedText type={"error"} style={tw`mt-1`}>
+                    {errors.email.message}
+                  </ThemedText>
+              )}
+
+              {/* Password */}
+              <Controller
+                  control={control}
+                  name="password"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                      <PasswordInput
+                          ref={passwordRef}
+                          label={"Contraseña"}
+                          labelStyle={tw`mt-4`}
+                          value={value}
+                          onChangeText={onChange}
+                          onBlur={onBlur}
+                          editable={!isSubmitting}
+                          returnKeyType="go"
+                          onSubmitEditing={handleSubmit(onSubmit)}
+                      />
+                  )}
+              />
+              {errors.password && (
+                  <ThemedText type={"error"} style={tw`mt-1`}>
+                    {errors.password.message}
+                  </ThemedText>
+              )}
+
+              {/* Login Button */}
+              <StatisFilledTextButton
+                  text={isSubmitting ? "Iniciando..." : "Iniciar sesión"}
+                  onPress={handleSubmit(onSubmit)}
+                  style={tw`p-3 rounded-xl items-center my-4 `}
+                  disabled={!isValid || isSubmitting}
+              />
+
+              {/* Error Message */}
+              {errors.root?.message && (
+                  <View
+                      style={[
+                        {
+                          backgroundColor: theme.redChipBackground,
+                          borderColor: theme.error,
+                        },
+                        tw`p-3 rounded-xl mb-4 border`,
+                      ]}
+                  >
+                    <ThemedText type={"error"} style={tw`text-center`}>
+                      {errors.root.message}
+                    </ThemedText>
+                  </View>
+              )}
+
+              {/* Forgot Password Link */}
+              <View style={tw`items-center mb-4`}>
+                <StatisTextButton
+                    text={"¿Olvidaste tu contraseña?"}
+                    onPress={() => router.push("/(auth)/reset-password" as any)}
+                    disabled={isSubmitting}
+                />
+              </View>
+
+              {/* Register Link */}
+              <View style={tw`items-center`}>
+                <ThemedText type={"body_02"} style={tw`mb-2`}>
+                  ¿No tienes una cuenta?
+                </ThemedText>
+                <StatisTextButton
+                    text={"Crear cuenta nueva"}
+                    onPress={() => router.push("/(auth)/register")}
+                    disabled={isSubmitting}
+                />
+              </View>
+            </View>
           </View>
-        )}
-
-        {/* Forgot Password Link */}
-        <View style={tw`items-center mb-4`}>
-          <StatisTextButton
-              text={"¿Olvidaste tu contraseña?"}
-              onPress={() => router.push("/(auth)/reset-password" as any)}
-              disabled={isSubmitting}
-          />
-        </View>
-
-        {/* Register Link */}
-        <View style={tw`items-center`}>
-          <ThemedText type={"body_02"} style={tw`mb-2`}>
-            ¿No tienes una cuenta?
-          </ThemedText>
-          <StatisTextButton
-              text={"Crear cuenta nueva"}
-              onPress={() => router.push("/(auth)/register")}
-              disabled={isSubmitting}
-          />
-        </View>
-      </View>
-    </ThemedView>
-  );
+        </ScrollView>
+      </KeyboardAvoidingView>
+  )
 }

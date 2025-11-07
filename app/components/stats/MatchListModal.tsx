@@ -54,22 +54,22 @@ const MatchStatsRow: React.FC<MatchStatsRowProps> = ({
     >
       <View style={tw`flex-row items-center justify-between`}>
         <View style={tw`flex-1`}>
-          <ThemedText style={tw`text-base font-semibold text-primary mb-1`}>
+          <ThemedText type={"body_01"} style={tw`text-base font-semibold text-primary mb-1`}>
             vs {match.opponent}
           </ThemedText>
           <View style={tw`flex-row items-center`}>
             <IconSymbol name="calendar" size={14} color="#9ca3af" />
-            <ThemedText style={tw`text-sm text-gray-400 ml-1 mr-3`}>
+            <ThemedText type={"body_01"} style={tw`text-sm text-gray-400 ml-1 mr-3`}>
               {formatDate(match.datetime)}
             </ThemedText>
             <IconSymbol name="clock" size={14} color="#9ca3af" />
-            <ThemedText style={tw`text-sm text-gray-400 ml-1`}>
+            <ThemedText type={"body_01"} style={tw`text-sm text-gray-400 ml-1`}>
               {formatTime(match.datetime)}
             </ThemedText>
           </View>
         </View>
         <View style={tw`bg-primary/10 px-3 py-2 rounded-full`}>
-          <ThemedText style={tw`text-xs font-semibold text-primary`}>
+          <ThemedText type={"body_01"} style={tw`text-xs font-semibold text-primary`}>
             Ver Estadísticas
           </ThemedText>
         </View>
@@ -133,13 +133,13 @@ export const MatchListModal: React.FC<MatchListModalProps> = ({
             {isLoading ? (
               <View style={tw`justify-center items-center py-8`}>
                 <ActivityIndicator size="large" color="#22c55e" />
-                <ThemedText style={tw`text-gray-400 mt-4`}>
+                <ThemedText type={"body_01"} style={tw`text-gray-400 mt-4`}>
                   Cargando partidos...
                 </ThemedText>
               </View>
             ) : error ? (
               <View style={tw`justify-center items-center py-8`}>
-                <ThemedText style={tw`text-red-400 text-center`}>
+                <ThemedText type={"body_01"} style={tw`text-red-400 text-center`}>
                   Error al cargar los partidos
                 </ThemedText>
               </View>
@@ -160,7 +160,7 @@ export const MatchListModal: React.FC<MatchListModalProps> = ({
               />
             ) : (
               <View style={tw`justify-center items-center py-8`}>
-                <ThemedText style={tw`text-gray-400 text-center`}>
+                <ThemedText type={"body_01"} style={tw`text-gray-400 text-center`}>
                   No hay partidos disponibles para este equipo
                 </ThemedText>
               </View>

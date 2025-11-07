@@ -23,19 +23,25 @@ import ar.edu.itba.pf.statis.team.TeamRepository;
 import ar.edu.itba.pf.statis.team.membership.TeamMember;
 import ar.edu.itba.pf.statis.team.membership.TeamMemberRepository;
 import ar.edu.itba.pf.statis.team.membership.TeamRole;
+import ar.edu.itba.pf.statis.training.Training;
+import ar.edu.itba.pf.statis.training.TrainingRepository;
+import ar.edu.itba.pf.statis.training.TrainingTemplate;
+import ar.edu.itba.pf.statis.training.TrainingTemplateRepository;
+import ar.edu.itba.pf.statis.training.absence.TrainingAbsence;
+import ar.edu.itba.pf.statis.training.absence.TrainingAbsenceRepository;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserRepository;
 import jakarta.transaction.Transactional;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 @Component
 public class TestScenarioFactory {
@@ -49,6 +55,9 @@ public class TestScenarioFactory {
     private final MatchRepository matchRepo;
     private final AssignmentRepository assignmentRepo;
     private final EventRepository eventRepo;
+    private final TrainingTemplateRepository trainingTemplateRepo;
+    private final TrainingRepository trainingRepo;
+    private final TrainingAbsenceRepository trainingAbsenceRepo;
 
     public TestScenarioFactory(
             UserRepository userRepo,
@@ -59,7 +68,10 @@ public class TestScenarioFactory {
             TeamMemberRepository teamMemberRepo,
             MatchRepository matchRepo,
             AssignmentRepository assignmentRepo,
-            EventRepository eventRepo) {
+            EventRepository eventRepo,
+            TrainingTemplateRepository trainingTemplateRepo,
+            TrainingRepository trainingRepo,
+            TrainingAbsenceRepository trainingAbsenceRepo) {
         this.userRepo = userRepo;
         this.institutionRepo = institutionRepo;
         this.memberRepo = memberRepo;
@@ -69,6 +81,9 @@ public class TestScenarioFactory {
         this.matchRepo = matchRepo;
         this.assignmentRepo = assignmentRepo;
         this.eventRepo = eventRepo;
+        this.trainingTemplateRepo = trainingTemplateRepo;
+        this.trainingRepo = trainingRepo;
+        this.trainingAbsenceRepo = trainingAbsenceRepo;
     }
 
     public ScenarioBuilder newScenario() {
@@ -78,6 +93,9 @@ public class TestScenarioFactory {
     @Transactional
     public void reset() {
         // Aca importa el orden por las FK
+        trainingAbsenceRepo.deleteAll();
+        trainingRepo.deleteAll();
+        trainingTemplateRepo.deleteAll();
         eventRepo.deleteAll();
         assignmentRepo.deleteAll();
         matchRepo.deleteAll();
@@ -100,6 +118,9 @@ public class TestScenarioFactory {
         private final List<Match> matches = new ArrayList<>();
         private final List<Assignment> assignments = new ArrayList<>();
         private final List<Event> events = new ArrayList<>();
+        private final List<TrainingTemplate> trainingTemplates = new ArrayList<>();
+        private final List<Training> trainings = new ArrayList<>();
+        private final List<TrainingAbsence> trainingAbsences = new ArrayList<>();
 
         private final Map<String, User> subMap = new HashMap<>();
 
@@ -242,6 +263,71 @@ public class TestScenarioFactory {
             return this;
         }
 
+        @Transactional
+        public ScenarioBuilder createTrainingTemplate(DayOfWeek day, LocalTime time, String... teamNames) {
+            TrainingTemplate template = new TrainingTemplate();
+            template.setDay(day);
+            template.setTime(time);
+            template.setInstitution(institution);
+            
+            // Save template first without teams
+            TrainingTemplate savedTemplate = trainingTemplateRepo.save(template);
+            
+            // Then add teams one by one and save each time
+            for (String teamName : teamNames) {
+                Team team = teams.stream()
+                        .filter(t -> t.getName().equals(teamName))
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("Team not found: " + teamName));
+                
+                // Add team to template's collection (inverse side)
+                savedTemplate.getTeams().add(team);
+                team.getTrainingTemplates().add(savedTemplate);
+                teamRepo.save(team);
+                
+                // Save template again to persist the relationship
+                savedTemplate = trainingTemplateRepo.save(savedTemplate);
+            }
+            
+            trainingTemplates.add(savedTemplate);
+            return this;
+        }
+
+        @Transactional
+        public ScenarioBuilder createTraining(String templateDay, LocalTime templateTime, LocalDate date) {
+            TrainingTemplate template = trainingTemplates.stream()
+                    .filter(t -> t.getDay().equals(DayOfWeek.valueOf(templateDay.toUpperCase())) && 
+                                 t.getTime().equals(templateTime))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Training template not found"));
+            
+            Training training = new Training();
+            training.setDate(date);
+            training.setTrainingTemplate(template);
+            template.addTraining(training);
+            
+            trainings.add(trainingRepo.save(training));
+            return this;
+        }
+
+        @Transactional
+        public ScenarioBuilder createTrainingAbsence(String trainingDate, String userSub, String reason) {
+            Training training = trainings.stream()
+                    .filter(t -> t.getDate().equals(LocalDate.parse(trainingDate)))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Training not found for date: " + trainingDate));
+            
+            User user = getUser(userSub);
+            TrainingAbsence absence = new TrainingAbsence();
+            absence.setTraining(training);
+            absence.setUser(user);
+            absence.setReason(reason);
+            training.addAbsence(absence);
+            
+            trainingAbsences.add(trainingAbsenceRepo.save(absence));
+            return this;
+        }
+
         private User getUser(String sub) {
             User user = subMap.get(sub);
             if (user == null) {
@@ -255,7 +341,8 @@ public class TestScenarioFactory {
 
         public TestScenario build() {
             return new TestScenario(
-                    users, institution, members, invitations, teams, teamMembers, matches, assignments, events, subMap);
+                    users, institution, members, invitations, teams, teamMembers, matches, assignments, events, 
+                    trainingTemplates, trainings, trainingAbsences, subMap);
         }
     }
 
@@ -269,6 +356,9 @@ public class TestScenarioFactory {
             List<Match> matches,
             List<Assignment> assignments,
             List<Event> events,
+            List<TrainingTemplate> trainingTemplates,
+            List<Training> trainings,
+            List<TrainingAbsence> trainingAbsences,
             Map<String, User> usersBySub) {
         public User getUser(String sub) {
             return usersBySub.get(sub);
