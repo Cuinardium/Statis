@@ -910,12 +910,10 @@ export default function MatchInputScreen() {
                     scale={Dimensions.get("screen").width}
                     selectedShotResultZone={shotResultZone}
                     onSelectShotResultZone={(zone: ShotResult)=> {
-                      console.log("juan perex")
                         setShotResultZone((prev: ShotResult | null) => prev === zone ? null : zone)
                     }}
                     selectedShotTakingZone={shotTakingZone}
                     onSelectShotTakingZone={(zone: SVGZone)=> {
-                      console.log("juan perex")
                         setShotTakingZone((prev: SVGZone | null) => prev === zone ? null : zone)
                     }}
                 />
