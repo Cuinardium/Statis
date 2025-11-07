@@ -6,5 +6,7 @@ public enum EventKind {
     FOUL,
     SUBSTITUTION,
     TURNOVER,
-    TIMEOUT
+    TIMEOUT,
+    ONE_V_ONE,
+    BLOCK
 }

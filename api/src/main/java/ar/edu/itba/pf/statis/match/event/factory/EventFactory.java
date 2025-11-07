@@ -25,6 +25,7 @@ public final class EventFactory {
 
             case FOUL ->
                 EventBuilders.foul(match, req.getClockSeconds())
+                        .side(req.getSide())
                         .type(req.getFoulType())
                         .build();
 
@@ -37,6 +38,16 @@ public final class EventFactory {
 
             case TIMEOUT ->
                 EventBuilders.timeout(match, req.getClockSeconds()).side(req.getSide()).build();
+
+            case ONE_V_ONE ->
+                EventBuilders.oneVOne(match, req.getClockSeconds())
+                        .successful(req.getActionSuccessful())
+                        .build();
+
+            case BLOCK ->
+                EventBuilders.block(match, req.getClockSeconds())
+                        .successful(req.getActionSuccessful())
+                        .build();
 
             default -> throw new IllegalArgumentException("Unsupported kind: " + req.getKind());
         };

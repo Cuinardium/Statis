@@ -1,7 +1,7 @@
 import { TeamMembersService } from "@/api/team-members.service";
 import { UsersService } from "@/api/users.service";
 import { MatchesService } from "@/api/matches.service";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {useMutation, useQuery, useQueryClient, UseQueryResult} from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/constants/QueryKeys";
 import { MUTATION_KEYS } from "@/constants/MutationKeys";
 import {useUserInstitution} from "@/hooks/institutions.hooks";
@@ -67,7 +67,14 @@ export function useTeamMembersWithDetails(teamId: number) {
   });
 }
 
-export function useMatchAssignedPlayersWithDetails(teamId: number | undefined | null, matchId: number | undefined | null) {
+export type PlayerDetailed = {
+  id: number;
+  number: number;
+  name: string;
+  role: "PLAYER" | "GOALKEEPER";
+}
+
+export function useMatchAssignedPlayersWithDetails(teamId: number | undefined | null, matchId: number | undefined | null) : UseQueryResult<PlayerDetailed[], Error> {
   const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
 
   return useQuery({
@@ -95,14 +102,16 @@ export function useMatchAssignedPlayersWithDetails(teamId: number | undefined | 
             return {
               id: member.userId,
               number: member.shirtNumber,
-              name: user.name
+              name: user.name,
+              role: member.teamRole
             };
           } catch (error) {
             console.error(`Error loading user ${member.userId}:`, error);
             return {
               id: member.userId,
               number: member.shirtNumber,
-              name: `Jugador #${member.shirtNumber}`
+              name: `Jugador #${member.shirtNumber}`,
+              role: member.teamRole
             };
           }
         })

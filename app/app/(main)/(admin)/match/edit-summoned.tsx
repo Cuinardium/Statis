@@ -71,7 +71,7 @@ export default function MatchEditSummoned() {
 
 
             <ThemedCard style={tw`flex-1 mb-1`}>
-                <View style={tw`flex-row justify-between align-center items-center mb-1`}>
+                <View style={tw`flex-row justify-between items-center mb-1`}>
                     <ThemedText type={"subtitle"}>
                         {`Convocados - ${matchPlayers?.length}/16`}
                     </ThemedText>
@@ -97,7 +97,7 @@ export default function MatchEditSummoned() {
             </ThemedCard>
 
             <ThemedCard style={tw`flex-1 mt-1`}>
-                <View style={tw`flex-row justify-between align-center items-center mb-1`}>
+                <View style={tw`flex-row justify-between items-center mb-1`}>
                     <ThemedText type={"subtitle"}>
                         {`Fuera de lista - ${notSummoned.length}`}
                     </ThemedText>

@@ -28,6 +28,7 @@ public class EventDto {
     private ShotResult shotResult;
     private Zone shotZone;
     private Boolean shotConverted;
+    private Boolean actionSuccessful;
     private Sanction sanction;
     private FoulType foulType;
     private TurnoverReason turnoverReason;
@@ -47,6 +48,7 @@ public class EventDto {
         dto.setShotResult(event.getShotResult());
         dto.setShotZone(event.getShotZone());
         dto.setShotConverted(event.getShotConverted());
+        dto.setActionSuccessful(event.getActionSuccessful());
         dto.setSanction(event.getSanction());
         dto.setFoulType(event.getFoulType());
         dto.setTurnoverReason(event.getTurnoverReason());

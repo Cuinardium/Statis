@@ -8,6 +8,8 @@ export const eventKindSchema = z.enum([
   'SUBSTITUTION',
   'TURNOVER',
   'TIMEOUT',
+  'ONE_V_ONE',
+  'BLOCK'
 ]);
 
 export const shotResultSchema = z.enum([
@@ -24,7 +26,7 @@ export const shotResultSchema = z.enum([
   'BOTTOM_RIGHT'
 ]);
 
-const zoneSchema = z.enum([
+export const zoneSchema = z.enum([
   "INTERIOR_LEFT",
   "INTERIOR_CENTER_LEFT",
   "INTERIOR_CENTER",
@@ -44,18 +46,19 @@ export const sanctionSchema = z.enum([
   'BLUE',
 ]);
 
-const foulTypeSchema = z.enum([
+export const foulTypeSchema = z.enum([
   "WALKING",
   "DOUBLE_DRIBBLE",
   "FOOT",
   "THREE_SECONDS",
+  "STEP_IN",
   "PASSIVE",
   "FOUL",
   "ATTACK_FOUL",
   "PENALTY",
 ]);
 
-export const turnoverReasonSchema = z.enum(['BAD_PASS', 'BAD_CONTROL']);
+export const turnoverReasonSchema = z.enum(['BAD_PASS', 'BAD_CONTROL', 'BALL_STEAL']);
 
 export const sideSchema = z.enum(['OURS', 'OPPONENT']);
 
@@ -83,6 +86,7 @@ export const createEventRequestSchema = z.object({
   shotResult: shotResultSchema.optional(),
   shotZone: zoneSchema.optional(),
   shotConverted: z.boolean().optional(),
+  actionSuccessful: z.boolean().optional(),
   sanction: sanctionSchema.optional(),
   foulType: foulTypeSchema.optional(),
   turnoverReason: turnoverReasonSchema.optional(),
@@ -101,6 +105,7 @@ export const eventDtoSchema = z.object({
   shotResult: shotResultSchema.optional().nullable(),
   shotZone: zoneSchema.optional().nullable(),
   shotConverted: z.boolean().optional().nullable(),
+  actionSuccessful: z.boolean().optional().nullable(),
   sanction: sanctionSchema.optional().nullable(),
   foulType: foulTypeSchema.optional().nullable(),
   turnoverReason: turnoverReasonSchema.optional().nullable(),
