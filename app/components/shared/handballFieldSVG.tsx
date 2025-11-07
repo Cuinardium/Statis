@@ -443,14 +443,14 @@ const HandballFieldSVG = ({
                 <Path
                     d={backboard.d}
                     fill={isSelectedShotResult(backboard.zone)? theme.greenChipBackground:"transparent"}
-                    onPress={() => handlePressShotResult(backboard.zone)}
+                    onPressIn={() => handlePressShotResult(backboard.zone)}
                 />
 
                 {/* Goal post */}
                 <Path
                     d={goalPost.d}
                     fill={isSelectedShotResult(goalPost.zone)? theme.greenChipBackground:"transparent"}
-                    onPress={() => handlePressShotResult(goalPost.zone)}
+                    onPressIn={() => handlePressShotResult(goalPost.zone)}
                 />
 
                 {/* Goal grid */}
@@ -460,7 +460,7 @@ const HandballFieldSVG = ({
                             key={square.zone}
                             d={square.d}
                             fill={isSelectedShotResult(square.zone)? theme.greenChipBackground:"transparent"}
-                            onPress={() => handlePressShotResult(square.zone)}
+                            onPressIn={() => handlePressShotResult(square.zone)}
                         />
                     ))
                 }
@@ -468,7 +468,7 @@ const HandballFieldSVG = ({
                 <Path
                     d={area6m.d}
                     fill={isSelectedShotZone(area6m.zone)? theme.greenChipBackground:"transparent"}
-                    onPress={() => handlePressShotZone(area6m.zone)}
+                    onPressIn={() => handlePressShotZone(area6m.zone)}
                 />
                 {/*6 to 9m grid areas */}
                 {
@@ -478,13 +478,13 @@ const HandballFieldSVG = ({
                             d={areaArc.d}
                             stroke={"transparent"}
                             fill={isSelectedShotZone(areaArc.zone)? theme.greenChipBackground:"transparent"}
-                            onPress={() => handlePressShotZone(areaArc.zone)}
+                            onPressIn={() => handlePressShotZone(areaArc.zone)}
                         />
                     ))
                 }
                 {/* 7m */}
                 {
-                    <G onPress={() => handlePressShotZone(penalty.zone)}>
+                    <G onPressIn={() => handlePressShotZone(penalty.zone)}>
                     <Path
                         d = {penalty.d}
                         fill = {isSelectedShotZone(penalty.zone) ? theme.greenChipBackground:"transparent"}
@@ -507,7 +507,7 @@ const HandballFieldSVG = ({
                             d={exteriorAreaArc.d}
                             stroke={"transparent"}
                             fill={isSelectedShotZone(exteriorAreaArc.zone)? theme.greenChipBackground:"transparent"}
-                            onPress={() => handlePressShotZone(exteriorAreaArc.zone)}
+                            onPressIn={() => handlePressShotZone(exteriorAreaArc.zone)}
                         />
                     ))
                 }
@@ -517,7 +517,7 @@ const HandballFieldSVG = ({
                         <Path
                             d={behindHalfCourt.d}
                             fill={isSelectedShotZone(behindHalfCourt.zone)? theme.greenChipBackground:"transparent"}
-                            onPress={() => handlePressShotZone(behindHalfCourt.zone)}
+                            onPressIn={() => handlePressShotZone(behindHalfCourt.zone)}
                         />
                         {/* to make the bottom line look as thick as the others */}
                         <Line
