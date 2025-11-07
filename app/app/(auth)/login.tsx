@@ -1,6 +1,5 @@
 import { useRouter } from "expo-router";
-import React from "react";
-import {View, useColorScheme, KeyboardAvoidingView, ScrollView, Platform} from "react-native";
+import {View, useColorScheme, KeyboardAvoidingView, ScrollView, Platform, TextInput} from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -14,6 +13,8 @@ import {Colors} from "@/constants/Colors";
 import StatisTextButton from "@/components/buttons/StatisTextButton";
 import {IconSymbol} from "@/components/ui/IconSymbol";
 import ThemedButton from "@/components/shared/ThemedButton";
+import {useRef} from "react";
+import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
 
 // Zod validation schema
 const loginSchema = z.object({
@@ -26,6 +27,8 @@ type LoginFormData = z.infer<typeof loginSchema>;
 export default function Login() {
   const router = useRouter();
   const { loginUser } = useAuth();
+
+  const passwordRef = useRef<TextInput | null>(null);
 
   const colorScheme = useColorScheme();
   const theme = Colors[colorScheme ?? "dark"];
@@ -92,6 +95,8 @@ export default function Login() {
                           onBlur={onBlur}
                           editable={!isSubmitting}
                           returnKeyType="next"
+                          submitBehavior={'submit'}
+                          onSubmitEditing={() => passwordRef.current?.focus()}
                       />
                   )}
               />
@@ -107,6 +112,7 @@ export default function Login() {
                   name="password"
                   render={({ field: { onChange, onBlur, value } }) => (
                       <PasswordInput
+                          ref={passwordRef}
                           label={"Contraseña"}
                           labelStyle={tw`mt-4`}
                           value={value}
@@ -125,15 +131,12 @@ export default function Login() {
               )}
 
               {/* Login Button */}
-              <ThemedButton
+              <StatisFilledTextButton
+                  text={isSubmitting ? "Iniciando..." : "Iniciar sesión"}
                   onPress={handleSubmit(onSubmit)}
                   style={tw`p-3 rounded-xl items-center my-4 `}
                   disabled={!isValid || isSubmitting}
-              >
-                <ThemedText type={"button"} style={{ color: theme.onPrimary }}>
-                  {isSubmitting ? "Iniciando..." : "Iniciar sesión"}
-                </ThemedText>
-              </ThemedButton>
+              />
 
               {/* Error Message */}
               {errors.root?.message && (

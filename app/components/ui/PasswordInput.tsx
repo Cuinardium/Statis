@@ -1,22 +1,23 @@
-import React, { useState } from "react";
+import React, {useState, forwardRef} from "react";
 import ThemedTextInput, {ThemedTextInputProps} from "@/components/shared/ThemedTextInput";
 
-export default function PasswordInput({
-  placeholder="Ingresa tu contraseña",
-  ...rest
-}: ThemedTextInputProps) {
-  const [show, setShow] = useState(false);
+const PasswordInput = forwardRef<any, ThemedTextInputProps>(
+    function PasswordInput({placeholder = "Ingresa tu contraseña", ...rest}, ref) {
+    const [show, setShow] = useState(false);
 
-  return (
-    <ThemedTextInput
-      leftIcon="lock"
-      rightIcon={show ? "visibility-off" : "visibility"}
-      onPressRightIcon={() => setShow((s) => !s)}
-      placeholder={placeholder}
-      secureTextEntry={!show}
-      autoCapitalize="none"
-      autoCorrect={false}
-      {...rest}
-    />
-  );
-}
+    return (
+        <ThemedTextInput
+            ref={ref}
+            leftIcon="lock"
+            rightIcon={show ? "visibility-off" : "visibility"}
+            onPressRightIcon={() => setShow((s) => !s)}
+            placeholder={placeholder}
+            secureTextEntry={!show}
+            autoCapitalize="none"
+            autoCorrect={false}
+            {...rest}
+        />
+    );
+});
+
+export default PasswordInput;
