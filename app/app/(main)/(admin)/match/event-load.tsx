@@ -42,7 +42,7 @@ type PendingEvent = {
     shotResult?: ShotResult;
     shotZone?: Zone;
     shotConverted?: boolean;
-    successfulAction?: boolean;
+    actionSuccessful?: boolean;
     sanction?: Sanction;
     foulType?: FoulType;
     turnoverReason?: TurnoverReason;
@@ -574,7 +574,7 @@ export default function MatchInputScreen() {
                 submitEvent((
                   {
                     kind: "BLOCK",
-                    successfulAction: true,
+                    actionSuccessful: true,
                     participants: [
                       { role: "PRIMARY", side : "OURS", userId: selectedPlayer?.id },
                       { role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0 }
@@ -586,7 +586,7 @@ export default function MatchInputScreen() {
                 submitEvent((
                   {
                     kind: "ONE_V_ONE",
-                    successfulAction: false,
+                    actionSuccessful: false,
                     participants: [
                       { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.id },
                       { role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0 }
@@ -654,7 +654,7 @@ export default function MatchInputScreen() {
                 submitEvent((
                   {
                     kind: "BLOCK",
-                    successfulAction: true,
+                    actionSuccessful: true,
                     participants: [
                       { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.id },
                       { role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0 }
@@ -666,7 +666,7 @@ export default function MatchInputScreen() {
                 submitEvent((
                   {
                     kind: "ONE_V_ONE",
-                    successfulAction: true,
+                    actionSuccessful: true,
                     participants: [
                       { role: "PRIMARY", side : "OURS", userId: selectedPlayer?.id },
                       { role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0 }
@@ -909,10 +909,12 @@ export default function MatchInputScreen() {
                     scale={Dimensions.get("screen").width}
                     selectedShotResultZone={shotResultZone}
                     onSelectShotResultZone={(zone: ShotResult)=> {
+                      console.log("juan perex")
                         setShotResultZone((prev: ShotResult | null) => prev === zone ? null : zone)
                     }}
                     selectedShotTakingZone={shotTakingZone}
                     onSelectShotTakingZone={(zone: SVGZone)=> {
+                      console.log("juan perex")
                         setShotTakingZone((prev: SVGZone | null) => prev === zone ? null : zone)
                     }}
                 />
