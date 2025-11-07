@@ -484,18 +484,16 @@ const HandballFieldSVG = ({
                 }
                 {/* 7m */}
                 {
-                    <G>
+                    <G onPress={() => handlePressShotZone(penalty.zone)}>
                     <Path
                         d = {penalty.d}
                         fill = {isSelectedShotZone(penalty.zone) ? theme.greenChipBackground:"transparent"}
-                        onPress={() => handlePressShotZone(penalty.zone)}
                     />
                     <SVGText
                         x={g.penalty_center.xl}
                         y={g.penalty_center.y + g.penalty_radius/1.4 }
                         fontSize={g.penalty_text_size}
                         fontWeight={200}
-                        onPress={() => handlePressShotZone(penalty.zone)}
                     >
                         7m
                     </SVGText>
