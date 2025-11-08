@@ -14,6 +14,7 @@ import StatisTextButton from "@/components/buttons/StatisTextButton";
 import {IconSymbol} from "@/components/ui/IconSymbol";
 import {useRef} from "react";
 import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
+import {ThemedView} from "@/components/shared/ThemedView";
 
 // Zod validation schema
 const loginSchema = z.object({
@@ -57,8 +58,9 @@ export default function Login() {
   };
 
   return (
-      <KeyboardAvoidingView behavior="padding" style={tw`flex-1`} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}>
-        <ScrollView
+      <KeyboardAvoidingView behavior="padding" style={[{backgroundColor: theme.background}, tw`flex-1`]} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}>
+          <ThemedView style={tw`flex-1`}>
+          <ScrollView
             contentContainerStyle={tw`flex-1 justify-center px-6 py-12`}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
@@ -177,6 +179,8 @@ export default function Login() {
             </View>
           </View>
         </ScrollView>
+          </ThemedView>
+
       </KeyboardAvoidingView>
   )
 }
