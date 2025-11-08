@@ -82,7 +82,7 @@ export default function StatsScreen() {
                 />
                 <View style={tw`flex-1`}>
                   <ThemedText type="body_01_sm" style={tw`mb-2`}>
-                    Estadísticas de Equipos
+                    Estadísticas de equipos
                   </ThemedText>
                   <ThemedText type="body_02">
                     Accede a las estadísticas detalladas de cada equipo de tu institución. 
@@ -101,8 +101,8 @@ export default function StatsScreen() {
                   color={theme.primary} 
                   style={tw`mr-2`}
                 />
-                <ThemedText type="subtitle">
-                  Equipos Disponibles
+                <ThemedText type="body_01_sm">
+                    Equipos
                 </ThemedText>
               </View>
 
