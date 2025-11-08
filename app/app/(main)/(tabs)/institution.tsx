@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import {
-  View,
-  TouchableOpacity,
-  FlatList,
+    View,
+    TouchableOpacity,
+    FlatList, Pressable,
 } from "react-native";
 import Toast from 'react-native-toast-message';
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -37,8 +37,8 @@ export default function InstitutionScreen() {
   const colorScheme = useColorScheme();
   const theme = Colors[colorScheme ?? 'dark'];
   const [showEditModal, setShowEditModal] = useState(false);
-  const [activeTab, setActiveTab] = useState<"organization" | "equipo">(
-    "organization",
+  const [activeTab, setActiveTab] = useState<"institution" | "team">(
+    "institution",
   );
 
   // Sorting modal state
@@ -123,15 +123,15 @@ export default function InstitutionScreen() {
     <ThemedView style={tw`flex-1`}>
       <SafeAreaView style={tw`flex-1`}>
         <View style={tw`flex-1 px-6 py-10`}>
-        {/* Organization Name Header */}
+        {/* Institution Name Header */}
         <View style={tw`flex-row items-center mb-6`}>
           <ThemedText type="title" style={tw`mr-3`}>
             {institution?.name || "Cargando..."}
           </ThemedText>
           {isAdmin && (
-            <TouchableOpacity onPress={handleEditPress}>
+            <Pressable onPress={handleEditPress}>
               <IconSymbol name="pencil" size={24} color={theme.primary} />
-            </TouchableOpacity>
+            </Pressable>
           )}
         </View>
 
@@ -141,20 +141,20 @@ export default function InstitutionScreen() {
         {/* Tabs */}
         <View style={tw`mb-6`}>
           <View style={tw`flex-row items-center`}>
-            <TouchableOpacity
-              onPress={() => setActiveTab("organization")}
+            <Pressable
+              onPress={() => setActiveTab("institution")}
               style={tw`flex-1 items-center`}
             >
               <ThemedText type="headline_03">
                 Institución
               </ThemedText>
-            </TouchableOpacity>
+            </Pressable>
 
             {/* Vertical Divider */}
             <View style={[tw`h-12 w-px mx-4`, { backgroundColor: theme.inputBorder }]} />
 
             <TouchableOpacity
-              onPress={() => setActiveTab("equipo")}
+              onPress={() => setActiveTab("team")}
               style={tw`flex-1 items-center`}
             >
               <ThemedText type="headline_03">Equipos</ThemedText>
@@ -165,7 +165,7 @@ export default function InstitutionScreen() {
           <View style={tw`flex-row`}>
             <View style={tw`flex-1`}>
               <View style={tw`h-0.5 w-full mt-2`}>
-                {activeTab === "organization" && (
+                {activeTab === "institution" && (
                   <View style={[tw`h-0.5 w-full`, { backgroundColor: theme.primary }]} />
                 )}
               </View>
@@ -176,7 +176,7 @@ export default function InstitutionScreen() {
 
             <View style={tw`flex-1`}>
               <View style={tw`h-0.5 w-full mt-2`}>
-                {activeTab === "equipo" && (
+                {activeTab === "team" && (
                   <View style={[tw`h-0.5 w-full`, { backgroundColor: theme.primary }]} />
                 )}
               </View>
@@ -186,7 +186,7 @@ export default function InstitutionScreen() {
 
         {/* Tab Content */}
         <View style={tw`flex-1`}>
-          {activeTab === "organization" ? (
+          {activeTab === "institution" ? (
             <View style={tw`flex-1`}>
               {/* Members Title with Sort and Invitations Link */}
               <View style={tw`flex-row items-center justify-between mb-4`}>
@@ -274,7 +274,6 @@ export default function InstitutionScreen() {
                   renderItem={({ item }) => (
                     <ThemedTeamCard
                       teamName={item.name}
-                      teamId={item.id}
                       onPress={() => handleTeamPress(item.id)}
                     />
                   )}
@@ -293,7 +292,7 @@ export default function InstitutionScreen() {
         </View>
 
         {/* Floating Action Button for Teams - Only show for admins and creators when in teams tab */}
-        {activeTab === "equipo" &&
+        {activeTab === "team" &&
           isAdmin && (
             <TouchableOpacity
               style={[
