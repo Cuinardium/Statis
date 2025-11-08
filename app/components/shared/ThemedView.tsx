@@ -9,7 +9,7 @@ export function ThemedView({ style, children, ...props }:ViewProps & { children?
     const barStyle = colorScheme === "dark" ? "light" : "dark";
 
     return (
-        <View style={[{ flex: 1, backgroundColor: theme.background }, style]} {...props}>
+        <View style={[{backgroundColor: theme.background }, style]} {...props}>
             <StatusBar style={barStyle} />
             {children}
         </View>

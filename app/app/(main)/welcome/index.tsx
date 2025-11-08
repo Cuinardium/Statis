@@ -110,7 +110,7 @@ const WelcomeScreen: React.FC = () => {
 
   return (
     <WithoutInstitutionOnly>
-      <ThemedView style={tw`py-6`}>
+      <ThemedView style={tw`flex-1 py-6`}>
           <View style={tw`flex-1 px-6 pt-12 pb-6 justify-between`}>
             {/* Header Section */}
             <View style={tw`flex-shrink-0`}>

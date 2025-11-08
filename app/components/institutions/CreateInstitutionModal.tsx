@@ -36,7 +36,7 @@ const CreateInstitutionModal: React.FC<CreateInstitutionModalProps> = ({
       transparent={true} // by setting it to true the status bar remains the propper color
       onRequestClose={onClose}
     >
-      <ThemedView>
+      <ThemedView style={tw`flex-1`}>
         <KeyboardAvoidingView
           style={tw`flex-1`}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

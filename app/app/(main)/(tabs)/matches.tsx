@@ -86,7 +86,7 @@ export default function MatchesScreen() {
   if (!teams || teams.length === 0) {
     if (isAdmin) {
       return (
-        <ThemedView style={tw`items-center justify-center px-6`}>
+        <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
           <IconSymbol
             name={"person.2.slash.fill"}
             color={theme.icon}
@@ -103,7 +103,7 @@ export default function MatchesScreen() {
     }
 
     return (
-      <ThemedView style={tw`items-center justify-center px-6`}>
+      <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
         <IconSymbol name={"person.2.slash.fill"} color={theme.icon} size={64} />
         <ThemedText type="title" style={tw`my-4 text-center`}>
           {`No perteneces a ningún equipo de '${institution?.name}'`}
@@ -159,7 +159,7 @@ export default function MatchesScreen() {
     splitMatchesByDate(matches);
 
   return (
-    <ThemedView>
+    <ThemedView style={tw`flex-1`}>
       <View style={tw`flex-2`}>
         <View style={tw`flex-row items-center justify-between pb-2 px-6 pt-12`}>
           <ThemedText type={"title"} style={tw`text-2xl mb-2`}>

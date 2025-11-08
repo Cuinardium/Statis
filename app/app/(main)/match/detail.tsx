@@ -30,7 +30,7 @@ export default function MatchDetailScreen() {
 
     if (isPendingUserRole || isPendingUser || isPendingMatch || isPendingTeams || isPendingMatchPlayers) {
         return (
-            <ThemedView style={tw`items-center justify-center`}>
+            <ThemedView style={tw`flex-1 items-center justify-center`}>
                 <ThemedText type={"body_01"} >Cargando...</ThemedText>
             </ThemedView>
         );
@@ -73,7 +73,7 @@ export default function MatchDetailScreen() {
     }
 
     return (
-        <ThemedView style={tw`px-6`}>
+        <ThemedView style={tw`flex-1 px-6`}>
 
             <View style={tw`flex-row items-center justify-between pt-12 pb-4`}>
                 <Pressable onPress={() => router.back()}>

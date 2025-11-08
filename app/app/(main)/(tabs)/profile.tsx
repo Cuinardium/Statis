@@ -50,7 +50,7 @@ export default function ProfileScreen() {
   });
 
   return (
-      <ThemedView>
+      <ThemedView style={tw`flex-1`}>
         {/* Fixed Header Section */}
         <View style={tw`pt-12 pb-6 px-6`}>
           {/* Sign Out Button - Top Right */}
