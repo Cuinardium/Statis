@@ -11,6 +11,7 @@ import { convertDMYToISO } from "@/utils/dateUtils";
 import tw from "twrnc";
 import StatisTextButton from "@/components/buttons/StatisTextButton";
 import {ThemedText} from "@/components/shared/ThemedText";
+import {ThemedView} from "@/components/shared/ThemedView";
 
 export default function Register() {
   const [loading, setLoading] = useState(false);
@@ -78,16 +79,16 @@ export default function Register() {
   };
 
   return (
-    <View style={tw`flex-1 bg-black justify-center px-6`}>
+    <ThemedView style={tw`flex-1 justify-center px-6`}>
       <View style={tw`w-full max-w-md mx-auto`}>
         {/* Header */}
         <View style={tw`items-center mb-8`}>
-          <Text style={tw`text-white text-3xl font-bold mb-2`}>
+          <ThemedText type={"title"} style={tw`mb-2`}>
             Crear Cuenta
-          </Text>
-          <Text style={tw`text-gray-300 text-center`}>
+          </ThemedText>
+          <ThemedText type={"body_02"}>
             Regístrate para comenzar tu experiencia
-          </Text>
+          </ThemedText>
         </View>
 
         <RegisterForm
@@ -118,6 +119,6 @@ export default function Register() {
           />
         </View>
       </View>
-    </View>
+    </ThemedView>
   );
 }

@@ -4,7 +4,7 @@ import {
   Text,
   TouchableOpacity,
   ActivityIndicator,
-  ScrollView,
+  ScrollView, useColorScheme,
 } from "react-native";
 import { useForm, Controller, FormProvider } from "react-hook-form";
 import { z } from "zod";
@@ -17,6 +17,9 @@ import PasswordInput from "@/components/ui/PasswordInput";
 import EmailInput from "@/components/ui/EmailInput";
 import { emailSchema } from "@/api/schemas/common.schemas";
 import ThemedTextInput from "@/components/shared/ThemedTextInput";
+import {Colors} from "@/constants/Colors";
+import {ThemedText} from "@/components/shared/ThemedText";
+import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
 
 // Paso 1
 export const step1Schema = z
@@ -36,7 +39,6 @@ export const step1Schema = z
 // Esquema final
 const registerFormSchema = step1Schema.safeExtend(createUserRequestSchema.shape);
 
-export type RegisterForm = z.infer<typeof registerFormSchema>;
 export type RegisterFormFields = z.infer<typeof registerFormSchema>;
 
 interface RegisterFormProps {
@@ -46,6 +48,9 @@ interface RegisterFormProps {
 
 export default function RegisterForm({ loading, onSubmit }: RegisterFormProps) {
   const [step, setStep] = useState<1 | 2>(1);
+
+  const colorScheme = useColorScheme();
+  const theme = Colors[colorScheme ?? "dark"];
 
   const methods = useForm<RegisterFormFields>({
     resolver: zodResolver(registerFormSchema),
@@ -79,17 +84,21 @@ export default function RegisterForm({ loading, onSubmit }: RegisterFormProps) {
   return (
     <FormProvider {...methods}>
       <ScrollView
-        contentContainerStyle={tw`bg-black`}
         keyboardShouldPersistTaps="handled"
       >
         {/* Step Indicators */}
         <View style={tw`items-center mb-6`}>
           <View style={tw`flex-row items-center`}>
-            <View style={tw`w-3 h-3 rounded-full mr-2 bg-green-500`} />
+            <View style={[{backgroundColor: theme.primary}, tw`w-3 h-3 rounded-full mr-2`]} />
             <View
-              style={tw`w-3 h-3 rounded-full ${
-                step === 2 ? "bg-green-500" : "bg-gray-600"
-              }`}
+              style={
+                [
+                    {
+                      backgroundColor: step === 2 ? theme.primary : theme.icon
+                    },
+                    tw`w-3 h-3 rounded-full`
+                ]
+              }
             />
           </View>
         </View>
@@ -97,82 +106,72 @@ export default function RegisterForm({ loading, onSubmit }: RegisterFormProps) {
         <View style={tw`px-6`}>
           {step === 1 ? (
             <View key="s1">
-              <Text style={tw`text-white text-sm font-medium mb-2`}>
-                Correo Electrónico
-              </Text>
               <Controller
                 control={control}
                 name="email"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <EmailInput
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
+                      label={"Correo electrónico"}
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
                   />
                 )}
               />
               <View style={tw`h-5 mb-3`}>
                 {!!errorOf("email") && (
-                  <Text style={tw`text-red-400 text-sm`}>
+                  <ThemedText type={"error"}>
                     {errorOf("email")}
-                  </Text>
+                  </ThemedText>
                 )}
               </View>
 
-              <Text style={tw`text-white text-sm font-medium mb-2`}>
-                Contraseña
-              </Text>
               <Controller
                 control={control}
                 name="password"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <PasswordInput
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    placeholder="Mínimo 6 caracteres"
+                      label={"Contraseña"}
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      placeholder="Mínimo 6 caracteres"
                   />
                 )}
               />
               <View style={tw`h-5 mb-3`}>
                 {!!errorOf("password") && (
-                  <Text style={tw`text-red-400 text-sm`}>
+                  <ThemedText type={"error"}>
                     {errorOf("password")}
-                  </Text>
+                  </ThemedText>
                 )}
               </View>
 
-              <Text style={tw`text-white text-sm font-medium mb-2`}>
-                Confirmar Contraseña
-              </Text>
               <Controller
                 control={control}
                 name="confirmPassword"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <PasswordInput
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    placeholder="Confirma tu contraseña"
+                      label={"Confirmar contraseña"}
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      placeholder="Confirma tu contraseña"
                   />
                 )}
               />
               <View style={tw`h-5 mb-4`}>
                 {!!errorOf("confirmPassword") && (
-                  <Text style={tw`text-red-400 text-sm`}>
+                  <ThemedText type={"error"}>
                     {errorOf("confirmPassword")}
-                  </Text>
+                  </ThemedText>
                 )}
               </View>
 
-              <TouchableOpacity
-                style={tw`bg-green-600 py-2.5 rounded-xl items-center`}
-                onPress={goStep2}
-              >
-                <Text style={tw`text-white font-semibold text-lg`}>
-                  Continuar
-                </Text>
-              </TouchableOpacity>
+              <StatisFilledTextButton
+                  text={"Continuar"}
+                  onPress={goStep2}
+              />
             </View>
           ) : (
             <View key="s2">
@@ -181,7 +180,7 @@ export default function RegisterForm({ loading, onSubmit }: RegisterFormProps) {
                 name="name"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <ThemedTextInput
-                    label={"Nombre Completo"}
+                    label={"Nombre completo"}
                     leftIcon="person"
                     value={value}
                     onChangeText={onChange}
@@ -193,55 +192,40 @@ export default function RegisterForm({ loading, onSubmit }: RegisterFormProps) {
               />
               <View style={tw`h-5 mb-3`}>
                 {!!errorOf("name") && (
-                  <Text style={tw`text-red-400 text-sm`}>
+                  <ThemedText type={"error"}>
                     {errorOf("name")}
-                  </Text>
+                  </ThemedText>
                 )}
               </View>
 
-              <Text style={tw`text-white text-sm font-medium mb-2`}>
-                Fecha de Nacimiento
-              </Text>
               <Controller
                 control={control}
                 name="birthDate"
                 render={({ field: { value, onChange } }) => (
                   <DatePickerInput
-                    value={value}
-                    onChange={onChange}
-                    placeholder="Selecciona fecha de nacimiento"
-                    error={errorOf("birthDate")}
+                      label={"Fecha de nacimiento"}
+                      value={value}
+                      onChange={onChange}
+                      placeholder="Selecciona fecha de nacimiento"
+                      error={errorOf("birthDate")}
                   />
                 )}
               />
               <View style={tw`h-5 mb-4`} />
 
               <View style={tw`flex-row gap-3`}>
-                <TouchableOpacity
-                  style={tw`flex-1 bg-gray-700 py-2.5 rounded-xl items-center flex-row justify-center`}
-                  onPress={backStep1}
-                >
-                  <MaterialIcons name="arrow-back" size={16} color="white" />
-                  <Text style={tw`text-white font-semibold text-lg ml-2`}>
-                    Atrás
-                  </Text>
-                </TouchableOpacity>
+                <StatisFilledTextButton
+                    text={"Atrás"}
+                    style={[{backgroundColor: theme.icon}, tw`flex-1`]}
+                    onPress={backStep1}
+                />
 
-                <TouchableOpacity
-                  style={tw`flex-1 bg-green-600 py-2.5 rounded-xl items-center justify-center ${
-                    loading ? "opacity-50" : ""
-                  }`}
-                  onPress={submit}
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <ActivityIndicator color="white" />
-                  ) : (
-                    <Text style={tw`text-white font-semibold text-lg`}>
-                      Crear Cuenta
-                    </Text>
-                  )}
-                </TouchableOpacity>
+                <StatisFilledTextButton
+                    text={"Crear cuenta"}
+                    onPress={submit}
+                    style={tw`flex-1`}
+                    disabled={loading}
+                />
               </View>
             </View>
           )}

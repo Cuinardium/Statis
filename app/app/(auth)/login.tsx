@@ -12,7 +12,6 @@ import {ThemedText} from "@/components/shared/ThemedText";
 import {Colors} from "@/constants/Colors";
 import StatisTextButton from "@/components/buttons/StatisTextButton";
 import {IconSymbol} from "@/components/ui/IconSymbol";
-import ThemedButton from "@/components/shared/ThemedButton";
 import {useRef} from "react";
 import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
 

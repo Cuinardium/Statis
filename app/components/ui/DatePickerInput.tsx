@@ -1,12 +1,16 @@
 import React, { useState } from "react";
-import {View, Text, TouchableOpacity, Platform, useColorScheme} from "react-native";
+import {View, Text, TouchableOpacity, Platform, useColorScheme, Pressable, StyleProp, TextStyle} from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { MaterialIcons } from "@expo/vector-icons";
 import tw from "twrnc";
 import { formatDateToString, parseDateFromString } from "@/utils/dateUtils";
 import {Colors} from "@/constants/Colors";
+import {IconSymbol} from "@/components/ui/IconSymbol";
+import {ThemedText} from "@/components/shared/ThemedText";
 
 interface DatePickerInputProps {
+  label?: string;
+  labelStyle?: StyleProp<TextStyle>;
   value: string;
   onChange: (dateString: string) => void;
   placeholder?: string;
@@ -15,6 +19,8 @@ interface DatePickerInputProps {
 }
 
 export default function DatePickerInput({
+    label,
+    labelStyle,
   value,
   onChange,
   placeholder = "Selecciona una fecha",
@@ -47,7 +53,11 @@ export default function DatePickerInput({
 
   return (
     <View>
-      <TouchableOpacity
+      {label && <ThemedText type={"body_01_sm"} style={[tw`pl-2 mb-2`, labelStyle]}>
+        {label}
+      </ThemedText>
+      }
+      <Pressable
         style={
           [
             {
@@ -61,11 +71,11 @@ export default function DatePickerInput({
         disabled={disabled}
       >
         <MaterialIcons name="calendar-today" size={18} color={theme.icon} />
-        <Text style={tw`flex-1 py-4 ml-2 ${value ? "text-white" : "text-gray-500"}`}>
+        <ThemedText type={value ? "body_01":"body_02"} style={tw`flex-1 py-4 ml-2`}>
           {value || placeholder}
-        </Text>
+        </ThemedText>
         <MaterialIcons name="arrow-drop-down" size={18} color={theme.icon} />
-      </TouchableOpacity>
+      </Pressable>
 
       {show && (
         <DateTimePicker

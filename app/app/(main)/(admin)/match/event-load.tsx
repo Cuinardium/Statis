@@ -119,7 +119,7 @@ export default function MatchInputScreen() {
     // Timer state
     const [seconds, setSeconds] = useState(0);
     const [isRunning, setIsRunning] = useState(false);
-    const intervalRef = useRef<number | null>(null);
+    const intervalRef = useRef<NodeJS.Timeout | null>(null);
     const [halfDuration, setHalfDuration] = useState<20 | 25 | 30>(30);
 
     // Score state
