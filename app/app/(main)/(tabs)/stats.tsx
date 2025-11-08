@@ -43,7 +43,6 @@ export default function StatsScreen() {
   const renderTeam = ({ item }: { item: TeamDto }) => (
     <ThemedTeamCard
       teamName={item.name}
-      teamId={item.id}
       onPress={() => handleTeamPress(item.id)}
     />
   );
