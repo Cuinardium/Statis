@@ -120,7 +120,7 @@ export default function MatchInputScreen() {
     // Timer state
     const [seconds, setSeconds] = useState(0);
     const [isRunning, setIsRunning] = useState(false);
-    const intervalRef = useRef<NodeJS.Timeout | null>(null);
+    const intervalRef = useRef<number | null>(null);
     const [halfDuration, setHalfDuration] = useState<20 | 25 | 30>(30);
 
     // Score state
@@ -823,7 +823,7 @@ export default function MatchInputScreen() {
     }
 
     return (
-        <ThemedView style={tw`py-6`}>
+        <ThemedView style={tw`flex-1 py-6`}>
             {/* Header */}
             <View style={tw`px-6 pt-4`}>
                 <View style={tw`flex-row items-center justify-between mb-2`}>

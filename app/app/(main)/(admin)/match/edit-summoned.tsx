@@ -51,7 +51,7 @@ export default function MatchEditSummoned() {
 
 
     return (
-        <ThemedView style={tw`px-6 pb-6`}>
+        <ThemedView style={tw`flex-1 px-6 pb-6`}>
 
             <View style={tw`flex-row items-center justify-between pt-12 pb-4`}>
                 <Pressable onPress={() => router.back()}>

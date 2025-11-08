@@ -20,7 +20,7 @@ export function ThemedLoader({
   const color = theme.primary;
 
   return (
-    <ThemedView style={tw`items-center justify-center`}>
+    <ThemedView style={tw`flex-1 items-center justify-center`}>
       <ActivityIndicator size={size} color={color} />
       {!!message && message.length > 0 && (
         <ThemedText type="subtitle">{message}</ThemedText>

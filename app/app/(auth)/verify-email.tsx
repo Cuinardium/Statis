@@ -83,7 +83,7 @@ export default function VerifyEmail() {
   };
 
   return (
-    <ThemedView style={tw`py-6`}>
+    <ThemedView style={tw`flex-1 py-6`}>
       <View style={tw`items-end p-2`}>
         <SignOutButton />
       </View>

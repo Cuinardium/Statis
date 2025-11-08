@@ -65,8 +65,9 @@ export default function ResetPassword() {
   const theme = Colors[colorScheme ?? "dark"];
 
   return (
-      <KeyboardAvoidingView behavior="padding" style={tw`flex-1`} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}>
-        <ScrollView
+      <KeyboardAvoidingView behavior="padding" style={[{backgroundColor: theme.background}, tw`flex-1`]} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}>
+          <ThemedView style={tw`flex-1`}>
+          <ScrollView
             contentContainerStyle={tw`flex-1 justify-center py-12`}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
@@ -144,6 +145,7 @@ export default function ResetPassword() {
             </View>
           </View>
         </ScrollView>
+          </ThemedView>
       </KeyboardAvoidingView>
   );
 }

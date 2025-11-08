@@ -62,7 +62,7 @@ export default function ReviewModal({ registeredEvents, setShowReviewModal, isLo
               <View style={tw` justify-center items-center py-20 flex-1`}>
                 <MaterialIcons name="event-note" size={64} color={theme.icon} />
                 <ThemedText type={"body_01"} style={tw`text-lg mt-4 opacity-60`}>No hay eventos registrados</ThemedText>
-                <ThemedView style={tw`mt-6`}>
+                <ThemedView style={tw`flex-1 mt-6`}>
                   <ThemedButton
                     onPress={() => setShowReviewModal(false)}
                     title="Agregar Primer Evento"
@@ -124,7 +124,7 @@ export default function ReviewModal({ registeredEvents, setShowReviewModal, isLo
                 />
 
                 {/* Floating Submit Button */}
-                <ThemedView style={tw`absolute bottom-0 left-0 right-0 p-4 border-t-2`}>
+                <ThemedView style={tw`flex-1 absolute bottom-0 left-0 right-0 p-4 border-t-2`}>
                   <ThemedButton
                     onPress={finishMatch}
                     title="Terminar Partido"

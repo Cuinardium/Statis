@@ -1,18 +1,17 @@
-import React, { useState } from "react";
+import React, {useRef, useState} from "react";
 import {
-  View,
-  Text,
-  TouchableOpacity,
-  ActivityIndicator,
-  ScrollView, useColorScheme,
+    View,
+    Text,
+    TouchableOpacity,
+    ActivityIndicator,
+    ScrollView, useColorScheme, TextInput,
 } from "react-native";
 import { useForm, Controller, FormProvider } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createUserRequestSchema } from "@/api/types";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import tw from "twrnc";
-import DatePickerInput from "@/components/ui/DatePickerInput";
+import DatePickerInput, {DatePickerInputRef} from "@/components/ui/DatePickerInput";
 import PasswordInput from "@/components/ui/PasswordInput";
 import EmailInput from "@/components/ui/EmailInput";
 import { emailSchema } from "@/api/schemas/common.schemas";
@@ -49,7 +48,11 @@ interface RegisterFormProps {
 export default function RegisterForm({ loading, onSubmit }: RegisterFormProps) {
   const [step, setStep] = useState<1 | 2>(1);
 
-  const colorScheme = useColorScheme();
+    const passwordRef = useRef<TextInput | null>(null);
+    const confirmPasswordRef = useRef<TextInput | null>(null);
+    const datePickerRef = useRef<DatePickerInputRef | null>(null);
+
+    const colorScheme = useColorScheme();
   const theme = Colors[colorScheme ?? "dark"];
 
   const methods = useForm<RegisterFormFields>({
@@ -83,9 +86,6 @@ export default function RegisterForm({ loading, onSubmit }: RegisterFormProps) {
 
   return (
     <FormProvider {...methods}>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-      >
         {/* Step Indicators */}
         <View style={tw`items-center mb-6`}>
           <View style={tw`flex-row items-center`}>
@@ -115,6 +115,9 @@ export default function RegisterForm({ loading, onSubmit }: RegisterFormProps) {
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}
+                      returnKeyType={"next"}
+                      submitBehavior={'submit'}
+                      onSubmitEditing={() => passwordRef.current?.focus()}
                   />
                 )}
               />
@@ -131,11 +134,15 @@ export default function RegisterForm({ loading, onSubmit }: RegisterFormProps) {
                 name="password"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <PasswordInput
+                      ref={passwordRef}
                       label={"Contraseña"}
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}
                       placeholder="Mínimo 6 caracteres"
+                      returnKeyType={"next"}
+                      submitBehavior={'submit'}
+                      onSubmitEditing={() => confirmPasswordRef.current?.focus()}
                   />
                 )}
               />
@@ -152,11 +159,14 @@ export default function RegisterForm({ loading, onSubmit }: RegisterFormProps) {
                 name="confirmPassword"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <PasswordInput
+                      ref={confirmPasswordRef}
                       label={"Confirmar contraseña"}
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}
                       placeholder="Confirma tu contraseña"
+                      returnKeyType={"next"}
+                      onSubmitEditing={goStep2}
                   />
                 )}
               />
@@ -187,6 +197,8 @@ export default function RegisterForm({ loading, onSubmit }: RegisterFormProps) {
                     onBlur={onBlur}
                     placeholder="Tu nombre completo"
                     autoCapitalize="words"
+                    returnKeyType={"next"}
+                    onSubmitEditing={() => datePickerRef.current?.showDatepicker?.()}
                   />
                 )}
               />
@@ -202,13 +214,14 @@ export default function RegisterForm({ loading, onSubmit }: RegisterFormProps) {
                 control={control}
                 name="birthDate"
                 render={({ field: { value, onChange } }) => (
-                  <DatePickerInput
-                      label={"Fecha de nacimiento"}
-                      value={value}
-                      onChange={onChange}
-                      placeholder="Selecciona fecha de nacimiento"
-                      error={errorOf("birthDate")}
-                  />
+                    <DatePickerInput
+                        ref={datePickerRef}
+                        label={"Fecha de nacimiento"}
+                        value={value}
+                        onChange={onChange}
+                        placeholder="Selecciona fecha de nacimiento"
+                        error={errorOf("birthDate")}
+                    />
                 )}
               />
               <View style={tw`h-5 mb-4`} />
@@ -230,7 +243,6 @@ export default function RegisterForm({ loading, onSubmit }: RegisterFormProps) {
             </View>
           )}
         </View>
-      </ScrollView>
     </FormProvider>
   );
 }
