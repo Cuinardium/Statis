@@ -1,15 +1,15 @@
 import React from "react";
 import {
-  View,
-  Modal,
-  FlatList,
-  TouchableOpacity,
-  ActivityIndicator,
+    View,
+    Modal,
+    FlatList,
+    ActivityIndicator, Pressable, useColorScheme,
 } from "react-native";
 import tw from "twrnc";
 import { ThemedText } from "@/components/shared/ThemedText";
 import { useMatchPlayers } from "@/hooks/matches.hooks";
 import { IconSymbol } from "@/components/ui/IconSymbol";
+import {Colors} from "@/constants/Colors";
 
 interface MatchAssignmentsListModalProps {
   visible: boolean;
@@ -48,45 +48,44 @@ const AssignmentRow: React.FC<AssignmentRowProps> = ({
   const getRoleColor = (role: string) => {
     switch (role) {
       case "PLAYER":
-        return "text-green-500";
+        return theme.greenChipBackground;
       case "GOALKEEPER":
-        return "text-blue-500";
-      default:
-        return "text-primary";
+        return theme.blueChipBackground;
     }
   };
+    const colorScheme = useColorScheme();
+    const theme = Colors[colorScheme ?? 'dark'];
 
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={() => onAssignmentPress(assignment.userId)}
-      style={tw`bg-gray-800 p-4 rounded-lg border border-gray-700 mb-3`}
+      style={[{backgroundColor: theme.card, borderColor:theme.inputBorder}, tw`p-4 rounded-lg border mb-3`]}
     >
       <View style={tw`flex-row items-center justify-between`}>
         <View style={tw`flex-1`}>
           <View style={tw`flex-row items-center`}>
-            <ThemedText type={"body_01_sm"} style={tw`text-base`}>
+            <ThemedText type={"body_01_sm"}>
               {assignment.name}
             </ThemedText>
           </View>
           <View style={tw`flex-row items-center mt-1`}>
-            <ThemedText type={"body_01_sm"} style={tw`text-primary`}>
+            <ThemedText type={"body_01_sm"}>
               #{assignment.shirtNumber}
             </ThemedText>
-            <ThemedText
-                type={"body_01_sm"}
-              style={tw`${getRoleColor(assignment.teamRole)} ml-1 mr-3`}
-            >
+              <View
+                style={[{backgroundColor: getRoleColor(assignment.teamRole)}, tw`rounded-lg ml-1`]}
+              >
+            <ThemedText type={"body_01_sm"} style={tw`mx-2`}>
               {getRoleText(assignment.teamRole)}
             </ThemedText>
+              </View>
           </View>
         </View>
-        <View style={tw`bg-primary/10 px-3 py-2 rounded-full`}>
-          <ThemedText type={"body_01_sm"} style={tw`text-xs text-primary`}>
-            Ver Estadísticas
-          </ThemedText>
-        </View>
+      <ThemedText type={"body_01"}>
+        Ver estadísticas
+      </ThemedText>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 };
 
@@ -97,6 +96,8 @@ export const MatchAssignmentsListModal: React.FC<
     teamId,
     matchId,
   );
+    const colorScheme = useColorScheme();
+    const theme = Colors[colorScheme ?? 'dark'];
 
   const handleAssignmentPress = (playerId: number) => {
     onClose();
@@ -116,28 +117,28 @@ export const MatchAssignmentsListModal: React.FC<
   return (
     <Modal
       visible={visible}
-      transparent
+      transparent={true}
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-        <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-md max-h-96`}>
+      <View style={[{backgroundColor: theme.inputBackground}, tw`flex-1 justify-center items-center px-6`]}>
+        <View style={[{backgroundColor: theme.modalBackground, borderColor: theme.inputBorder}, tw`rounded-lg p-6 w-full max-w-md max-h-96 border`]}>
           {/* Header */}
           <View style={tw`flex-row items-center justify-between mb-4`}>
             <ThemedText type="subtitle" style={tw`flex-1`}>
               Jugadores del Partido
             </ThemedText>
-            <TouchableOpacity onPress={onClose} style={tw`p-2`}>
-              <IconSymbol name="xmark" size={20} color="#9ca3af" />
-            </TouchableOpacity>
+            <Pressable onPress={onClose} style={tw`p-2`}>
+              <IconSymbol name="xmark" size={20} color={theme.icon} />
+            </Pressable>
           </View>
 
           {/* Content */}
           <View style={tw`max-h-70`}>
             {isLoading ? (
               <View style={tw`justify-center items-center py-8`}>
-                <ActivityIndicator size="large" color="#22c55e" />
-                <ThemedText type={"body_02"} style={tw`mt-4`}>
+                <ActivityIndicator size="large" color={theme.icon} />
+                <ThemedText type={"body_01"} style={tw`mt-4`}>
                   Cargando jugadores...
                 </ThemedText>
               </View>
