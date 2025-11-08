@@ -1,7 +1,8 @@
 package ar.edu.itba.pf.statis.invitation;
 
 import ar.edu.itba.pf.statis.institution.Institution;
-import ar.edu.itba.pf.statis.institution.membership.UserAddedToInstitutionEvent;
+import ar.edu.itba.pf.statis.institution.membership.events.UserAddedToInstitutionEvent;
+import ar.edu.itba.pf.statis.institution.membership.events.UserRemovedFromInstitutionEvent;
 import ar.edu.itba.pf.statis.user.User;
 
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 public class InvitationEventListenerTest {
@@ -78,5 +80,52 @@ public class InvitationEventListenerTest {
         // Verify that no save operations were performed
         Mockito.verify(invitationRepository, Mockito.never()).save(Mockito.any());
         Mockito.verify(invitationRepository).findAllByInvitedUserIdAndStatus(TEST_USER_ID, InvitationStatus.PENDING);
+    }
+
+    @Test
+    public void handleUserRemovedFromInstitution_shouldDeleteAcceptedInvitation() {
+        // Create the event
+        Object source = new Object();
+        UserRemovedFromInstitutionEvent event = new UserRemovedFromInstitutionEvent(source, TEST_USER_ID, TEST_INSTITUTION_ID);
+
+        // Create mock accepted invitation
+        Invitation acceptedInvitation = new Invitation();
+        acceptedInvitation.setId(1L);
+        acceptedInvitation.setInvitedUser(new User());
+        acceptedInvitation.getInvitedUser().setId(TEST_USER_ID);
+        acceptedInvitation.setInstitution(new Institution());
+        acceptedInvitation.getInstitution().setId(TEST_INSTITUTION_ID);
+        acceptedInvitation.setStatus(InvitationStatus.ACCEPTED);
+
+        // Mock repository to return the accepted invitation
+        Mockito.when(invitationRepository
+                .findByInvitedUserIdAndInstitutionIdAndStatus(TEST_USER_ID, TEST_INSTITUTION_ID, InvitationStatus.ACCEPTED))
+                .thenReturn(Optional.of(acceptedInvitation));
+
+        // Execute the event handler
+        invitationEventListener.handleUserRemovedFromInstitution(event);
+
+        // Verify that the accepted invitation is deleted
+        Mockito.verify(invitationRepository).deleteById(acceptedInvitation.getId());
+        Mockito.verify(invitationRepository).findByInvitedUserIdAndInstitutionIdAndStatus(TEST_USER_ID, TEST_INSTITUTION_ID, InvitationStatus.ACCEPTED);
+    }
+
+    @Test
+    public void handleUserRemovedFromInstitution_shouldHandleNoAcceptedInvitation() {
+        // Create the event
+        Object source = new Object();
+        UserRemovedFromInstitutionEvent event = new UserRemovedFromInstitutionEvent(source, TEST_USER_ID, TEST_INSTITUTION_ID);
+
+        // Mock repository to return empty optional
+        Mockito.when(invitationRepository
+                .findByInvitedUserIdAndInstitutionIdAndStatus(TEST_USER_ID, TEST_INSTITUTION_ID, InvitationStatus.ACCEPTED))
+                .thenReturn(Optional.empty());
+
+        // Execute the event handler
+        invitationEventListener.handleUserRemovedFromInstitution(event);
+
+        // Verify that no delete operations were performed
+        Mockito.verify(invitationRepository, Mockito.never()).deleteById(Mockito.any());
+        Mockito.verify(invitationRepository).findByInvitedUserIdAndInstitutionIdAndStatus(TEST_USER_ID, TEST_INSTITUTION_ID, InvitationStatus.ACCEPTED);
     }
 }

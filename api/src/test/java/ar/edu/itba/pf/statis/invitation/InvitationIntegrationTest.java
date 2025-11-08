@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberRepository;
 import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
+import ar.edu.itba.pf.statis.institution.membership.InstitutionMemberTestClient;
 import ar.edu.itba.pf.statis.invitation.dto.CreateInvitationRequest;
 import ar.edu.itba.pf.statis.invitation.dto.UpdateInvitationRequest;
 import ar.edu.itba.pf.statis.testsupport.IntegrationTestBase;
@@ -26,6 +27,8 @@ class InvitationIntegrationTest extends IntegrationTestBase {
     InvitationRepository invitationRepository;
     @Autowired
     InstitutionMemberRepository institutionMemberRepository;
+    @Autowired
+    InstitutionMemberTestClient institutionMemberClient;
 
     // ----------------------------------------------------
     // = ENDPOINT: GET /invitations =
@@ -663,6 +666,125 @@ class InvitationIntegrationTest extends IntegrationTestBase {
             var response = invitationClient.deleteInvitation(token, 1);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    // --------------------------------------------------
+    // = Event Listener Tests =
+    // --------------------------------------------------
+
+    @Nested
+    class EventListenerTests {
+
+        @Test
+        void shouldDeleteAcceptedInvitation_whenUserRemovedFromInstitution() {
+            var scenario = factory.newScenario()
+                    .createUser("sub-admin")
+                    .createUser("sub-member", "member@mail.com")
+                    .createInstitution("Test Institution")
+                    .addMember("sub-admin", InstitutionRole.ADMIN)
+                    .inviteUser("sub-member", InvitationStatus.PENDING)
+                    .build();
+
+            // Accept the invitation first
+            String memberToken = tokenHelper.issueAccessToken("sub-member");
+            long invitationId = scenario.invitations().getFirst().getId();
+            var acceptRequest = new UpdateInvitationRequest(InvitationStatus.ACCEPTED);
+            invitationClient.patchInvitation(memberToken, invitationId, acceptRequest);
+
+            // Verify invitation is accepted and exists
+            assertThat(invitationRepository.findById(invitationId)).isPresent();
+            assertThat(invitationRepository.findById(invitationId).get().getStatus())
+                    .isEqualTo(InvitationStatus.ACCEPTED);
+
+            // Remove user from institution (this should trigger the event listener)
+            String adminToken = tokenHelper.issueAccessToken("sub-admin");
+            long institutionId = scenario.institution().getId();
+            long memberId = scenario.getUser("sub-member").getId();
+            
+            institutionMemberClient.deleteMember(adminToken, institutionId, memberId);
+
+            // Verify that the accepted invitation was deleted by the event listener
+            assertThat(invitationRepository.findById(invitationId)).isEmpty();
+        }
+
+        @Test
+        void shouldNotDeleteDeclinedInvitation_whenUserRemovedFromInstitution() {
+            var scenario = factory.newScenario()
+                    .createUser("sub-admin")
+                    .createUser("sub-member", "member@mail.com")
+                    .createInstitution("Test Institution")
+                    .addMember("sub-admin", InstitutionRole.ADMIN)
+                    .inviteUser("sub-member", InvitationStatus.PENDING)
+                    .build();
+
+            // Decline the invitation first
+            String memberToken = tokenHelper.issueAccessToken("sub-member");
+            long invitationId = scenario.invitations().getFirst().getId();
+            var declineRequest = new UpdateInvitationRequest(InvitationStatus.DECLINED);
+            invitationClient.patchInvitation(memberToken, invitationId, declineRequest);
+
+            // Verify invitation is declined and exists
+            assertThat(invitationRepository.findById(invitationId)).isPresent();
+            assertThat(invitationRepository.findById(invitationId).get().getStatus())
+                    .isEqualTo(InvitationStatus.DECLINED);
+
+            // Remove user from institution (this should trigger the event listener)
+            String adminToken = tokenHelper.issueAccessToken("sub-admin");
+            long institutionId = scenario.institution().getId();
+            long memberId = scenario.getUser("sub-member").getId();
+            
+            institutionMemberClient.deleteMember(adminToken, institutionId, memberId);
+
+            // Verify that the declined invitation was NOT deleted by the event listener
+            assertThat(invitationRepository.findById(invitationId)).isPresent();
+            assertThat(invitationRepository.findById(invitationId).get().getStatus())
+                    .isEqualTo(InvitationStatus.DECLINED);
+        }
+
+        @Test
+        void shouldHandleMultipleUsersRemovedFromSameInstitution() {
+            var scenario = factory.newScenario()
+                    .createUser("sub-admin")
+                    .createUser("sub-member1", "member1@mail.com")
+                    .createUser("sub-member2", "member2@mail.com")
+                    .createInstitution("Test Institution")
+                    .addMember("sub-admin", InstitutionRole.ADMIN)
+                    .inviteUser("sub-member1", InvitationStatus.PENDING)
+                    .inviteUser("sub-member2", InvitationStatus.PENDING)
+                    .build();
+
+            // Accept both invitations
+            String member1Token = tokenHelper.issueAccessToken("sub-member1");
+            String member2Token = tokenHelper.issueAccessToken("sub-member2");
+            
+            long invitation1Id = scenario.invitations().get(0).getId();
+            long invitation2Id = scenario.invitations().get(1).getId();
+            
+            var acceptRequest = new UpdateInvitationRequest(InvitationStatus.ACCEPTED);
+            invitationClient.patchInvitation(member1Token, invitation1Id, acceptRequest);
+            invitationClient.patchInvitation(member2Token, invitation2Id, acceptRequest);
+
+            // Verify both invitations are accepted
+            assertThat(invitationRepository.findById(invitation1Id)).isPresent();
+            assertThat(invitationRepository.findById(invitation1Id).get().getStatus())
+                    .isEqualTo(InvitationStatus.ACCEPTED);
+            assertThat(invitationRepository.findById(invitation2Id)).isPresent();
+            assertThat(invitationRepository.findById(invitation2Id).get().getStatus())
+                    .isEqualTo(InvitationStatus.ACCEPTED);
+
+            // Remove both users from institution
+            String adminToken = tokenHelper.issueAccessToken("sub-admin");
+            long institutionId = scenario.institution().getId();
+            long member1Id = scenario.getUser("sub-member1").getId();
+            long member2Id = scenario.getUser("sub-member2").getId();
+            
+            institutionMemberClient.deleteMember(adminToken, institutionId, member1Id);
+            institutionMemberClient.deleteMember(adminToken, institutionId, member2Id);
+
+            // Verify that both accepted invitations were deleted
+            assertThat(invitationRepository.findById(invitation1Id)).isEmpty();
+            assertThat(invitationRepository.findById(invitation2Id)).isEmpty();
         }
     }
 }
