@@ -30,6 +30,7 @@ import {
 import { CreateTeamModal } from "@/components/teams/CreateTeamModal";
 import { ThemedTeamCard } from "@/components/shared/ThemedTeamCard";
 import { ThemedLoader } from "@/components/shared/ThemedLoader";
+import StatisTextButton from "@/components/buttons/StatisTextButton";
 
 export default function InstitutionScreen() {
   const router = useRouter();
@@ -124,7 +125,7 @@ export default function InstitutionScreen() {
       <SafeAreaView style={tw`flex-1`}>
         <View style={tw`flex-1 px-6 py-10`}>
         {/* Institution Name Header */}
-        <View style={tw`flex-row items-center mb-6`}>
+        <View style={tw`flex-row items-center justify-between mb-6`}>
           <ThemedText type="title" style={tw`mr-3`}>
             {institution?.name || "Cargando..."}
           </ThemedText>
@@ -190,33 +191,36 @@ export default function InstitutionScreen() {
             <View style={tw`flex-1`}>
               {/* Members Title with Sort and Invitations Link */}
               <View style={tw`flex-row items-center justify-between mb-4`}>
-                <ThemedText type="headline_03" style={tw`underline`}>
+                <ThemedText type="subtitle" style={tw`font-bold`}>
                   Miembros
                 </ThemedText>
                 <View style={tw`flex-row items-center`}>
-                  {isAdmin && (
-                    <TouchableOpacity
-                      onPress={() =>
-                          router.push({
-                            pathname: "/institution/manage-invitations",
-                            params: {
-                              institutionId
-                            },
-                          })
-                      }
-                    >
-                      <ThemedText type="link" style={tw`underline mr-4`}>
-                        Invitaciones
-                      </ThemedText>
-                    </TouchableOpacity>
-                  )}
-                  <TouchableOpacity onPress={handleSortPress} style={tw`p-2`}>
+                    {isAdmin &&
+                        <Pressable
+                            onPress={() =>
+                                router.push({
+                                    pathname: "/institution/manage-invitations",
+                                    params: {
+                                        institutionId
+                                    },
+                                })
+                            }
+                           style={tw`px-2`}
+                        >
+                            <IconSymbol
+                                name="envelope.fill"
+                                size={20}
+                                color={theme.primary}
+                            />
+                        </Pressable>
+                    }
+                  <Pressable onPress={handleSortPress} style={tw`px-2`}>
                     <IconSymbol
                       name="arrow.up.arrow.down"
-                      size={24}
+                      size={20}
                       color={theme.text}
                     />
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
               </View>
 

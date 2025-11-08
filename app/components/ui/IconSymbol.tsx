@@ -51,6 +51,7 @@ const MAPPING = {
   'rectangle.portrait.on.rectangle.portrait':'content-copy',
   'hand.thumbsdown.fill':'thumb-down',
   'hand.thumbsup.fill':'thumb-up',
+  'envelope.fill':'mail',
 } as IconMapping;
 
 /**

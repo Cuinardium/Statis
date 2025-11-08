@@ -5,13 +5,17 @@ import {
 import tw from "twrnc";
 import { useState } from "react";
 import {
-  Text,
-  View,
-  TouchableOpacity,
-  Modal,
+    Text,
+    View,
+    TouchableOpacity,
+    Modal, Pressable, useColorScheme,
 } from "react-native";
 import Toast from 'react-native-toast-message';
 import { IconSymbol } from "../ui/IconSymbol";
+import {ThemedText} from "@/components/shared/ThemedText";
+import theme from "tailwindcss/defaultTheme";
+import {Colors} from "@/constants/Colors";
+import {SFSymbol} from "expo-symbols";
 
 // Component for individual member item
 export const MemberItem = ({
@@ -35,6 +39,9 @@ export const MemberItem = ({
   const [showPromoteModal, setShowPromoteModal] = useState(false);
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+    const colorScheme = useColorScheme();
+    const theme = Colors[colorScheme ?? "dark"];
 
   const updateMember = useUpdateInstitutionMember(
     () => {
@@ -92,23 +99,42 @@ export const MemberItem = ({
         return "Administrador";
       case "MEMBER":
         return "Miembro";
-      default:
-        return role;
     }
   };
 
   const getRoleColor = (role: string) => {
     switch (role) {
       case "CREATOR":
-        return "#fbbf24"; // bright amber/gold
+        return theme.yellow;
       case "ADMIN":
-        return "#3b82f6"; // blue
+        return theme.blue;
       case "MEMBER":
-        return "#10b981"; // emerald green
-      default:
-        return "#9ca3af"; // light gray
+        return theme.primary;
     }
   };
+
+    const getRoleBackgroundColor = (role: string) => {
+        switch (role) {
+            case "CREATOR":
+                return theme.yellowChipBackground;
+            case "ADMIN":
+                return theme.blueChipBackground;
+            case "MEMBER":
+                return theme.greenChipBackground;
+        }
+    };
+
+    const getRoleIcon = (role: string) => {
+        switch (role) {
+            case "CREATOR":
+                return "shield.fill";
+            case "ADMIN":
+                return "shield.fill";
+            case "MEMBER":
+                return "person.fill";
+        }
+    };
+
 
   const handlePromote = () => {
     const newRole = role === "MEMBER" ? "ADMIN" : "MEMBER";
@@ -152,51 +178,48 @@ export const MemberItem = ({
   const showDemoteButton = canDemote();
   const showDeleteButton = canDelete();
 
-  return (
+    return (
     <>
-      <View style={tw`flex-row items-center py-3 mb-2`}>
-        <View style={tw`flex-1`}>
-          <Text style={tw`text-white text-lg font-medium`}>{name}</Text>
-        </View>
+      <View style={tw`flex-row items-center py-2 mb-2`}>
+            <View style={[{backgroundColor: getRoleBackgroundColor(role)}, tw`px-1 py-1 rounded-lg mr-3`]}>
+              <IconSymbol name={getRoleIcon(role)!} color={getRoleColor(role)!} size={18}/>
+            </View>
+            <View style={tw`flex-1`}>
+              <ThemedText type={"body_01_sm"}>{name}</ThemedText>
+            </View>
 
-        <View style={tw`bg-gray-700 px-3 py-1 rounded-full mr-3`}>
-          <Text
-            style={[tw`text-xs font-medium`, { color: getRoleColor(role) }]}
-          >
-            {getRoleText(role)}
-          </Text>
-        </View>
+
 
         {/* Action Buttons */}
         <View style={tw`flex-row items-center`}>
           {/* Promote Button */}
           {showPromoteButton && (
-            <TouchableOpacity
+            <Pressable
               onPress={() => setShowPromoteModal(true)}
-              style={tw`p-2`}
+              style={tw`px-2`}
             >
-              <IconSymbol name="chevron.up" size={20} color="#22c55e" />
-            </TouchableOpacity>
+              <IconSymbol name="chevron.up" size={20} color={theme.primary} />
+            </Pressable>
           )}
 
           {/* Demote Button */}
           {showDemoteButton && (
-            <TouchableOpacity
+            <Pressable
               onPress={() => setShowPromoteModal(true)}
-              style={tw`p-2`}
+              style={tw`px-2`}
             >
-              <IconSymbol name="chevron.down" size={20} color="#f59e0b" />
-            </TouchableOpacity>
+              <IconSymbol name="chevron.down" size={20} color={theme.primary} />
+            </Pressable>
           )}
 
           {/* Delete Button */}
           {showDeleteButton && (
-            <TouchableOpacity
+            <Pressable
               onPress={() => setShowDeleteModal(true)}
-              style={tw`p-2`}
+              style={tw`px-2`}
             >
-              <IconSymbol name="xmark" size={20} color="#ef4444" />
-            </TouchableOpacity>
+              <IconSymbol name="xmark" size={20} color={theme.delete} />
+            </Pressable>
           )}
         </View>
       </View>
