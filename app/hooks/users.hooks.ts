@@ -1,7 +1,12 @@
 import { UsersService } from "@/api/users.service";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/constants/QueryKeys";
 import { MUTATION_KEYS } from "@/constants/MutationKeys";
+import { useAuth } from "@/providers/AuthProvider";
+import { useState } from "react";
+import { UserRecoveryService } from "@/services/userRecovery.service";
+import { logger } from "@/utils/logger";
+import Toast from "react-native-toast-message";
 
 export function useRegister(onSuccess?: () => void, onError?: (error: Error) => void) {
   return useMutation({
@@ -27,10 +32,15 @@ export function useUser(id: number) {
   });
 }
 
-export function useCurrentUser() {
+export function useCurrentUser(
+  enabled?: boolean,
+  retry?: boolean,
+) {
   return useQuery({
     queryKey: QUERY_KEYS.currentUser,
     queryFn: UsersService.getCurrentUser,
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    staleTime: 1000 * 60 * 60, // 60 minutes
+    enabled: enabled ?? true,
+    retry
   });
 }

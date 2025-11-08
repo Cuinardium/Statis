@@ -1,176 +1,215 @@
-import { EventsService } from '@/api/events.service';
-import { MUTATION_KEYS } from '@/constants/MutationKeys';
-import { QUERY_KEYS } from '@/constants/QueryKeys';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+// hooks/events.ts
+import { EventsService } from "@/api/events.service";
+import { CreateEventRequest, EventDto, UpdateEventRequest } from "@/api/types";
+import { MUTATION_KEYS } from "@/constants/MutationKeys";
+import { QUERY_KEYS } from "@/constants/QueryKeys";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
-// Your useMatchEvents hook is perfect, no changes needed.
+export type OptimisticEventDto = {
+  id?: number;                // server id (undefined for optimistic)
+  clientId?: string;          // client-side id to reconcile
+  __optimistic?: boolean;     // UI flag
+  __status?: "pending" | "pendingSync" | "synced";
+  // ... your real event fields
+  [k: string]: any;
+};
+
+// ---------- Helpers ----------
+const isNetworkError = (err: any) => {
+  if (err?.code === "ERR_NETWORK") return true;               // axios
+  if (err?.name === "TypeError" && !err?.response) return true; // fetch
+  if (err?.name === "AbortError") return true;
+  return false;
+};
+
+const getEventsKey = (institutionId: number, teamId: number, matchId: number) =>
+  QUERY_KEYS.matchEvents(institutionId, teamId, matchId);
+
+// ---------- Read ----------
 export function useMatchEvents(institutionId: number, teamId: number, matchId: number) {
-  const { data, isPending, error } = useQuery({
-    queryKey: QUERY_KEYS.matchEvents(institutionId, teamId, matchId),
+  const enabled = !!institutionId && !!teamId && !!matchId;
+
+  const { data, isPending, error } = useQuery<OptimisticEventDto[]>({
+    queryKey: getEventsKey(institutionId, teamId, matchId),
     queryFn: () => EventsService.getMatchEvents(institutionId, teamId, matchId),
-    enabled: !!institutionId && !!teamId && !!matchId
+    enabled,
+
+    // reduce auto refetch surprises (tune to taste)
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: true,
+    refetchInterval: false,
+    staleTime: 30_000,
+    gcTime: 5 * 60_000,
   });
 
   return {
-    events: data,
+    events: data ?? [],   // always an array for simpler UI
     isPending,
-    error
+    error,
   };
 }
 
-// --- MODIFIED ---
-export function useCreateEvent(onSuccess?: () => void, onError?: (error: Error) => void) {
+// ---------- Create ----------
+export function useCreateEvent(onSuccess?: () => void, onError?: (e: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: MUTATION_KEYS.createEvent,
-    mutationFn: ({ institutionId, teamId, matchId, data }: {
-      institutionId: number;
-      teamId: number;
-      matchId: number;
-      data: any;
-    }) => EventsService.createEvent(institutionId, teamId, matchId, data),
-    
-    // 1. Optimistic Update
-    onMutate: async (variables) => {
-      const { institutionId, teamId, matchId, data } = variables;
-      // Use the *exact* query key as your useQuery hook
-      const queryKey = QUERY_KEYS.matchEvents(institutionId, teamId, matchId);
+    // keep optimistic UI; don't roll back on transient failures
+    mutationFn: async ({ institutionId, teamId, matchId, data }: {
+      institutionId: number; teamId: number; matchId: number; data: CreateEventRequest;
+    }) => {
+      const created = await EventsService.createEvent(institutionId, teamId, matchId, data);
+      return { created, institutionId, teamId, matchId };
+    },
 
-      // Cancel any outgoing refetches
+    // 🔁 Retry on network errors and 5xx; stop on 4xx
+    retry: (failureCount, error: any) => {
+      const status = error?.response?.status as number | undefined;
+      const isNetwork = error?.code === "ERR_NETWORK" || (error?.name === "TypeError" && !error?.response);
+      if (isNetwork) return failureCount < 50;           // retry up to 50 times (tune)
+      if (status === undefined) return failureCount < 50; // unknown => retry
+      if (status >= 500) return failureCount < 50;        // 5xx => retry
+      return false;                                       // 4xx => no retry
+    },
+    retryDelay: (attempt) => Math.min(30_000, 1000 * 2 ** attempt), // exp backoff up to 30s
+
+    // --- optimistic insert ---
+    onMutate: async ({ institutionId, teamId, matchId, data }) => {
+      const queryKey = QUERY_KEYS.matchEvents(institutionId, teamId, matchId);
       await queryClient.cancelQueries({ queryKey });
 
-      // Snapshot the previous value
-      const previousEvents = queryClient.getQueryData(queryKey);
+      const previous = queryClient.getQueryData<any[]>(queryKey);
+      const optimistic = { ...data, __optimistic: true, __status: "pending" };
+      queryClient.setQueryData<any[]>(queryKey, (old) => ([...(old ?? []), optimistic]));
 
-      // Optimistically update to the new value
-      queryClient.setQueryData(queryKey, (old: any[] | undefined) => {
-        // Create a temporary event
-        const tempEvent = { ...data, tempId: Date.now() }; 
-        return [...(old || []), tempEvent];
-      });
+      return { queryKey, previous };
+    },
 
-      // Return a context object with the snapshot
-      return { previousEvents, queryKey };
+    // Only fires after all retries are exhausted
+    onError: (error, _vars, ctx) => {
+      // rollback only on definitive failure (4xx or max retries)
+      if (ctx?.previous) queryClient.setQueryData(ctx.queryKey, ctx.previous);
+      onError?.(error as Error);
     },
-    
-    // 2. Rollback on failure
-    onError: (error: Error, _variables, context) => {
-      // Rollback to the previous state
-      if (context?.previousEvents) {
-        queryClient.setQueryData(context.queryKey, context.previousEvents);
-      }
-      onError?.(error);
-    },
-    
-    // Call user's success callback on actual success
-    onSuccess: () => {
+
+    onSuccess: ({ created }, _vars, ctx) => {
+      if (!ctx) return;
+      const serverItem =  created;
+      const clockSeconds = serverItem.clockSeconds;
+
+      // replace optimistic with server item
+      queryClient.setQueryData<any[]>(ctx.queryKey, (old) =>
+        (old ?? []).map((e) =>
+          e.clockSeconds === clockSeconds ? { ...serverItem, __optimistic: false, __status: "synced" } : e
+        )
+      );
+
+      // refresh only if the screen is active
+      queryClient.invalidateQueries({ queryKey: ctx.queryKey, refetchType: "active" });
       onSuccess?.();
-    },
-
-    // 3. Always sync after success or error
-    onSettled: (_data, _error, _variables, context) => {
-      if (context) {
-        queryClient.invalidateQueries({ queryKey: context.queryKey });
-      }
     },
   });
 }
 
-// --- MODIFIED ---
-export function useUpdateEvent(onSuccess?: () => void, onError?: (error: Error) => void) {
+// ---------- Update ----------
+export function useUpdateEvent(onSuccess?: () => void, onError?: (e: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: MUTATION_KEYS.updateEvent,
-    mutationFn: ({ institutionId, teamId, matchId, eventId, data }: {
-      institutionId: number;
-      teamId: number;
-      matchId: number;
-      eventId: number;
-      data: any;
-    }) => EventsService.updateEvent(institutionId, teamId, matchId, eventId, data),
-    
-    onMutate: async (variables) => {
-      const { institutionId, teamId, matchId, eventId, data } = variables;
-      const queryKey = QUERY_KEYS.matchEvents(institutionId, teamId, matchId);
+    networkMode: "offlineFirst",
+    mutationFn: async ({
+      institutionId, teamId, matchId, eventId, data,
+    }: {
+      institutionId: number; teamId: number; matchId: number; eventId: number; data: UpdateEventRequest;
+    }) => {
+      const updated = await EventsService.updateEvent(institutionId, teamId, matchId, eventId, data);
+      return { updated, institutionId, teamId, matchId, eventId };
+    },
+    retry: false,
 
+    onMutate: async ({ institutionId, teamId, matchId, eventId, data }) => {
+      const queryKey = getEventsKey(institutionId, teamId, matchId);
       await queryClient.cancelQueries({ queryKey });
-      const previousEvents = queryClient.getQueryData(queryKey);
+      const previous = queryClient.getQueryData<OptimisticEventDto[]>(queryKey);
 
-      // Optimistically update the specific event
-      queryClient.setQueryData(queryKey, (old: any[] | undefined) => 
-        (old || []).map(event => 
-          // Assuming the event object has an 'id' property
-          event.id === eventId ? { ...event, ...data } : event
-        )
+      queryClient.setQueryData<OptimisticEventDto[]>(queryKey, (old) =>
+        (old ?? []).map(e => (e.id === eventId ? { ...e, ...data } : e))
       );
 
-      return { previousEvents, queryKey };
+      return { queryKey, previous, eventId };
     },
-    
-    onError: (error: Error, _variables, context) => {
-      if (context?.previousEvents) {
-        queryClient.setQueryData(context.queryKey, context.previousEvents);
+
+    onError: (error, _vars, ctx) => {
+      if (!ctx) return;
+      if (isNetworkError(error)) {
+        // keep optimistic edit; mark as pendingSync
+        queryClient.setQueryData<OptimisticEventDto[]>(ctx.queryKey, (old) =>
+          (old ?? []).map(e => (e.id === ctx.eventId ? { ...e, __status: "pendingSync" } : e))
+        );
+      } else {
+        queryClient.setQueryData(ctx.queryKey, ctx.previous);
       }
       onError?.(error);
     },
 
-    onSuccess: () => {
-      onSuccess?.();
-    },
+    onSuccess: ({ updated, institutionId, teamId, matchId, eventId }, _vars, ctx) => {
+      if (!ctx) return;
+      const queryKey = ctx.queryKey ?? getEventsKey(institutionId, teamId, matchId);
+      const serverItem: OptimisticEventDto = { ...( updated), __optimistic: false, __status: "synced" };
+      queryClient.setQueryData<OptimisticEventDto[]>(queryKey, (old) =>
+        (old ?? []).map(e => (e.id === eventId ? serverItem : e))
+      );
 
-    onSettled: (_data, _error, _variables, context) => {
-      if (context) {
-        queryClient.invalidateQueries({ queryKey: context.queryKey });
-      }
+      queryClient.invalidateQueries({ queryKey, refetchType: "active" });
+      onSuccess?.();
     },
   });
 }
 
-// --- MODIFIED ---
-export function useDeleteEvent(onSuccess?: () => void, onError?: (error: Error) => void) {
+// ---------- Delete ----------
+export function useDeleteEvent(onSuccess?: () => void, onError?: (e: Error) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: MUTATION_KEYS.deleteEvent,
-    mutationFn: ({ institutionId, teamId, matchId, eventId }: {
-      institutionId: number;
-      teamId: number;
-      matchId: number;
-      eventId: number;
-    }) => EventsService.deleteEvent(institutionId, teamId, matchId, eventId),
+    networkMode: "offlineFirst",
+    mutationFn: async ({
+      institutionId, teamId, matchId, eventId,
+    }: { institutionId: number; teamId: number; matchId: number; eventId: number; }) => {
+      await EventsService.deleteEvent(institutionId, teamId, matchId, eventId);
+      return { institutionId, teamId, matchId, eventId };
+    },
+    retry: false,
 
-    onMutate: async (variables) => {
-      const { institutionId, teamId, matchId, eventId } = variables;
-      const queryKey = QUERY_KEYS.matchEvents(institutionId, teamId, matchId);
-
+    onMutate: async ({ institutionId, teamId, matchId, eventId }) => {
+      const queryKey = getEventsKey(institutionId, teamId, matchId);
       await queryClient.cancelQueries({ queryKey });
-      const previousEvents = queryClient.getQueryData(queryKey);
+      const previous = queryClient.getQueryData<OptimisticEventDto[]>(queryKey);
 
-      // Optimistically filter out the deleted event
-      queryClient.setQueryData(queryKey, (old: any[] | undefined) => 
-        (old || []).filter(event => event.id !== eventId)
+      queryClient.setQueryData<OptimisticEventDto[]>(queryKey, (old) =>
+        (old ?? []).filter(e => e.id !== eventId)
       );
 
-      return { previousEvents, queryKey };
+      return { queryKey, previous, eventId };
     },
 
-    onError: (error: Error, _variables, context) => {
-      if (context?.previousEvents) {
-        queryClient.setQueryData(context.queryKey, context.previousEvents);
+    onError: (error, _vars, ctx) => {
+      if (!ctx) return;
+      if (isNetworkError(error)) {
+        // restore item visually (can't keep a deleted item optimistically if server didn't confirm)
+        queryClient.setQueryData(ctx.queryKey, ctx.previous);
+      } else {
+        queryClient.setQueryData(ctx.queryKey, ctx.previous);
       }
       onError?.(error);
     },
 
-    onSuccess: () => {
+    onSuccess: (_res, _vars, ctx) => {
+      if (!ctx) return;
+      queryClient.invalidateQueries({ queryKey: ctx.queryKey, refetchType: "active" });
       onSuccess?.();
-    },
-
-    onSettled: (_data, _error, _variables, context) => {
-      if (context) {
-        queryClient.invalidateQueries({ queryKey: context.queryKey });
-      }
     },
   });
 }
