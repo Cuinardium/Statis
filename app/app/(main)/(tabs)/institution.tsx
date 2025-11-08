@@ -44,7 +44,7 @@ export default function InstitutionScreen() {
 
   // Sorting modal state
   const [showSortModal, setShowSortModal] = useState(false);
-  const [sortBy, setSortBy] = useState<SortBy>("name");
+  const [sortBy, setSortBy] = useState<SortBy>("role");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
 
   // Team creation modal state
@@ -104,9 +104,7 @@ export default function InstitutionScreen() {
       let comparison = 0;
 
       if (sortBy === "name") {
-        // We'll need to get user names for sorting by name
-        // For now, sort by userId as a placeholder
-        comparison = a.userId - b.userId;
+        comparison = a.name.localeCompare(b.name)
       } else if (sortBy === "role") {
         const roleOrder = { CREATOR: 0, ADMIN: 1, MEMBER: 2 };
         comparison =
