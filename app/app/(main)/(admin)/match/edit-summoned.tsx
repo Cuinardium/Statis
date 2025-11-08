@@ -11,6 +11,7 @@ import {ThemedCard} from "@/components/shared/ThemedCard";
 import ThemedPlayerRow from "@/components/shared/ThemedPlayerRow";
 import {useTeamMembers} from "@/hooks/team-members.hooks";
 import { TeamMemberDto } from "@/api/types";
+import ThemedPlayerRowSkeleton from "@/components/shared/ThemedPlayerRowSkeleton";
 
 export default function MatchEditSummoned() {
     const router = useRouter();
@@ -49,14 +50,6 @@ export default function MatchEditSummoned() {
     }, [matchPlayers, teamMembers]);
 
 
-    if (isPendingTeamMembers || isPendingMatchPlayers) {
-        return (
-            <ThemedView style={tw`items-center justify-center`}>
-                <ThemedText type={"body_01"}>Cargando...</ThemedText>
-            </ThemedView>
-        );
-    }
-
     return (
         <ThemedView style={tw`px-6 pb-6`}>
 
@@ -72,53 +65,75 @@ export default function MatchEditSummoned() {
             <ThemedCard style={tw`flex-1 mb-1`}>
                 <View style={tw`flex-row justify-between items-center mb-1`}>
                     <ThemedText type={"subtitle"}>
-                        {`Convocados - ${matchPlayers?.length}/16`}
+                        { isPendingMatchPlayers ? 'Convocados - Cargando...' : `Convocados - ${matchPlayers?.length}/16`}
                     </ThemedText>
                 </View>
-                <FlatList
-                    data={matchPlayers}
-                    keyExtractor={(item) => item.userId.toString()}
-                    extraData={matchPlayers?.length}
-                    renderItem={({ item }) => (
-                        <ThemedPlayerRow
-                            icon={"clear"}
-                            iconColor={theme.delete}
-                            iconBackgroundColor={theme.redChipBackground}
-                            onPress={() => handleRemove(item.userId)}
-                            player={item}
-                        />
-                    )}
-                    showsVerticalScrollIndicator={true}
-                    style={tw`flex-1`}
-                />
-
+                {isPendingMatchPlayers ? (
+                  <FlatList
+                      data={[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}
+                      keyExtractor={(item) => item.toString()}
+                      renderItem={() => (
+                          <ThemedPlayerRowSkeleton />
+                      )}
+                      showsVerticalScrollIndicator={true}
+                      style={tw`flex-1`}
+                  />
+                ) : (
+                  <FlatList
+                      data={matchPlayers}
+                      keyExtractor={(item) => item.userId.toString()}
+                      extraData={matchPlayers?.length}
+                      renderItem={({ item }) => (
+                          <ThemedPlayerRow
+                              icon={"clear"}
+                              iconColor={theme.delete}
+                              iconBackgroundColor={theme.redChipBackground}
+                              onPress={() => handleRemove(item.userId)}
+                              player={item}
+                          />
+                      )}
+                      showsVerticalScrollIndicator={true}
+                      style={tw`flex-1`}
+                  />
+                )}
             </ThemedCard>
 
             <ThemedCard style={tw`flex-1 mt-1`}>
                 <View style={tw`flex-row justify-between items-center mb-1`}>
                     <ThemedText type={"subtitle"}>
-                        {`Fuera de lista - ${notSummoned.length}`}
+                        { isPendingTeamMembers ? 'Fuera de lista - Cargando...' : `Fuera de lista - ${notSummoned.length}`}
                     </ThemedText>
                 </View>
 
-                <FlatList
-                    data={notSummoned}
-                    keyExtractor={(item) => item.userId.toString()}
-                    extraData={notSummoned.length}
-                    renderItem={({ item }) => (
-                        <ThemedPlayerRow
-                            icon={"arrow-upward"}
-                            iconColor={theme.primary}
-                            iconBackgroundColor={theme.greenChipBackground}
-                            onPress={() => handleAdd(item.userId)}
-                            disabled={matchPlayers?.length! >= 16}
-                            player={item}
-                        />
-                    )}
-                    showsVerticalScrollIndicator={true}
-                    style={tw`flex-1`}
-                />
-
+                {isPendingTeamMembers ? (
+                  <FlatList
+                      data={[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}
+                      keyExtractor={(item) => item.toString()}
+                      renderItem={() => (
+                          <ThemedPlayerRowSkeleton />
+                      )}
+                      showsVerticalScrollIndicator={true}
+                      style={tw`flex-1`}
+                  />
+                ) : (
+                  <FlatList
+                      data={notSummoned}
+                      keyExtractor={(item) => item.userId.toString()}
+                      extraData={notSummoned.length}
+                      renderItem={({ item }) => (
+                          <ThemedPlayerRow
+                              icon={"arrow-upward"}
+                              iconColor={theme.primary}
+                              iconBackgroundColor={theme.greenChipBackground}
+                              onPress={() => handleAdd(item.userId)}
+                              disabled={matchPlayers?.length! >= 16}
+                              player={item}
+                          />
+                      )}
+                      showsVerticalScrollIndicator={true}
+                      style={tw`flex-1`}
+                  />
+                )}
             </ThemedCard>
         </ThemedView>
     );

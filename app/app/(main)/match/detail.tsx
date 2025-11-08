@@ -15,6 +15,7 @@ import ThemedPlayerRow from "@/components/shared/ThemedPlayerRow";
 import {useUserRole} from "@/hooks/institution-members.hooks";
 import { parseLocalDateTime } from "@/utils/dateUtils";
 import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
+import ThemedPlayerRowSkeleton from "@/components/shared/ThemedPlayerRowSkeleton";
 
 export default function MatchDetailScreen() {
     const router = useRouter();
@@ -28,7 +29,7 @@ export default function MatchDetailScreen() {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
 
-    if (isPendingUserRole || isPendingUser || isPendingMatch || isPendingTeams || isPendingMatchPlayers) {
+    if (isPendingUserRole || isPendingUser || isPendingMatch || isPendingTeams) {
         return (
             <ThemedView style={tw`items-center justify-center`}>
                 <ThemedText type={"body_01"} >Cargando...</ThemedText>
@@ -112,7 +113,19 @@ export default function MatchDetailScreen() {
                     </View>
 
                     {/*TODO: no me convence q no este centrado - entre otras cosas*/}
-                    {matchPlayers?.length === 0 ? (
+                    {isPendingMatchPlayers ? 
+                      (
+                        <FlatList
+                            data={[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}
+                            keyExtractor={(item) => item.toString()}
+                            renderItem={() => (
+                                <ThemedPlayerRowSkeleton />
+                            )}
+                            showsVerticalScrollIndicator={true}
+                            style={tw`flex-1`}
+                        />
+                    )
+                      : matchPlayers?.length === 0 ? (
                         <View style={tw`flex-1 items-center justify-center`}>
                             <IconSymbol name="rectangle.3.group" size={64} color={theme.icon} />
                             <ThemedText type={"body_01_sm"}>

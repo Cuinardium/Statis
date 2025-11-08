@@ -1,9 +1,8 @@
-import {View, Animated, Easing, Pressable, useColorScheme, GestureResponderEvent} from "react-native";
+import {View, Pressable, useColorScheme, GestureResponderEvent} from "react-native";
 import tw from "twrnc";
 import {ThemedText} from "@/components/shared/ThemedText";
 import {Colors} from "@/constants/Colors";
 import {ThemedCard} from "@/components/shared/ThemedCard";
-import {useEffect, useRef} from "react";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import {IconSymbol} from "@/components/ui/IconSymbol";
 import { AssignmentDto, TeamMemberDto } from "@/api/types";
@@ -28,34 +27,6 @@ export default function ThemedPlayerRow({
                                        }: ThemedPlayerRowProps) {
     const colorScheme = useColorScheme()
     const theme = Colors[colorScheme ?? "dark"];
-
-    const SkeletonOpacityStart = 1
-    const SkeletonOpacityTarget = 0.15
-    const SkeletonAnimationTime = 2000
-    const fadeAnim = useRef(new Animated.Value(SkeletonOpacityStart)).current; // Initial value for opacity
-
-    const fadeIn = () => {
-        const animate = () => {
-            Animated.sequence([
-                Animated.timing(fadeAnim, {
-                    toValue: SkeletonOpacityTarget,
-                    duration: SkeletonAnimationTime,
-                    easing: Easing.inOut(Easing.ease),
-                    useNativeDriver: true,
-                }),
-                Animated.timing(fadeAnim, {
-                    toValue: SkeletonOpacityStart,
-                    duration: SkeletonAnimationTime,
-                    easing: Easing.inOut(Easing.ease),
-                    useNativeDriver: true,
-                }),
-            ]).start(() => animate()); // recursively call itself, no reset jump
-        };
-
-        animate();
-    };
-
-    useEffect(fadeIn);
 
     const playerIcon = player.teamRole === "PLAYER"? "figure.handball.circle.fill" :"hands.and.sparkles";
     const playerIconBackground = player.teamRole === "PLAYER" ? theme.greenChipBackground : theme.blueChipBackground;

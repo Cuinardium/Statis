@@ -1,5 +1,4 @@
 // lib/axios.ts
-import { logger } from '@/utils/logger';
 import axios from 'axios';
 import { getAuth, signOut } from 'firebase/auth';
 
