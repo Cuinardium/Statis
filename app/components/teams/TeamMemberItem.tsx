@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import {
-  View,
-  Text,
-  TouchableOpacity,
-  Modal,
+    View,
+    Text,
+    TouchableOpacity,
+    Modal, useColorScheme, Pressable,
 } from "react-native";
 import Toast from 'react-native-toast-message';
 import tw from "twrnc";
@@ -11,6 +11,8 @@ import { useDeleteTeamMember } from "@/hooks/team-members.hooks";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import { EditTeamMemberModal } from "./EditTeamMemberModal";
 import { TeamRole } from "@/api/types";
+import {ThemedText} from "@/components/shared/ThemedText";
+import {Colors} from "@/constants/Colors";
 
 // Team member item component
 export const TeamMemberItem = ({
@@ -54,6 +56,8 @@ export const TeamMemberItem = ({
       });
     },
   );
+    const colorScheme = useColorScheme();
+    const theme = Colors[colorScheme ?? 'dark'];
 
   const getRoleText = (role: string) => {
     switch (role) {
@@ -69,11 +73,9 @@ export const TeamMemberItem = ({
   const getRoleColor = (role: string) => {
     switch (role) {
       case "PLAYER":
-        return "#10b981"; // emerald green
+        return theme.greenChipBackground; // emerald green
       case "GOALKEEPER":
-        return "#3b82f6"; // blue
-      default:
-        return "#9ca3af"; // light gray
+        return theme.blueChipBackground; // blue
     }
   };
 
@@ -104,41 +106,41 @@ export const TeamMemberItem = ({
     <>
       <View style={tw`flex-row items-center py-3 mb-2`}>
         <View style={tw`w-8 items-center`}>
-          <Text style={tw`text-white text-lg font-bold`}>{shirtNumber}</Text>
+            <ThemedText type={"subtitle"} style={tw`font-bold`} >{shirtNumber}</ThemedText>
         </View>
 
-        <View style={tw`flex-1 ml-4`}>
-          <Text style={tw`text-white text-lg font-medium`}>{name}</Text>
+        <View style={tw`flex-1 ml-2`}>
+            <ThemedText type={"subtitle"} style={tw`font-bold`}>{name}</ThemedText>
         </View>
 
-        <View style={tw`bg-gray-700 px-3 py-1 rounded-full mr-3`}>
-          <Text
-            style={[tw`text-xs font-medium`, { color: getRoleColor(teamRole) }]}
+          <View
+              style={[{backgroundColor: getRoleColor(teamRole)}, tw`rounded-lg ml-1`]}
           >
-            {getRoleText(teamRole)}
-          </Text>
-        </View>
+              <ThemedText type={"body_01_sm"} style={tw`mx-2`}>
+                  {getRoleText(teamRole)}
+              </ThemedText>
+          </View>
 
         {/* Action Buttons */}
         <View style={tw`flex-row items-center`}>
           {/* Edit Button */}
           {showEditButton && (
-            <TouchableOpacity
+            <Pressable
               onPress={() => setShowEditModal(true)}
               style={tw`p-2`}
             >
-              <IconSymbol name="pencil" size={20} color="#22c55e" />
-            </TouchableOpacity>
+              <IconSymbol name="pencil" size={20} color={theme.primary} />
+            </Pressable>
           )}
 
           {/* Delete Button */}
           {showDeleteButton && (
-            <TouchableOpacity
+            <Pressable
               onPress={() => setShowDeleteModal(true)}
               style={tw`p-2`}
             >
-              <IconSymbol name="xmark" size={20} color="#ef4444" />
-            </TouchableOpacity>
+              <IconSymbol name="xmark" size={20} color={theme.delete} />
+            </Pressable>
           )}
         </View>
       </View>
