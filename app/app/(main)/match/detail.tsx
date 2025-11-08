@@ -129,7 +129,7 @@ export default function MatchDetailScreen() {
                             data={matchPlayers}
                             keyExtractor={(item) => item.userId.toString()}
                             renderItem={({ item }) => (
-                                <ThemedPlayerRow teamId={+teamId} playerId={item.userId} />
+                                <ThemedPlayerRow player={item} />
                             )}
                             showsVerticalScrollIndicator={true}
                             style={tw`flex-1`}

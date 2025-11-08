@@ -26,7 +26,6 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
     private AssignmentRepository assignmentRepository;
 
     private static final LocalDateTime FUTURE_DATETIME = LocalDateTime.now().plusDays(1);
-    private static final LocalDateTime PAST_DATETIME = LocalDateTime.now().minusDays(1);
     private static final int MAX_ASSIGNMENTS = 16;
 
     // ---------------------------------------------------------------------------------------
@@ -219,6 +218,8 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
             assertThat(response.getBody()).isNotNull();
             assertThat(response.getBody().getMatchId()).isEqualTo(matchId);
             assertThat(response.getBody().getUserId()).isEqualTo(playerId);
+            assertThat(response.getBody().getTeamRole()).isEqualTo(TeamRole.PLAYER);
+            assertThat(response.getBody().getShirtNumber()).isEqualTo(10);
 
             // Verify assignment was created in database
             var assignments = assignmentRepository.findByMatchId(matchId, Pageable.unpaged());
@@ -226,6 +227,8 @@ class AssignmentIntegrationTest extends IntegrationTestBase {
             var assignment = assignments.getContent().getFirst();
             assertThat(assignment.getMatch().getId()).isEqualTo(matchId);
             assertThat(assignment.getUser().getId()).isEqualTo(playerId);
+            assertThat(assignment.getTeamRole()).isEqualTo(TeamRole.PLAYER);
+            assertThat(assignment.getShirtNumber()).isEqualTo(10);
         }
     }
 

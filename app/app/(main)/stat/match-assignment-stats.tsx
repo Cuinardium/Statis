@@ -14,7 +14,7 @@ import { FoulStats } from '@/components/stats/FoulStats';
 import { TurnoverStats } from '@/components/stats/TurnoverStats';
 import { StatsFallback } from '@/components/stats/StatsFallback';
 import { IconSymbol } from '@/components/ui/IconSymbol';
-import { useTeamMembers } from '@/hooks/team-members.hooks';
+import { useMatchPlayers } from '@/hooks/matches.hooks';
 
 export default function MatchAssignmentStatsScreen() {
   const router = useRouter();
@@ -31,12 +31,12 @@ export default function MatchAssignmentStatsScreen() {
   const institutionId = params.institutionId ? parseInt(params.institutionId) : 0;
 
   const { stats, isPending, error } = useMatchAssignmentStats(institutionId, teamId, matchId, playerId);
-  const { data: teamMembers } = useTeamMembers(teamId);
+  const { matchPlayers: matchPlayers , isPending: isLoadingMatchPlayers } = useMatchPlayers(teamId, matchId);
 
   // Get team member info for shirt number and role
-  const player = teamMembers?.find((member: { userId: number; shirtNumber: number; teamRole: string }) => member.userId === playerId);
+  const player = matchPlayers?.find((member: { userId: number; shirtNumber: number; teamRole: string }) => member.userId === playerId);
 
-  if (isPending  || !stats) {
+  if (isPending || isLoadingMatchPlayers || !stats) {
     return (
       <ThemedView style={tw`flex-1 items-center justify-center`}>
         <ThemedText type={"body_01"} >Cargando estadísticas del jugador...</ThemedText>

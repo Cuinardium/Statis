@@ -1,6 +1,5 @@
 import { TeamMembersService } from "@/api/team-members.service";
-import { MatchesService } from "@/api/matches.service";
-import {useMutation, useQuery, useQueryClient, UseQueryResult} from "@tanstack/react-query";
+import {useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/constants/QueryKeys";
 import { MUTATION_KEYS } from "@/constants/MutationKeys";
 import {useUserInstitution} from "@/hooks/institutions.hooks";
@@ -33,33 +32,6 @@ export type PlayerDetailed = {
   name: string;
   birthDate: string;
   teamRole: "PLAYER" | "GOALKEEPER";
-}
-
-export function useMatchAssignedPlayersWithDetails(teamId: number | undefined | null, matchId: number | undefined | null) : UseQueryResult<PlayerDetailed[], Error> {
-  const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
-
-  return useQuery({
-    queryKey: ['match-assigned-players-with-details', institutionId, teamId, matchId],
-    queryFn: async () => {
-      if (!institutionId) throw new Error('Institution ID required');
-      
-      // Get players assigned to the match
-      const matchAssignments = await MatchesService.getMatchPlayers(institutionId, teamId!, matchId!);
-      const assignedUserIds = matchAssignments.map((assignment: any) => assignment.userId);
-      
-      // Get team members to get shirt numbers
-      const teamMembers = await TeamMembersService.getTeamMembers(institutionId, teamId!);
-      
-      // Filter team members to only those assigned to the match
-      const assignedTeamMembers = teamMembers.filter(member => 
-        assignedUserIds.includes(member.userId)
-      );
-      
-      return assignedTeamMembers;
-    },
-    enabled: !!institutionId && !isPendingInstitution && !!teamId && !!matchId,
-    staleTime: 1000 * 60 * 5, // 5 minutes
-  });
 }
 
 export function useAddTeamMember(onSuccess?: () => void, onError?: (error: Error) => void) {

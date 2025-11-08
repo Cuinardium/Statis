@@ -2,7 +2,7 @@ import { MatchesService } from "@/api/matches.service";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/constants/QueryKeys";
 import { MUTATION_KEYS } from "@/constants/MutationKeys";
-import { useTeamsByInstitution, useUserTeams } from "@/hooks/teams.hooks";
+import { useTeamsByInstitution } from "@/hooks/teams.hooks";
 import { useUserInstitution } from "@/hooks/institutions.hooks";
 
 export function useMatch(institutionId: number, teamId: number, matchId: number) {
@@ -139,16 +139,12 @@ export function useDeleteMatch(onSuccess?: () => void, onError?: (error: Error) 
   });
 }
 
-export function useMatchPlayers(teamId: number, matchId: number, params?: {
-  page?: number;
-  size?: number;
-  userId?: number;
-}) {
+export function useMatchPlayers(teamId: number | null, matchId: number | null) {
   const { institutionId, isPending: isPendingInstitution } = useUserInstitution();
 
   const matchPlayersQuery = useQuery({
-    queryKey: QUERY_KEYS.matchPlayers(matchId, teamId, institutionId!),
-    queryFn: () => MatchesService.getMatchPlayers(institutionId!, teamId, matchId),
+    queryKey: QUERY_KEYS.matchPlayers(matchId!, teamId!, institutionId!),
+    queryFn: () => MatchesService.getMatchPlayers(institutionId!, teamId!, matchId!),
     enabled: !!institutionId && !isPendingInstitution && !!teamId && !!matchId,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });

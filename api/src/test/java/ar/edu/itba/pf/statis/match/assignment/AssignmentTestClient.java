@@ -3,7 +3,6 @@ package ar.edu.itba.pf.statis.match.assignment;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignPlayerRequest;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentDto;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentQuery;
-import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentResponseDto;
 import ar.edu.itba.pf.statis.match.dto.CreateMatchRequest;
 import ar.edu.itba.pf.statis.match.dto.MatchDto;
 import ar.edu.itba.pf.statis.testsupport.util.AssignmentSliceResponse;
@@ -28,7 +27,7 @@ public class AssignmentTestClient {
     @Autowired
     private TestRestTemplate restTemplate;
 
-    public ResponseEntity<AssignmentResponseDto> assignPlayerToMatch(
+    public ResponseEntity<AssignmentDto> assignPlayerToMatch(
             String token, long institutionId, long teamId, long matchId, AssignPlayerRequest body) {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(token);
@@ -36,7 +35,7 @@ public class AssignmentTestClient {
         return restTemplate.postForEntity(
                 "/institutions/" + institutionId + "/teams/" + teamId + "/matches/" + matchId + "/players",
                 new HttpEntity<>(body, headers),
-                AssignmentResponseDto.class);
+                AssignmentDto.class);
     }
 
     public ResponseEntity<List<AssignmentDto>> getMatchPlayers(

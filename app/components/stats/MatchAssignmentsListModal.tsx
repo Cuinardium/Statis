@@ -9,7 +9,6 @@ import {
 import tw from "twrnc";
 import { ThemedText } from "@/components/shared/ThemedText";
 import { useMatchPlayers } from "@/hooks/matches.hooks";
-import { useTeamMembers } from "@/hooks/team-members.hooks";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 
 interface MatchAssignmentsListModalProps {
@@ -98,7 +97,6 @@ export const MatchAssignmentsListModal: React.FC<
     teamId,
     matchId,
   );
-  const { data: teamMembers } = useTeamMembers(teamId);
 
   const handleAssignmentPress = (playerId: number) => {
     onClose();
@@ -109,29 +107,8 @@ export const MatchAssignmentsListModal: React.FC<
     }, 100);
   };
 
-  // Combine match assignments with team member info
-  const enrichedAssignments = assignments?.map(
-    (assignment: { userId: number }) => {
-      const teamMember = teamMembers?.find(
-        (member: {
-          userId: number;
-          name: string;
-          birthDate: string;
-          shirtNumber: number;
-          teamRole: "PLAYER" | "GOALKEEPER";
-        }) => member.userId === assignment.userId,
-      );
-      return {
-        userId: assignment.userId,
-        shirtNumber: teamMember?.shirtNumber || 0,
-        name: teamMember?.name || "Desconocido",
-        birthDate: teamMember?.birthDate || "Desconocido",
-        teamRole: teamMember?.teamRole || ("PLAYER" as const),
-      };
-    },
-  );
 
-  let sortedAssignments = enrichedAssignments?.sort(
+  let sortedAssignments = assignments?.sort(
     (a: { shirtNumber: number }, b: { shirtNumber: number }) =>
       a.shirtNumber - b.shirtNumber,
   );

@@ -9,14 +9,18 @@ import ar.edu.itba.pf.statis.match.Match;
 import ar.edu.itba.pf.statis.match.MatchService;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignPlayerRequest;
 import ar.edu.itba.pf.statis.match.assignment.dto.AssignmentQuery;
+import ar.edu.itba.pf.statis.match.assignment.exception.MaxAssignedPlayersExceededException;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerAlreadyAssignedException;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotAssignedException;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotTeamMemberException;
 import ar.edu.itba.pf.statis.match.exception.MatchNotFoundException;
-import ar.edu.itba.pf.statis.match.exception.PastMatchModificationException;
 import ar.edu.itba.pf.statis.team.Team;
 import ar.edu.itba.pf.statis.team.TeamService;
 import ar.edu.itba.pf.statis.team.exception.TeamNotFoundException;
+import ar.edu.itba.pf.statis.team.membership.TeamMember;
+import ar.edu.itba.pf.statis.team.membership.TeamMemberId;
+import ar.edu.itba.pf.statis.team.membership.TeamMemberService;
+import ar.edu.itba.pf.statis.team.membership.TeamRole;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
 import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
@@ -51,7 +55,6 @@ public class AssignmentServiceImplTest {
     private static final String TEST_OPPONENT = "Test Opponent";
     private static final String TEST_LOCATION = "Test Location";
     private static final LocalDateTime FUTURE_DATETIME = LocalDateTime.now().plusDays(1);
-    private static final LocalDateTime PAST_DATETIME = LocalDateTime.now().minusDays(1);
     private static final Long MAX_ASSIGNMENTS = 16L;
 
     @Mock
@@ -59,6 +62,9 @@ public class AssignmentServiceImplTest {
 
     @Mock
     private TeamService teamService;
+
+    @Mock
+    private TeamMemberService teamMemberService;
 
     @Mock
     private AccessControlService accessControlService;
@@ -85,6 +91,14 @@ public class AssignmentServiceImplTest {
         return match;
     }
 
+    private TeamMember createTestTeamMember(Long userId) {
+        TeamMember teamMember = new TeamMember();
+        teamMember.setId(new TeamMemberId());
+        teamMember.setTeamRole(TeamRole.PLAYER);
+        teamMember.setShirtNumber(1);
+        return teamMember;
+    }
+
     private User createTestUser() {
         User user = new User();
         user.setId(TEST_PLAYER_ID);
@@ -105,14 +119,14 @@ public class AssignmentServiceImplTest {
                 .thenReturn(true);
         Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
                 .thenReturn(Optional.of(match));
-        Mockito.when(accessControlService.isTeamMember(TEST_PLAYER_ID, TEST_TEAM_ID))
-                .thenReturn(true);
+        Mockito.when(teamMemberService.getTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_PLAYER_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(createTestTeamMember(TEST_PLAYER_ID)));
         Mockito.when(assignmentRepository.existsByMatchIdAndUserId(TEST_MATCH_ID, TEST_PLAYER_ID))
                 .thenReturn(false);
         Mockito.when(assignmentRepository.countByMatchId(TEST_MATCH_ID)).thenReturn(MAX_ASSIGNMENTS);
 
         assertThrows(
-                ar.edu.itba.pf.statis.match.assignment.exception.MaxAssignedPlayersExceededException.class,
+                MaxAssignedPlayersExceededException.class,
                 () -> assignmentService.assignPlayerToMatch(
                         TEST_INSTITUTION_ID,
                         TEST_TEAM_ID,
@@ -135,8 +149,8 @@ public class AssignmentServiceImplTest {
                 .thenReturn(true);
         Mockito.when(matchService.getMatchById(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
                 .thenReturn(Optional.of(match));
-        Mockito.when(accessControlService.isTeamMember(TEST_PLAYER_ID, TEST_TEAM_ID))
-                .thenReturn(true);
+        Mockito.when(teamMemberService.getTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_PLAYER_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(createTestTeamMember(TEST_PLAYER_ID)));
         Mockito.when(assignmentRepository.existsByMatchIdAndUserId(TEST_MATCH_ID, TEST_PLAYER_ID))
                 .thenReturn(false);
         Mockito.when(assignmentRepository.countByMatchId(TEST_MATCH_ID)).thenReturn(15L);
@@ -238,8 +252,8 @@ public class AssignmentServiceImplTest {
                 matchService.getMatchById(
                         TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
                 .thenReturn(Optional.of(match));
-        Mockito.when(accessControlService.isTeamMember(TEST_PLAYER_ID, TEST_TEAM_ID))
-                .thenReturn(false);
+        Mockito.when(teamMemberService.getTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_PLAYER_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.empty());
 
         assertThrows(
                 PlayerNotTeamMemberException.class,
@@ -267,8 +281,8 @@ public class AssignmentServiceImplTest {
                 matchService.getMatchById(
                         TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
                 .thenReturn(Optional.of(match));
-        Mockito.when(accessControlService.isTeamMember(TEST_PLAYER_ID, TEST_TEAM_ID))
-                .thenReturn(true);
+        Mockito.when(teamMemberService.getTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_PLAYER_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(createTestTeamMember(TEST_PLAYER_ID)));
         Mockito.when(assignmentRepository.existsByMatchIdAndUserId(TEST_MATCH_ID, TEST_PLAYER_ID))
                 .thenReturn(true);
 
@@ -298,8 +312,8 @@ public class AssignmentServiceImplTest {
                 matchService.getMatchById(
                         TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
                 .thenReturn(Optional.of(match));
-        Mockito.when(accessControlService.isTeamMember(TEST_PLAYER_ID, TEST_TEAM_ID))
-                .thenReturn(true);
+        Mockito.when(teamMemberService.getTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_PLAYER_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(createTestTeamMember(TEST_PLAYER_ID)));
         Mockito.when(assignmentRepository.existsByMatchIdAndUserId(TEST_MATCH_ID, TEST_PLAYER_ID))
                 .thenReturn(false);
         Mockito.when(userService.getUserById(TEST_PLAYER_ID, TEST_ADMIN_ID))
@@ -332,8 +346,8 @@ public class AssignmentServiceImplTest {
                 matchService.getMatchById(
                         TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_MATCH_ID, TEST_ADMIN_ID))
                 .thenReturn(Optional.of(match));
-        Mockito.when(accessControlService.isTeamMember(TEST_PLAYER_ID, TEST_TEAM_ID))
-                .thenReturn(true);
+        Mockito.when(teamMemberService.getTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_PLAYER_ID, TEST_ADMIN_ID))
+                .thenReturn(Optional.of(createTestTeamMember(TEST_PLAYER_ID)));
         Mockito.when(assignmentRepository.existsByMatchIdAndUserId(TEST_MATCH_ID, TEST_PLAYER_ID))
                 .thenReturn(false);
         Mockito.when(userService.getUserById(TEST_PLAYER_ID, TEST_ADMIN_ID))

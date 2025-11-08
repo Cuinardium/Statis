@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { teamRoleSchema } from './common.schemas';
 
 export const createMatchRequestSchema = z.object({
   opponent: z.string()
@@ -38,6 +39,10 @@ export const matchDtoSchema = z.object({
 export const assignmentDtoSchema = z.object({
   matchId: z.number(),
   userId: z.number(),
+  name: z.string(),
+  birthDate: z.string(),
+  shirtNumber: z.number(),
+  teamRole: teamRoleSchema,
   url: z.string()
 });
 

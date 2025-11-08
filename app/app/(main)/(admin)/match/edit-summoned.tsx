@@ -10,11 +10,12 @@ import {ThemedView} from "@/components/shared/ThemedView";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import ThemedPlayerRow from "@/components/shared/ThemedPlayerRow";
 import {useTeamMembers} from "@/hooks/team-members.hooks";
+import { TeamMemberDto } from "@/api/types";
 
 export default function MatchEditSummoned() {
     const router = useRouter();
 
-    const [notSummoned, setNotSummoned] = useState<number[]>([]);
+    const [notSummoned, setNotSummoned] = useState<TeamMemberDto[]>([]);
 
     const {institutionId, teamId, matchId} = useLocalSearchParams();
     const {matchPlayers, isPending: isPendingMatchPlayers} = useMatchPlayers(+teamId, +matchId);
@@ -42,9 +43,7 @@ export default function MatchEditSummoned() {
         const summonedIds = new Set(summonedList);
 
         // If you have all players:
-        const notSummonedList = teamMembers
-            .filter(p => !summonedIds.has(p.userId))
-            .map(p => (p.userId));
+        const notSummonedList = teamMembers.filter(p => !summonedIds.has(p.userId));
 
         setNotSummoned(notSummonedList);
     }, [matchPlayers, teamMembers]);
@@ -86,8 +85,7 @@ export default function MatchEditSummoned() {
                             iconColor={theme.delete}
                             iconBackgroundColor={theme.redChipBackground}
                             onPress={() => handleRemove(item.userId)}
-                            teamId={+teamId}
-                            playerId={item.userId}
+                            player={item}
                         />
                     )}
                     showsVerticalScrollIndicator={true}
@@ -105,17 +103,16 @@ export default function MatchEditSummoned() {
 
                 <FlatList
                     data={notSummoned}
-                    keyExtractor={(item) => item.toString()}
+                    keyExtractor={(item) => item.userId.toString()}
                     extraData={notSummoned.length}
                     renderItem={({ item }) => (
                         <ThemedPlayerRow
                             icon={"arrow-upward"}
                             iconColor={theme.primary}
                             iconBackgroundColor={theme.greenChipBackground}
-                            onPress={() => handleAdd(item)}
+                            onPress={() => handleAdd(item.userId)}
                             disabled={matchPlayers?.length! >= 16}
-                            teamId={+teamId}
-                            playerId={item}
+                            player={item}
                         />
                     )}
                     showsVerticalScrollIndicator={true}

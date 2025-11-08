@@ -10,7 +10,7 @@ import {ThemedView} from '@/components/shared/ThemedView';
 import {ThemedConfirmationModal} from '@/components/shared/ThemedConfirmationModal';
 import {HalftimeStatsModal} from '@/components/stats/HalftimeStatsModal';
 import {useCreateEvent, useDeleteEvent, useMatchEvents, useUpdateEvent} from '@/hooks/events.hooks';
-import {PlayerDetailed, useMatchAssignedPlayersWithDetails} from '@/hooks/team-members.hooks';
+import {PlayerDetailed } from '@/hooks/team-members.hooks';
 import type {
     CreateEventParticipantRequest,
     CreateEventRequest,
@@ -31,6 +31,7 @@ import PauseModal from "@/components/input/PauseModal";
 import {Player} from "@/app/(main)/input/types";
 import PlayerSelector from "@/components/input/PlayerSelector";
 import Menus, {ATTACK_ACTIONS, DEFENSE_ACTIONS, MENU} from "@/components/input/Menus";
+import { useMatchPlayers } from '@/hooks/matches.hooks';
 
 type EventParticipant = CreateEventParticipantRequest & {
     displayName?: string; // For UI display
@@ -127,7 +128,7 @@ export default function MatchInputScreen() {
     const [awayScore, setAwayScore] = useState(0);
 
     // Players state - using hooks (only players assigned to the match)
-    const { data: ourPlayers, isPending: isLoadingPlayers } = useMatchAssignedPlayersWithDetails(
+    const { matchPlayers: ourPlayers, isPending: isLoadingPlayers } = useMatchPlayers(
         teamId,
         matchId
     );

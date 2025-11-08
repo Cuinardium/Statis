@@ -4,14 +4,13 @@ import {ThemedText} from "@/components/shared/ThemedText";
 import {Colors} from "@/constants/Colors";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import {useEffect, useRef} from "react";
-import {useTeamMember} from "@/hooks/team-members.hooks";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import {IconSymbol} from "@/components/ui/IconSymbol";
+import { AssignmentDto, TeamMemberDto } from "@/api/types";
 
 
 type ThemedPlayerRowProps = {
-    teamId: number;
-    playerId: number;
+    player: AssignmentDto | TeamMemberDto;
     icon?: keyof typeof MaterialIcons.glyphMap;
     iconColor?: string;
     iconBackgroundColor?: string;
@@ -20,8 +19,7 @@ type ThemedPlayerRowProps = {
 };
 
 export default function ThemedPlayerRow({
-                                            teamId,
-                                            playerId,
+                                            player,
                                             icon,
                                             iconColor,
                                             iconBackgroundColor,
@@ -35,8 +33,6 @@ export default function ThemedPlayerRow({
     const SkeletonOpacityTarget = 0.15
     const SkeletonAnimationTime = 2000
     const fadeAnim = useRef(new Animated.Value(SkeletonOpacityStart)).current; // Initial value for opacity
-    const {data:teamMember, isPending:isPendingTeamMember} = useTeamMember(teamId, playerId);
-
 
     const fadeIn = () => {
         const animate = () => {
@@ -61,28 +57,8 @@ export default function ThemedPlayerRow({
 
     useEffect(fadeIn);
 
-    if(isPendingTeamMember) {
-        // skeleton
-        return (
-            <ThemedCard style={[{}, tw`mb-1 px-3 py-3`]}>
-                <View style={tw`flex-row items-center justify-between`}>
-                    <View style={tw`flex-row items-center`}>
-                        <Animated.View style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground}, tw`w-8 h-8 rounded-md`]}/>
-                        <Animated.View style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground }, tw`ml-2 w-6 h-6 rounded-lg`]}/>
-                        <View style={tw`w-2`}/>
-                    <Animated.View style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground }, tw`w-6/10 h-6 rounded-xl`]}/>
-                    </View>
-                        {onPress &&
-                    <View>
-                        <Animated.View style={[{ opacity: fadeAnim, backgroundColor: theme.skeletonBackground }, tw`w-8 h-8 rounded-md`]}/>
-                    </View>}
-                </View>
-            </ThemedCard>
-        );
-    }
-
-    const playerIcon = teamMember?.teamRole === "PLAYER"? "figure.handball.circle.fill" :"hands.and.sparkles";
-    const playerIconBackground = teamMember?.teamRole === "PLAYER" ? theme.greenChipBackground : theme.blueChipBackground;
+    const playerIcon = player.teamRole === "PLAYER"? "figure.handball.circle.fill" :"hands.and.sparkles";
+    const playerIconBackground = player.teamRole === "PLAYER" ? theme.greenChipBackground : theme.blueChipBackground;
 
     return (
         <ThemedCard style={tw`flex-row justify-between py-3 px-2 my-1 items-center`}>
@@ -90,7 +66,7 @@ export default function ThemedPlayerRow({
                 <View style={[{backgroundColor: playerIconBackground}, tw`mx-1 p-2 rounded-md`]}>
                     <IconSymbol name={playerIcon} size={16} color={theme.onPrimary} />
                 </View>
-                <ThemedText type={"body_01_sm"}> {`${teamMember?.shirtNumber} - ${teamMember?.name}`} </ThemedText>
+                <ThemedText type={"body_01_sm"}> {`${player.shirtNumber} - ${player.name}`} </ThemedText>
             </View>
             {
                 onPress &&
