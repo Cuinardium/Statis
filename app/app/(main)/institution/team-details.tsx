@@ -104,8 +104,8 @@ export default function TeamDetailsScreen() {
         </View>
 
         {/* Team Name with Edit Button */}
-        <View style={tw`flex-row items-center justify-between mb-6`}>
-          <ThemedText type={"title"} style={tw`mr-3`}>
+        <View style={tw`flex-row items-center justify-between mb-4`}>
+          <ThemedText type={"title"} style={tw`mr-3 pb-2`}>
             {team.name}
           </ThemedText>
           {(currentUserRole === "ADMIN" || currentUserRole === "CREATOR") && (
