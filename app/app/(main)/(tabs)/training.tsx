@@ -78,7 +78,7 @@ export default function TrainingScreen() {
         <SafeAreaView style={tw`flex-1`}>
             <ThemedView style={tw`flex-1 w-full px-5 py-5 flex-col justify-between`}>
                 <ThemedText type="title">Entrenamientos</ThemedText>
-                <ScrollView showsVerticalScrollIndicator={false} style={tw`flex-1 w-full mt-10`}>
+                <ScrollView showsVerticalScrollIndicator={false} style={tw`flex-1 w-full mt-5`}>
                     {isLoadingTrainings ? (
                         <ThemedText type="body_01">Cargando entrenamientos...</ThemedText>
                     ) : (() => {
@@ -272,7 +272,7 @@ function CreateTrainingTemplateModal({
     const combinedError = errorMessage ?? localError;
 
     return (
-        <ThemedModal visible={visible} onClose={onClose} title="">
+        <ThemedModal visible={visible} onRequestClose={onClose} title="Crear entrenamiento">
             <View style={tw`-mt-4`}>
                 <View style={tw`flex-row justify-between items-center mb-4`}>
                     <ThemedText type="title">Crear entrenamiento</ThemedText>

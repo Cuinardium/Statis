@@ -307,7 +307,7 @@ export default function TrainingRow({ training }: { training: TrainingDto }) {
 
             <ThemedModal
                 visible={isReasonModalVisible}
-                onClose={() => {
+                onRequestClose={() => {
                     setReasonModalVisible(false);
                     setAbsenceReason("");
                     setAbsenceReasonError(null);
@@ -373,7 +373,7 @@ export default function TrainingRow({ training }: { training: TrainingDto }) {
 
             <ThemedModal
                 visible={isDeleteTemplateModalVisible}
-                onClose={() => {
+                onRequestClose={() => {
                     setDeleteTemplateModalVisible(false);
                     setDeleteTemplateError(null);
                 }}
@@ -460,7 +460,7 @@ function TeamName({
     const name = isPending ? "Cargando..." : team?.name ?? `Equipo ${teamId}`;
 
     return (
-        <ThemedText type="body_01" style={tw`text-center`}>
+        <ThemedText type="headline_03" style={tw`text-center`}>
             {name}
         </ThemedText>
     );

@@ -141,7 +141,7 @@ export function TrainingPresenceModal({
     const isLoading = isLoadingAbsences || isLoadingPlayers;
 
     return (
-        <ThemedModal visible={visible} onClose={onClose} title="Ausencias">
+        <ThemedModal visible={visible} onRequestClose={onClose} title="Ausencias">
             {teamIds.length === 0 ? (
                 <ThemedText type="body_01">
                     Este entrenamiento no tiene equipos asociados.
