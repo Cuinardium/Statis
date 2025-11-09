@@ -159,7 +159,7 @@ export function useCreateEvent(
       institutionId,
       teamId,
       matchId,
-      data,
+      data: _data,
       clientId,
     }: {
       institutionId: number;
@@ -232,7 +232,7 @@ export function useCreateEvent(
       onError?.(error as Error);
     },
 
-    onSuccess: ({ created, cancelled }, _vars, ctx) => {
+    onSuccess: ({ created, cancelled , institutionId, teamId, matchId}, _vars, ctx) => {
       // Check for our "fake" success value from the mutationFn
       if (cancelled || !created) {
         // This was a cancelled-create. Do nothing.
@@ -248,6 +248,13 @@ export function useCreateEvent(
           old.clientId === created.clientId ? created : old,
         ),
       );
+
+      queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.matchStats(institutionId, teamId, matchId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.matchAssignmentsStatsAll(institutionId, teamId, matchId),
+      });
 
       // Refresh
       queryClient.invalidateQueries({
@@ -387,6 +394,13 @@ export function useUpdateEvent(
         (old ?? []).map((e) => (e.id === eventId ? updated : e)),
       );
 
+      queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.matchStats(institutionId, teamId, matchId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.matchAssignmentsStatsAll(institutionId, teamId, matchId),
+      });
+
       queryClient.invalidateQueries({ queryKey, refetchType: "active" });
       onSuccess?.();
     },
@@ -492,6 +506,15 @@ export function useDeleteEvent(
       // This will only be called for "real" server deletes.
       // The cancelled-delete case is handled in onError.
       if (!ctx) return;
+
+      const { institutionId, teamId, matchId } = _res;
+      queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.matchStats(institutionId, teamId, matchId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.matchAssignmentsStatsAll(institutionId, teamId, matchId),
+      });
+
       queryClient.invalidateQueries({
         queryKey: ctx.queryKey,
         refetchType: "active",
