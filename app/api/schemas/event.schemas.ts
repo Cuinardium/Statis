@@ -83,15 +83,16 @@ export const eventParticipantDtoSchema = z.object({
 export const createEventRequestSchema = z.object({
   kind: eventKindSchema,
   clockSeconds: z.number().min(0),
-  shotResult: shotResultSchema.optional(),
-  shotZone: zoneSchema.optional(),
-  shotConverted: z.boolean().optional(),
-  actionSuccessful: z.boolean().optional(),
-  sanction: sanctionSchema.optional(),
-  foulType: foulTypeSchema.optional(),
-  turnoverReason: turnoverReasonSchema.optional(),
-  side: sideSchema.optional(),
-  participants: z.array(createEventParticipantRequestSchema).optional()
+  shotResult: shotResultSchema.optional().nullable(),
+  shotZone: zoneSchema.optional().nullable(),
+  shotConverted: z.boolean().optional().nullable(),
+  actionSuccessful: z.boolean().optional().nullable(),
+  sanction: sanctionSchema.optional().nullable(),
+  foulType: foulTypeSchema.optional().nullable(),
+  turnoverReason: turnoverReasonSchema.optional().nullable(),
+  side: sideSchema.optional().nullable(),
+  participants: z.array(createEventParticipantRequestSchema).optional(),
+  clientId: z.number().optional()
 });
 
 // Update Event Request (same as create)
@@ -100,6 +101,7 @@ export const updateEventRequestSchema = createEventRequestSchema;
 // Event DTO
 export const eventDtoSchema = z.object({
   id: z.number(),
+  clientId: z.number().optional(),
   kind: eventKindSchema,
   clockSeconds: z.number(),
   shotResult: shotResultSchema.optional().nullable(),

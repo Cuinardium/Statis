@@ -206,7 +206,7 @@ export default function MatchInputScreen() {
     );
 
     // Confirmation modals
-    const [deleteConfirmModal, setDeleteConfirmModal] = useState<{ visible: boolean; eventId: number | null }>({
+    const [deleteConfirmModal, setDeleteConfirmModal] = useState<{ visible: boolean; eventId: number | null, clientId?: number }>({
         visible: false,
         eventId: null
     });
@@ -375,7 +375,8 @@ export default function MatchInputScreen() {
                     institutionId: institutionId as number,
                     teamId: teamId as number,
                     matchId: matchId as number,
-                    data: eventRequest
+                    data: eventRequest,
+                    clientId: -Date.now()
                 });
 
                 // Update score if it's a goal
@@ -407,22 +408,24 @@ export default function MatchInputScreen() {
         }
     };
 
-    const deleteEvent = (eventId: number) => {
-        setDeleteConfirmModal({ visible: true, eventId });
+    const deleteEvent = (eventId: number, clientId?: number) => {
+        setDeleteConfirmModal({ visible: true, eventId, clientId });
     };
 
     const confirmDeleteEvent = async () => {
         const eventId = deleteConfirmModal.eventId;
+        const clientId = deleteConfirmModal.clientId;
         if (!eventId) return;
 
-        setDeleteConfirmModal({ visible: false, eventId: null });
+        setDeleteConfirmModal({ visible: false, eventId: null, clientId: undefined });
 
         // Use mutation hook to delete event
         deleteEventMutation.mutate({
             institutionId: institutionId as number,
             teamId: teamId as number,
             matchId: matchId as number,
-            eventId: eventId
+            eventId: eventId,
+            clientId: clientId
         });
     };
 

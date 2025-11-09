@@ -13,7 +13,7 @@ interface ReviewModalProps {
   setShowReviewModal: (show: boolean) => void;
   isLoadingEvents: boolean;
   formatTime: (seconds: number) => string;
-  deleteEvent: (eventId: number) => void;
+  deleteEvent: (eventId: number, clientId?: number) => void;
   editEvent: (event: EventDto) => void;
   finishMatch: () => void;
   eventKindLabels: Record<EventKind, string>;
@@ -110,7 +110,13 @@ export default function ReviewModal({ registeredEvents, setShowReviewModal, isLo
                             <MaterialIcons name="edit" size={20} color="white" />
                           </TouchableOpacity>
                           <TouchableOpacity
-                            onPress={() => deleteEvent(item.id)}
+                            onPress={() => {
+                              if (item.id < 0) {
+                                deleteEvent(item.id, item.clientId)
+                              } else {
+                                deleteEvent(item.id)
+                              }
+                            }}
                             style={tw`bg-red-600 rounded-lg p-2`}
                           >
                             <MaterialIcons name="delete" size={20} color="white" />
