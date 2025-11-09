@@ -1,5 +1,6 @@
 package ar.edu.itba.pf.statis.match.event.dto;
 
+import ar.edu.itba.pf.statis.common.dto.OptimisticDto;
 import ar.edu.itba.pf.statis.match.event.Event;
 import ar.edu.itba.pf.statis.match.event.enums.EventKind;
 import ar.edu.itba.pf.statis.match.event.enums.FoulType;
@@ -10,7 +11,9 @@ import ar.edu.itba.pf.statis.match.event.enums.Zone;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -20,8 +23,10 @@ import java.util.stream.Collectors;
 
 @Data
 @NoArgsConstructor
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true)
 @AllArgsConstructor
-public class EventDto {
+public class EventDto extends OptimisticDto {
     private Long id;
     private EventKind kind;
     private Integer clockSeconds;
@@ -34,6 +39,12 @@ public class EventDto {
     private TurnoverReason turnoverReason;
     private Set<EventParticipantDto> participants;
     private URI url;
+
+    public static EventDto fromEntityWithClientId(Event event, Long clientId) {
+        EventDto dto = fromEntity(event);
+        dto.setClientId(clientId);
+        return dto;
+    }
 
     public static EventDto fromEntity(Event event) {
         if (event == null) {

@@ -227,6 +227,53 @@ class EventIntegrationTest extends IntegrationTestBase {
   class CreateEvent {
 
     @Test
+    void shouldReturnOptimisticIdWhenEventCreatedUsingClientId() {
+      var scenario =
+          factory
+              .newScenario()
+              .createUser("sub-admin")
+              .createInstitution("Test Institution")
+              .addMember("sub-admin", InstitutionRole.ADMIN)
+              .createTeam("Test Team")
+              .createMatch("Test Team", "Opponent Team", LocalDateTime.now(), "Test Location")
+              .build();
+
+      var token = tokenHelper.issueAccessToken("sub-admin");
+      var request =
+          CreateEventRequest.builder()
+              .kind(EventKind.TIMEOUT)
+              .clockSeconds(2700)
+              .side(Side.OURS)
+              .build();
+      request.setClientId(150L);
+
+      ResponseEntity<EventDto> response =
+          eventTestClient.postEvent(
+              token,
+              scenario.institution().getId(),
+              scenario.teams().getFirst().getId(),
+              scenario.matches().getFirst().getId(),
+              request);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+      assertThat(response.getBody()).isNotNull();
+      assertThat(response.getBody().getKind()).isEqualTo(EventKind.TIMEOUT);
+      assertThat(response.getBody().getClockSeconds()).isEqualTo(2700);
+      assertThat(response.getBody().getClientId()).isNotNull();
+      assertThat(response.getBody().getClientId()).isEqualTo(150L);
+
+      assertThat(eventRepository.findAll()).hasSize(1);
+      var event =
+          eventRepository
+              .findByIdAndMatchId(response.getBody().getId(), scenario.matches().getFirst().getId())
+              .orElseThrow();
+      assertThat(event.getKind()).isEqualTo(EventKind.TIMEOUT);
+      assertThat(event.getClockSeconds()).isEqualTo(2700);
+      assertThat(event.getSide()).isEqualTo(Side.OURS);
+
+    }
+
+    @Test
     void shouldCreateTimeoutEventWhenInstitutionAdminCreatesValidEvent() {
       var scenario =
           factory
