@@ -1,7 +1,9 @@
-import React from 'react';
-import Toast, { BaseToast, ErrorToast } from 'react-native-toast-message';
-import tw from 'twrnc';
-import {useSafeAreaInsets} from "react-native-safe-area-context";
+import React from "react";
+import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
+import tw from "twrnc";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useColorScheme } from "react-native";
+import { Colors } from "@/constants/Colors";
 
 interface ToastProps {
   text1?: string;
@@ -9,48 +11,83 @@ interface ToastProps {
   [key: string]: any;
 }
 
-// Custom toast configuration
-const toastConfig = {
-  success: (props: ToastProps) => (
-    <BaseToast
-      {...props}
-      style={[
-        tw`border-l-4 bg-gray-800 border-l-green-500`,
-        { borderRadius: 12 }
-      ]}
-       contentContainerStyle={tw`px-4`}
-      text1Style={tw`text-white text-base font-semibold`}
-      text2Style={tw`text-gray-300 text-sm`}
-    />
-  ),
-  error: (props: ToastProps) => (
-    <ErrorToast
-      {...props}
-      style={[
-        tw`border-l-4 bg-gray-800 border-l-red-500`,
-        { borderRadius: 12 }
-      ]}
-       contentContainerStyle={tw`px-4`}
-      text1Style={tw`text-white text-base font-semibold`}
-      text2Style={tw`text-gray-300 text-sm`}
-    />
-  ),
-  info: (props: ToastProps) => (
-    <BaseToast
-      {...props}
-      style={[
-        tw`border-l-4 bg-gray-800 border-l-blue-500`,
-        { borderRadius: 12 }
-      ]}
-       contentContainerStyle={tw`px-4`}
-      text1Style={tw`text-white text-base font-semibold`}
-      text2Style={tw`text-gray-300 text-sm`}
-    />
-  ),
-};
-
 const CustomToast: React.FC = () => {
-    const insets = useSafeAreaInsets();
+  const insets = useSafeAreaInsets();
+  const scheme = useColorScheme();
+  const theme = Colors[scheme ?? "dark"];
+
+  // Custom toast configuration
+  const toastConfig = {
+    success: (props: ToastProps) => (
+      <BaseToast
+        {...props}
+        style={[
+          {
+            backgroundColor: theme.modalBackground,
+            borderLeftColor: theme.primary,
+            borderLeftWidth: 4,
+            borderRadius: 12,
+          },
+        ]}
+        contentContainerStyle={tw`px-4`}
+        text1Style={{
+          color: theme.text,
+          fontSize: 16,
+          fontWeight: "600",
+        }}
+        text2Style={{
+          color: theme.textBody02,
+          fontSize: 14,
+        }}
+      />
+    ),
+    error: (props: ToastProps) => (
+      <BaseToast
+        {...props}
+        style={[
+          {
+            backgroundColor: theme.modalBackground,
+            borderLeftColor: theme.red,
+            borderLeftWidth: 4,
+            borderRadius: 12,
+          },
+        ]}
+        contentContainerStyle={tw`px-4`}
+        text1Style={{
+          color: theme.text,
+          fontSize: 16,
+          fontWeight: "600",
+        }}
+        text2Style={{
+          color: theme.textBody02,
+          fontSize: 14,
+        }}
+      />
+    ),
+    info: (props: ToastProps) => (
+      <BaseToast
+        {...props}
+        style={[
+          {
+            backgroundColor: theme.modalBackground,
+            borderLeftColor: theme.blueChipBackground,
+            borderLeftWidth: 4,
+            borderRadius: 12,
+          },
+        ]}
+        contentContainerStyle={tw`px-4`}
+        text1Style={{
+          color: theme.text,
+          fontSize: 16,
+          fontWeight: "600",
+        }}
+        text2Style={{
+          color: theme.textBody02,
+          fontSize: 14,
+        }}
+      />
+    ),
+  };
   return (
     <Toast
       config={toastConfig}
