@@ -55,13 +55,14 @@ const createGeometry = (scale_factor: number) => {
 
     const penalty_radius = radiusDiff/2.5;
     const penalty_text_size = scale*0.4;
+    const stats_text_size = scale*0.5;
     const penalty_center = {
         xl: centerX - gap /15,
         xr: centerX + gap /15,
         y: area_center.y + radius6m
     }
 
-    return {scale, post_start, post_length, post_height, post_width, backboard_start, backboard_length, backboard_height, backboard_width, Sx, Sy, area_center, radius6m, gap, radius9m, radiusDiff, penalty_center, penalty_radius, penalty_text_size};
+    return {scale, post_start, post_length, post_height, post_width, backboard_start, backboard_length, backboard_height, backboard_width, Sx, Sy, area_center, radius6m, gap, radius9m, radiusDiff, penalty_center, penalty_radius, penalty_text_size, stats_text_size};
 }
 
 const rectPath = (p: Point, l: number, h: number): string =>
@@ -357,6 +358,8 @@ interface HandballFieldSVGProps {
     onSelectShotResultZone?: (zone: ShotResult) => void;
     selectedShotTakingZone?: SVGZone | null;
     onSelectShotTakingZone?: (zone: SVGZone) => void;
+    zoneStats?: Record<SVGZone | ShotResult, string>;
+    displayMode?: boolean;
 }
 
 const HandballFieldSVG = ({
@@ -364,18 +367,24 @@ const HandballFieldSVG = ({
         selectedShotResultZone,
         onSelectShotResultZone,
         selectedShotTakingZone,
-        onSelectShotTakingZone
+        onSelectShotTakingZone,
+        zoneStats,
+        displayMode = true
     }:HandballFieldSVGProps) => {
     const g = useMemo(() => createGeometry((scale)), [scale]);
     const sectionDividers = generateSectionDividers(g);
 
     const handlePressShotResult = (zone: ShotResult)=> {
+        if(displayMode) {
+            return;
+        }
         onSelectShotResultZone?.(zone);
-        //console.log(`selected: ${id}, ${type}`);
     }
     const handlePressShotZone = (zone: SVGZone)=> {
+        if(displayMode) {
+            return;
+        }
         onSelectShotTakingZone?.(zone);
-        //console.log(`selected: ${id}, ${type}`);
     }
 
     const isSelectedShotResult = (zone: ShotResult) =>
@@ -440,20 +449,60 @@ const HandballFieldSVG = ({
                     y2={g.area_center.y+g.radius9m+g.radiusDiff}
                 />
                 {/* Backboard as in 'outside' */}
-                <Path
-                    d={backboard.d}
-                    fill={isSelectedShotResult(backboard.zone)? theme.greenChipBackground:"transparent"}
-                    onPressIn={() => handlePressShotResult(backboard.zone)}
-                />
+                <G>
+                    { zoneStats &&
+                        <SVGText
+                            x={g.backboard_length/2}
+                            y={g.backboard_width/2}
+                            fontSize={g.stats_text_size}
+                            textAnchor={"middle"}
+                            alignmentBaseline={"middle"}
+                        >
+                            {backboard.zone}
+                        </SVGText>
+                    }
+                    <Path
+                        d={backboard.d}
+                        fill={isSelectedShotResult(backboard.zone)? theme.greenChipBackground:"transparent"}
+                        onPressIn={() => handlePressShotResult(backboard.zone)}
+                    />
+                </G>
 
                 {/* Goal post */}
-                <Path
-                    d={goalPost.d}
-                    fill={isSelectedShotResult(goalPost.zone)? theme.greenChipBackground:"transparent"}
-                    onPressIn={() => handlePressShotResult(goalPost.zone)}
-                />
+                <G>
+                    { zoneStats &&
+                        <SVGText
+                            x={g.backboard_length/2}
+                            y={g.backboard_width + g.post_width/2}
+                            fontSize={g.stats_text_size}
+                            textAnchor={"middle"}
+                            alignmentBaseline={"middle"}
+                        >
+                            {goalPost.zone}
+                        </SVGText>
+                    }
+                    <Path
+                        d={goalPost.d}
+                        fill={isSelectedShotResult(goalPost.zone)? theme.greenChipBackground:"transparent"}
+                        onPressIn={() => handlePressShotResult(goalPost.zone)}
+                    />
+                </G>
 
                 {/* Goal grid */}
+                {
+                    zoneStats && goalGrid.map((square: ShotResultPathData, index) => (
+                        <SVGText
+                            key={square.zone + "stat"}
+                            x={g.backboard_length/2 - g.Sx + (index%3) * g.Sx}
+                            y={g.backboard_width+g.post_width+g.Sy/2 + Math.trunc(index/3) * g.Sy}
+                            textAnchor={"middle"}
+                            alignmentBaseline={"middle"}
+                            fontSize={g.stats_text_size}
+                        >
+                            {square.zone}
+                        </SVGText>
+                    ))
+                }
                 {
                     goalGrid.map((square:ShotResultPathData) => (
                         <Path
@@ -470,6 +519,24 @@ const HandballFieldSVG = ({
                     fill={isSelectedShotZone(area6m.zone)? theme.greenChipBackground:"transparent"}
                     onPressIn={() => handlePressShotZone(area6m.zone)}
                 />
+
+                {
+                    zoneStats && area6to9mGrid.map((areaArc: ZonePathData, index) => (
+                        <SVGText
+                            key={areaArc.zone + "stat"}
+                            x={
+                                g.backboard_length/2 +
+                                (index - 2) * g.Sx * (index === 0 || index === 4 ? 1 : 1.3)
+                            }
+                            y={g.backboard_height+g.radius9m  - g.radiusDiff/4 - Math.pow(index-2, 2) * g.Sy/3.5}
+                            textAnchor={"middle"}
+                            alignmentBaseline={"middle"}
+                            fontSize={g.stats_text_size}
+                        >
+                            {areaArc.zone}
+                        </SVGText>
+                    ))
+                }
                 {/*6 to 9m grid areas */}
                 {
                     area6to9mGrid.map((areaArc) => (
@@ -485,21 +552,46 @@ const HandballFieldSVG = ({
                 {/* 7m */}
                 {
                     <G onPressIn={() => handlePressShotZone(penalty.zone)}>
-                    <Path
-                        d = {penalty.d}
-                        fill = {isSelectedShotZone(penalty.zone) ? theme.greenChipBackground:"transparent"}
-                    />
-                    <SVGText
-                        x={g.penalty_center.xl}
-                        y={g.penalty_center.y + g.penalty_radius/1.4 }
-                        fontSize={g.penalty_text_size}
-                        fontWeight={200}
-                    >
-                        7m
-                    </SVGText>
+                        <Path
+                            d = {penalty.d}
+                            fill = {isSelectedShotZone(penalty.zone) ? theme.greenChipBackground:"transparent"}
+                        />
+                        <SVGText
+                            x={g.penalty_center.xl}
+                            y={g.penalty_center.y + g.penalty_radius/1.4 }
+                            fontSize={g.penalty_text_size}
+                            fontWeight={200}
+                        >
+                            7m
+                        </SVGText>
+                        { zoneStats &&
+                            <SVGText
+                                x={g.backboard_length/2}
+                                y={g.penalty_center.y - g.penalty_radius/2}
+                                textAnchor={"middle"}
+                                alignmentBaseline={"middle"}
+                                fontSize={g.stats_text_size}
+                            >
+                                {penalty.zone}
+                            </SVGText>
+                        }
                     </G>
                 }
                 {/*9m to middle grid areas */}
+                {
+                    zoneStats && area9toMiddleGrid.map((exteriorAreaArc: ZonePathData, index) => (
+                        <SVGText
+                            key={exteriorAreaArc.zone + "stat"}
+                            x={g.backboard_length/2 - g.Sx*1.5 + (index%3) * g.Sx*1.5}
+                            y={g.backboard_height+g.radius9m  + g.radiusDiff/2 + Math.trunc(index/3) * g.Sy}
+                            textAnchor={"middle"}
+                            alignmentBaseline={"middle"}
+                            fontSize={g.stats_text_size}
+                        >
+                            {exteriorAreaArc.zone}
+                        </SVGText>
+                    ))
+                }
                 {
                     area9toMiddleGrid.map((exteriorAreaArc) => (
                         <Path
@@ -514,6 +606,17 @@ const HandballFieldSVG = ({
                 {/* Behind middle field*/}
                 {
                     <G>
+                        { zoneStats &&
+                            <SVGText
+                                x={g.backboard_length/2}
+                                y={g.backboard_height+g.radius9m + g.radiusDiff*1.5}
+                                textAnchor={"middle"}
+                                alignmentBaseline={"middle"}
+                                fontSize={g.stats_text_size}
+                            >
+                                {behindHalfCourt.zone}
+                            </SVGText>
+                        }
                         <Path
                             d={behindHalfCourt.d}
                             fill={isSelectedShotZone(behindHalfCourt.zone)? theme.greenChipBackground:"transparent"}
