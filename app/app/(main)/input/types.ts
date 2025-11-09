@@ -23,8 +23,8 @@ export type {
 };
 
 export type Player = {
-  id: number;
-  number: number;
+  userId: number;
+  shirtNumber: number;
   name: string;
 };
 

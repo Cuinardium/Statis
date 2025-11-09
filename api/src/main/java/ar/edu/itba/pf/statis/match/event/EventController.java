@@ -68,7 +68,7 @@ public class EventController {
             @Valid @RequestBody CreateEventRequest request) {
         Event event =
                 eventService.createEvent(institutionId, teamId, matchId, request, currentUserId);
-        EventDto dto = EventDto.fromEntity(event);
+        EventDto dto = EventDto.fromEntityWithClientId(event, request.getClientId());
         return ResponseEntity.created(dto.getUrl()).body(dto);
     }
 

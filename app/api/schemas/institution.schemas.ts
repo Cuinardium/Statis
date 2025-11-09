@@ -26,6 +26,8 @@ export const institutionDtoSchema = z.object({
 export const institutionMemberDtoSchema = z.object({
   institutionId: z.number(),
   userId: z.number(),
+  name: z.string(),
+  birthDate: z.string(),
   role: userRoleSchema
 });
 

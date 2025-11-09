@@ -18,7 +18,7 @@ export default function PlayerSelector ({selectedPlayer, players, onPressPlayer}
     const theme = Colors[colorScheme ?? 'dark'];
 
     const selectedColor = (player: PlayerDetailed) => {
-        return player.role === "GOALKEEPER" ? theme.blue : theme.primary;
+        return player.teamRole === "GOALKEEPER" ? theme.blue : theme.primary;
     }
 
     return (
@@ -28,7 +28,7 @@ export default function PlayerSelector ({selectedPlayer, players, onPressPlayer}
                 <View style={[{borderColor: theme.inputBorder}, tw`flex-row items-center justify-between mb-2 pb-2 border-b-2`]}>
                     <ThemedText type="body_01_sm">Jugadores</ThemedText>
                     <ThemedText type={"body_01"}>
-                        {!!selectedPlayer ? `${selectedPlayer.number} - ${selectedPlayer.name}` : "¡Selecciona un jugador!"}
+                        {!!selectedPlayer ? `${selectedPlayer.shirtNumber} - ${selectedPlayer.name}` : "¡Selecciona un jugador!"}
                     </ThemedText>
 
                 </View>
@@ -39,23 +39,23 @@ export default function PlayerSelector ({selectedPlayer, players, onPressPlayer}
                 >
                     {players.map((player) => (
                         <Pressable
-                            key={player.id}
+                            key={player.userId}
                             style={[
                                 tw`rounded-md items-center justify-center m-1`,
                                 {
                                     width: "10%",
                                     aspectRatio: 1,
                                     backgroundColor:
-                                        player.id === selectedPlayer?.id
+                                        player.userId === selectedPlayer?.userId
                                             ? selectedColor(player)
-                                            : player.role === "GOALKEEPER"?theme.blueChipBackground:theme.greenChipBackground,
-                                    borderColor: player.id === selectedPlayer?.id ? selectedColor(player) : theme.inputBorder,
+                                            : player.teamRole === "GOALKEEPER"?theme.blueChipBackground:theme.greenChipBackground,
+                                    borderColor: player.userId === selectedPlayer?.userId ? selectedColor(player) : theme.inputBorder,
                                 },
                             ]}
                             onPress={() => onPressPlayer(player)}
                         >
-                            <ThemedText type="body_01_sm" style={player.id === selectedPlayer?.id ? {color: theme.onPrimary}:{}}>
-                                {player.number}
+                            <ThemedText type="body_01_sm" style={player.userId === selectedPlayer?.userId ? {color: theme.onPrimary}:{}}>
+                                {player.shirtNumber}
                             </ThemedText>
                         </Pressable>
                     ))}

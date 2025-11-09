@@ -1,10 +1,10 @@
 import React from "react";
 import {
-  View,
-  Text,
-  TouchableOpacity,
-  Modal,
-  FlatList,
+    View,
+    Text,
+    TouchableOpacity,
+    Modal,
+    FlatList, useColorScheme,
 } from "react-native";
 import Toast from 'react-native-toast-message';
 import tw from "twrnc";
@@ -13,6 +13,9 @@ import { AddMemberItem } from "@/components/teams/AddMemberItem";
 import { ThemedText } from "../shared/ThemedText";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import { InstitutionMemberDto, TeamMemberDto, TeamRole } from "@/api/types";
+import {ThemedModal} from "@/components/shared/ThemedModal";
+import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
+import {Colors} from "@/constants/Colors";
 
 interface AddTeamMembersModalProps {
   visible: boolean;
@@ -100,24 +103,21 @@ export const AddTeamMembersModal: React.FC<AddTeamMembersModalProps> = ({
         // Don't show users already in the team
         !teamMembers?.some((teamMember) => teamMember.userId === member.userId),
     ) || [];
+    const colorScheme = useColorScheme()
+    const theme = Colors[colorScheme ?? "dark"];
 
-  return (
-    <Modal
+
+    return (
+    <ThemedModal
+        title={"Agregar miembros"}
       visible={visible}
-      transparent={true}
-      animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-        <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-md max-h-96`}>
-          <ThemedText type={"body_01_sm"} style={tw`text-lg mb-4 text-center`}>
-            Agregar Miembros
-          </ThemedText>
-
+        <View style={tw`max-h-100`}>
           {membersToAdd.length > 0 ? (
             <>
               <View style={tw`mb-2`}>
-                <ThemedText type={"body_02"} style={tw`text-xs text-center mb-2`}>
+                <ThemedText type={"body_02"} style={tw`text-center mb-2`}>
                   Seleccione el rol que quiere asignar al miembro:
                 </ThemedText>
                 <View style={tw`flex-row items-center justify-center mb-2`}>
@@ -125,9 +125,10 @@ export const AddTeamMembersModal: React.FC<AddTeamMembersModalProps> = ({
                     <IconSymbol
                       name="figure.handball.circle.fill"
                       size={16}
-                      color="#22c55e"
+                      color={theme.primary}
+                      style={tw`mr-1`}
                     />
-                    <ThemedText type={"body_01"} style={tw`ml-1 text-green-400 text-xs`}>
+                    <ThemedText type={"body_02"} style={{color: theme.primary}}>
                       Jugador
                     </ThemedText>
                   </View>
@@ -135,50 +136,46 @@ export const AddTeamMembersModal: React.FC<AddTeamMembersModalProps> = ({
                     <IconSymbol
                       name="hands.and.sparkles"
                       size={16}
-                      color="#3b82f6"
+                      style={tw`mr-1`}
+                      color={theme.blue}
                     />
-                    <ThemedText type={"body_01"} style={tw`ml-1 text-blue-400 text-xs`}>
+                    <ThemedText type={"body_02"} style={{color: theme.blue}}>
                       Arquero
                     </ThemedText>
                   </View>
                 </View>
               </View>
+
               <FlatList
                 data={membersToAdd}
                 keyExtractor={(item) => item.userId.toString()}
                 renderItem={({ item }) => {
-                  const isOnTeam =
-                    teamMembers?.some(
-                      (teamMember) => teamMember.userId === item.userId,
-                    ) || false;
                   return (
                     <AddMemberItem
                       member={item}
                       onAddMember={(memberId, role) =>
                         handleAddMember(memberId, teamMembers ?? [], role)
                       }
-                      isOnTeam={isOnTeam}
                     />
                   );
                 }}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={tw`pb-4`}
               />
+
             </>
           ) : (
             <ThemedText type={"body_01"} style={tw`text-center`}>
               No hay miembros para agregar
             </ThemedText>
           )}
-
-          <TouchableOpacity
+          <StatisFilledTextButton
+              text={"Cerrar"}
             onPress={onClose}
-            style={tw`bg-gray-600 px-6 py-3 rounded-lg mt-4`}
-          >
-            <Text style={tw`text-white font-semibold text-center`}>Cerrar</Text>
-          </TouchableOpacity>
+            style={[{backgroundColor: theme.icon}, tw` px-6 py-3 rounded-lg mt-4`]}
+          />
+
         </View>
-      </View>
-    </Modal>
+    </ThemedModal>
   );
 };

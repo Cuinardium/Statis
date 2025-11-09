@@ -1,124 +1,80 @@
 import React from "react";
-import { View, Text, TouchableOpacity, Modal } from "react-native";
+import {View, Pressable, useColorScheme} from "react-native";
 import tw from "twrnc";
-import { IconSymbol } from "@/components/ui/IconSymbol";
+import {ThemedModal} from "@/components/shared/ThemedModal";
+import {ThemedText} from "@/components/shared/ThemedText";
+import {Colors} from "@/constants/Colors";
 
 export type SortBy = "name" | "role";
 export type SortOrder = "asc" | "desc";
 
 interface MembersSortModalProps {
-  visible: boolean;
-  sortBy: SortBy;
-  sortOrder: SortOrder;
-  onSortByChange: (sortBy: SortBy) => void;
-  onSortOrderChange: (sortOrder: SortOrder) => void;
-  onApply: () => void;
-  onCancel: () => void;
+    visible: boolean;
+    sortBy: SortBy;
+    sortOrder: SortOrder;
+    onSortByChange: (sortBy: SortBy) => void;
+    onSortOrderChange: (sortOrder: SortOrder) => void;
+    onRequestClose: () => void;
 }
 
 export const MembersSortModal: React.FC<MembersSortModalProps> = ({
-  visible,
-  sortBy,
-  sortOrder,
-  onSortByChange,
-  onSortOrderChange,
-  onApply,
-  onCancel,
-}) => {
-  return (
-    <Modal
-      visible={visible}
-      transparent={true}
-      animationType="fade"
-      onRequestClose={onCancel}
-    >
-      <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-        <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-          <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
-            Ordenar Miembros
-          </Text>
+                                                                      visible,
+                                                                      sortBy,
+                                                                      sortOrder,
+                                                                      onSortByChange,
+                                                                      onSortOrderChange,
+                                                                      onRequestClose,
+                                                                  }) => {
+    const colorScheme = useColorScheme();
+    const theme = Colors[colorScheme ?? "dark"];
 
-          {/* Sort By Options */}
-          <Text style={tw`text-gray-300 mb-3`}>Ordenar por:</Text>
-          <View style={tw`mb-4`}>
-            <TouchableOpacity
-              onPress={() => onSortByChange("name")}
-              style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
-                sortBy === "name" ? "bg-green-600/20" : "bg-gray-700"
-              }`}
-            >
-              <IconSymbol
-                name={sortBy === "name" ? "checkmark.circle.fill" : "circle"}
-                size={20}
-                color={sortBy === "name" ? "#22c55e" : "#9ca3af"}
-              />
-              <Text style={tw`text-white ml-3`}>Nombre</Text>
-            </TouchableOpacity>
+    const getColorSort = (option: string)=> {
+        return option === sortBy || option === sortOrder ? theme.greenChipBackground : theme.card;
+    }
 
-            <TouchableOpacity
-              onPress={() => onSortByChange("role")}
-              style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
-                sortBy === "role" ? "bg-green-600/20" : "bg-gray-700"
-              }`}
-            >
-              <IconSymbol
-                name={sortBy === "role" ? "checkmark.circle.fill" : "circle"}
-                size={20}
-                color={sortBy === "role" ? "#22c55e" : "#9ca3af"}
-              />
-              <Text style={tw`text-white ml-3`}>Rol</Text>
-            </TouchableOpacity>
-          </View>
+    const getTextTypeSort = (option: string) => {
+        return option === sortBy || option === sortOrder ? "body_01_sm":"body_01";
+    }
 
-          {/* Sort Order Options */}
-          <Text style={tw`text-gray-300 mb-3`}>Orden:</Text>
-          <View style={tw`mb-6`}>
-            <TouchableOpacity
-              onPress={() => onSortOrderChange("asc")}
-              style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
-                sortOrder === "asc" ? "bg-green-600/20" : "bg-gray-700"
-              }`}
-            >
-              <IconSymbol
-                name={sortOrder === "asc" ? "checkmark.circle.fill" : "circle"}
-                size={20}
-                color={sortOrder === "asc" ? "#22c55e" : "#9ca3af"}
-              />
-              <Text style={tw`text-white ml-3`}>Ascendente (A-Z)</Text>
-            </TouchableOpacity>
+    return (
+        <ThemedModal
+            title={"Ordenar Miembros"}
+            visible={visible}
+            onRequestClose={onRequestClose}
+        >
+            {/* Sort By Options */}
+            <ThemedText type={"body_02"} style={tw`mb-2`}>Ordenar por:</ThemedText>
+            <View style={tw`mb-2`}>
+                <Pressable
+                    onPress={() => onSortByChange("role")}
+                    style={[{backgroundColor: getColorSort("role")}, tw`flex-row items-center py-3 px-4 rounded-lg mb-2`]}
+                >
+                    <ThemedText type={getTextTypeSort("role")}>Rol</ThemedText>
+                </Pressable>
+                <Pressable
+                    onPress={() => onSortByChange("name")}
+                    style={[{backgroundColor: getColorSort("name")}, tw`flex-row items-center py-3 px-4 rounded-lg mb-2`]}
+                >
+                    <ThemedText type={getTextTypeSort("name")}>Nombre</ThemedText>
+                </Pressable>
+            </View>
 
-            <TouchableOpacity
-              onPress={() => onSortOrderChange("desc")}
-              style={tw`flex-row items-center py-3 px-4 rounded-lg mb-2 ${
-                sortOrder === "desc" ? "bg-green-600/20" : "bg-gray-700"
-              }`}
-            >
-              <IconSymbol
-                name={sortOrder === "desc" ? "checkmark.circle.fill" : "circle"}
-                size={20}
-                color={sortOrder === "desc" ? "#22c55e" : "#9ca3af"}
-              />
-              <Text style={tw`text-white ml-3`}>Descendente (Z-A)</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={tw`flex-row justify-center`}>
-            <TouchableOpacity
-              onPress={onCancel}
-              style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
-            >
-              <Text style={tw`text-white font-semibold`}>Cancelar</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={onApply}
-              style={tw`bg-green-600 px-6 py-3 rounded-lg`}
-            >
-              <Text style={tw`text-white font-semibold`}>Aplicar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
+            {/* Sort Order Options */}
+            <ThemedText type={"body_02"} style={tw`mb-2`}>Orden:</ThemedText>
+            <View>
+                <Pressable
+                    onPress={() => onSortOrderChange("asc")}
+                    style={[{backgroundColor: getColorSort("asc")}, tw`flex-row items-center py-3 px-4 rounded-lg mb-2`]}
+                >
+                    <ThemedText type={getTextTypeSort("asc")}>Ascendente</ThemedText>
+                </Pressable>
+                <Pressable
+                    onPress={() => onSortOrderChange("desc")}
+                    style={[{backgroundColor: getColorSort("desc")}, tw`flex-row items-center py-3 px-4 rounded-lg mb-2`]}
+                >
+                    <ThemedText type={getTextTypeSort("desc")}>Descendente</ThemedText>
+                </Pressable>
+            </View>
+        </ThemedModal>
+    );
 };

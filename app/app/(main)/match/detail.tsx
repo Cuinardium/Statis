@@ -11,14 +11,15 @@ import ThemedMatchRow from "@/components/shared/ThemedMatchRow";
 import {useCurrentUser} from "@/hooks/users.hooks";
 import {ThemedView} from "@/components/shared/ThemedView";
 import {ThemedCard} from "@/components/shared/ThemedCard";
-import ThemedPlayerRow from "@/components/shared/ThemedPlayerRow";
 import {useUserRole} from "@/hooks/institution-members.hooks";
 import { parseLocalDateTime } from "@/utils/dateUtils";
 import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
+import {TeamMemberItem} from "@/components/teams/TeamMemberItem";
+import TeamMemberItemSkeleton from "@/components/shared/ThemedMemberItemSkeleton";
 
 export default function MatchDetailScreen() {
     const router = useRouter();
-    const {role, isLoading: isPendingUserRole} = useUserRole();
+    const {role: userRole, isLoading: isPendingUserRole} = useUserRole();
     const {institutionId, teamId, matchId} = useLocalSearchParams();
     const {data: user, isPending: isPendingUser} = useCurrentUser();
     const {teams, isPending: isPendingTeams} = useUserTeams();
@@ -28,16 +29,16 @@ export default function MatchDetailScreen() {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
 
-    if (isPendingUserRole || isPendingUser || isPendingMatch || isPendingTeams || isPendingMatchPlayers) {
+    if (isPendingUserRole || isPendingUser || isPendingMatch || isPendingTeams) {
         return (
-            <ThemedView style={tw`items-center justify-center`}>
+            <ThemedView style={tw`flex-1 items-center justify-center`}>
                 <ThemedText type={"body_01"} >Cargando...</ThemedText>
             </ThemedView>
         );
     }
 
     const teamName = teams.find((t) => t?.id === match?.teamId)?.name ?? "Desconocido";
-    const isAdmin = role === "ADMIN" || role === "CREATOR";
+    const isAdmin = userRole === "ADMIN" || userRole === "CREATOR";
 
     function handleEditSummonedPress() {
         router.push({
@@ -73,9 +74,9 @@ export default function MatchDetailScreen() {
     }
 
     return (
-        <ThemedView style={tw`px-6`}>
+        <ThemedView safe={true} style={tw`flex-1 px-6`}>
 
-            <View style={tw`flex-row items-center justify-between pt-12 pb-4`}>
+            <View style={tw`flex-row items-center justify-between py-4`}>
                 <Pressable onPress={() => router.back()}>
                     <IconSymbol name="chevron.left" color={theme.onBackground} size={28}/>
                 </Pressable>
@@ -112,7 +113,19 @@ export default function MatchDetailScreen() {
                     </View>
 
                     {/*TODO: no me convence q no este centrado - entre otras cosas*/}
-                    {matchPlayers?.length === 0 ? (
+                    {isPendingMatchPlayers ?
+                      (
+                        <FlatList
+                            data={[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}
+                            keyExtractor={(item) => item.toString()}
+                            renderItem={() => (
+                                <TeamMemberItemSkeleton />
+                            )}
+                            showsVerticalScrollIndicator={true}
+                            style={tw`flex-1`}
+                        />
+                    )
+                      : matchPlayers?.length === 0 ? (
                         <View style={tw`flex-1 items-center justify-center`}>
                             <IconSymbol name="rectangle.3.group" size={64} color={theme.icon} />
                             <ThemedText type={"body_01_sm"}>
@@ -129,9 +142,17 @@ export default function MatchDetailScreen() {
                             data={matchPlayers}
                             keyExtractor={(item) => item.userId.toString()}
                             renderItem={({ item }) => (
-                                <ThemedPlayerRow teamId={+teamId} playerId={item.userId} />
+                                <TeamMemberItem
+                                    userId={item.userId}
+                                    teamRole={item.teamRole}
+                                    shirtNumber={item.shirtNumber}
+                                    name={item.name}
+                                    birthDate={item.birthDate}
+                                    teamId={+teamId}
+                                    institutionId={+institutionId}
+                                />
                             )}
-                            showsVerticalScrollIndicator={true}
+                            showsVerticalScrollIndicator={false}
                             style={tw`flex-1`}
                         />
                     )}
@@ -150,7 +171,7 @@ export default function MatchDetailScreen() {
                 isAdmin ? (
                     <StatisFilledTextButton
                         text={5 > matchPlayers?.length! ? "Convocá 5 jugadores para cargar eventos" : "Cargar eventos"}
-                        style={tw`mb-6`}
+                        style={tw`mb-2`}
                         onPress={() => handleLoadEventsPress()}
                         disabled={5 > matchPlayers?.length!}
                     />

@@ -1,218 +1,190 @@
-import React, { useState } from "react";
+import React, {useState} from "react";
 import {
-  View,
-  Text,
-  TouchableOpacity,
-  Modal,
-  ActivityIndicator,
+    View,
+    Text,
+    TouchableOpacity,
+    Modal, useColorScheme, Pressable,
 } from "react-native";
 import Toast from 'react-native-toast-message';
 import tw from "twrnc";
-import { useDeleteTeamMember } from "@/hooks/team-members.hooks";
-import { useUser } from "@/hooks/users.hooks";
-import { IconSymbol } from "@/components/ui/IconSymbol";
-import { EditTeamMemberModal } from "./EditTeamMemberModal";
-import { TeamRole } from "@/api/types";
+import {useDeleteTeamMember} from "@/hooks/team-members.hooks";
+import {IconSymbol} from "@/components/ui/IconSymbol";
+import {EditTeamMemberModal} from "./EditTeamMemberModal";
+import {TeamRole} from "@/api/types";
+import {ThemedText} from "@/components/shared/ThemedText";
+import {Colors} from "@/constants/Colors";
+import {ThemedConfirmationModal} from "@/components/shared/ThemedConfirmationModal";
 
 // Team member item component
 export const TeamMemberItem = ({
-  userId,
-  shirtNumber,
-  teamRole,
-  teamId,
-  institutionId,
-  currentUserRole,
-  currentUserId,
-}: {
-  userId: number;
-  shirtNumber: number;
-  teamRole: TeamRole;
-  teamId: number;
-  institutionId: number;
-  currentUserRole?: string;
-  currentUserId?: number;
+                                   userId,
+                                   shirtNumber,
+                                   teamRole,
+                                   name,
+                                   birthDate,
+                                   teamId,
+                                   institutionId,
+                                   currentUserRole,
+                                   currentUserId,
+                                   onUnSummon,
+                                   onSummon,
+                                   disabled,
+                               }: {
+    userId: number;
+    shirtNumber: number;
+    teamRole: TeamRole;
+    name: string;
+    birthDate: string;
+    teamId: number;
+    institutionId: number;
+    currentUserRole?: string;
+    currentUserId?: number;
+    onUnSummon?: () => void;
+    onSummon?: () => void;
+    disabled?: boolean;
 }) => {
-  const { data: user, isLoading } = useUser(userId);
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
 
-  const deleteMember = useDeleteTeamMember(
-    () => {
-      setShowDeleteModal(false);
-      Toast.show({
-        type: 'success',
-        text1: 'Éxito',
-        text2: 'Miembro eliminado del equipo'
-      });
-    },
-    (error) => {
-      Toast.show({
-        type: 'error',
-        text1: 'Error',
-        text2: error.message || "No se pudo eliminar el miembro"
-      });
-    },
-  );
-
-  if (isLoading) {
-    return (
-      <View style={tw`flex-row items-center py-3 mb-2`}>
-        <ActivityIndicator size="small" color="#22c55e" />
-        <Text style={tw`text-white ml-3`}>Cargando...</Text>
-      </View>
+    const deleteMember = useDeleteTeamMember(
+        () => {
+            setShowDeleteModal(false);
+            Toast.show({
+                type: 'success',
+                text1: 'Éxito',
+                text2: 'Miembro eliminado del equipo'
+            });
+        },
+        (error) => {
+            Toast.show({
+                type: 'error',
+                text1: 'Error',
+                text2: error.message || "No se pudo eliminar el miembro"
+            });
+        },
     );
-  }
+    const colorScheme = useColorScheme();
+    const theme = Colors[colorScheme ?? 'dark'];
 
-  if (!user) {
+    const getRoleBackgroundColor = (role: TeamRole) => {
+        switch (role) {
+            case "PLAYER":
+                return theme.greenChipBackground;
+            case "GOALKEEPER":
+                return theme.blueChipBackground;
+        }
+    };
+
+    const getRoleIcon = (role: TeamRole) => {
+        switch (role) {
+            case "PLAYER":
+                return "figure.handball.circle.fill"
+            case "GOALKEEPER":
+                return "hands.and.sparkles";
+        }
+    };
+
+    const handleDelete = () => {
+        deleteMember.mutate({institutionId, teamId, memberId: userId});
+    };
+
+    // Permission logic
+    const isCurrentUser = userId === currentUserId;
+    const canEdit = () => {
+        if (isCurrentUser) return false; // Can't edit yourself
+        if (currentUserRole === "CREATOR") return true; // Creator can edit anyone
+        if (currentUserRole === "ADMIN") return true; // Admin can edit anyone
+        return false;
+    };
+
+    const canDelete = () => {
+        if (isCurrentUser) return false; // Can't delete yourself
+        if (currentUserRole === "CREATOR") return true; // Creator can delete anyone
+        if (currentUserRole === "ADMIN") return true; // Admin can delete anyone
+        return false;
+    };
+
+    const showEditButton = canEdit();
+    const showDeleteButton = canDelete();
+
     return (
-      <View style={tw`flex-row items-center py-3 mb-2`}>
-        <Text style={tw`text-gray-400`}>Usuario no encontrado</Text>
-      </View>
-    );
-  }
+        <>
+            <View style={[{backgroundColor: theme.card}, tw`flex-row items-center p-2 rounded-lg mb-2`]}>
+                <View style={[{backgroundColor: getRoleBackgroundColor(teamRole)}, tw`px-1 py-1 rounded-lg mr-3`]}>
+                    <IconSymbol name={getRoleIcon(teamRole)!} color={theme.onPrimary} size={18}/>
+                </View>
+                <ThemedText type={"subtitle"}
+                            style={tw`font-bold mr-2`}>{shirtNumber < 10 ? " " + shirtNumber : shirtNumber}</ThemedText>
 
-  const getRoleText = (role: string) => {
-    switch (role) {
-      case "PLAYER":
-        return "Jugador";
-      case "GOALKEEPER":
-        return "Arquero";
-      default:
-        return role;
-    }
-  };
+                <View style={tw`flex-1`}>
+                    <ThemedText type={"body_01_sm"}>{name}</ThemedText>
+                </View>
 
-  const getRoleColor = (role: string) => {
-    switch (role) {
-      case "PLAYER":
-        return "#10b981"; // emerald green
-      case "GOALKEEPER":
-        return "#3b82f6"; // blue
-      default:
-        return "#9ca3af"; // light gray
-    }
-  };
+                {/* Action Buttons */}
+                <View style={tw`flex-row items-center gap-2`}>
 
-  const handleDelete = () => {
-    deleteMember.mutate({ institutionId, teamId, memberId: userId });
-  };
+                    {!!onUnSummon && (
+                        <Pressable
+                            onPress={onUnSummon}
+                        >
+                            <IconSymbol name="xmark" size={20} color={theme.delete}/>
+                        </Pressable>
+                    )}
+                    {!!onSummon && (
+                        <Pressable
+                            onPress={onSummon}
+                            disabled={disabled}
+                        >
+                            <IconSymbol name="arrow.up" size={20} color={disabled? theme.icon : theme.primary}/>
+                        </Pressable>
+                    )}
 
-  // Permission logic
-  const isCurrentUser = userId === currentUserId;
-  const canEdit = () => {
-    if (isCurrentUser) return false; // Can't edit yourself
-    if (currentUserRole === "CREATOR") return true; // Creator can edit anyone
-    if (currentUserRole === "ADMIN") return true; // Admin can edit anyone
-    return false;
-  };
+                    {/* Edit Button */}
+                    {showEditButton && (
+                        <Pressable
+                            onPress={() => setShowEditModal(true)}
+                        >
+                            <IconSymbol name="pencil" size={20} color={theme.primary}/>
+                        </Pressable>
+                    )}
 
-  const canDelete = () => {
-    if (isCurrentUser) return false; // Can't delete yourself
-    if (currentUserRole === "CREATOR") return true; // Creator can delete anyone
-    if (currentUserRole === "ADMIN") return true; // Admin can delete anyone
-    return false;
-  };
-
-  const showEditButton = canEdit();
-  const showDeleteButton = canDelete();
-
-  return (
-    <>
-      <View style={tw`flex-row items-center py-3 mb-2`}>
-        <View style={tw`w-8 items-center`}>
-          <Text style={tw`text-white text-lg font-bold`}>{shirtNumber}</Text>
-        </View>
-
-        <View style={tw`flex-1 ml-4`}>
-          <Text style={tw`text-white text-lg font-medium`}>{user.name}</Text>
-        </View>
-
-        <View style={tw`bg-gray-700 px-3 py-1 rounded-full mr-3`}>
-          <Text
-            style={[tw`text-xs font-medium`, { color: getRoleColor(teamRole) }]}
-          >
-            {getRoleText(teamRole)}
-          </Text>
-        </View>
-
-        {/* Action Buttons */}
-        <View style={tw`flex-row items-center`}>
-          {/* Edit Button */}
-          {showEditButton && (
-            <TouchableOpacity
-              onPress={() => setShowEditModal(true)}
-              style={tw`p-2`}
-            >
-              <IconSymbol name="pencil" size={20} color="#22c55e" />
-            </TouchableOpacity>
-          )}
-
-          {/* Delete Button */}
-          {showDeleteButton && (
-            <TouchableOpacity
-              onPress={() => setShowDeleteModal(true)}
-              style={tw`p-2`}
-            >
-              <IconSymbol name="xmark" size={20} color="#ef4444" />
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-
-      {/* Edit Modal */}
-      {showEditButton && (
-        <EditTeamMemberModal
-          visible={showEditModal}
-          onClose={() => setShowEditModal(false)}
-          shirtNumber={shirtNumber}
-          institutionId={institutionId}
-          teamId={teamId}
-          userId={userId}
-          teamRole={teamRole}
-        />
-      )}
-
-      {/* Delete Confirmation Modal */}
-      {showDeleteButton && (
-        <Modal
-          visible={showDeleteModal}
-          transparent={true}
-          animationType="fade"
-          onRequestClose={() => setShowDeleteModal(false)}
-        >
-          <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-            <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-              <Text
-                style={tw`text-white text-lg font-semibold mb-4 text-center`}
-              >
-                ¿Estás seguro?
-              </Text>
-              <Text style={tw`text-gray-300 text-center mb-6`}>
-                Esta acción eliminará permanentemente a {user.name} del equipo.
-              </Text>
-
-              <View style={tw`flex-row justify-center`}>
-                <TouchableOpacity
-                  onPress={() => setShowDeleteModal(false)}
-                  style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
-                >
-                  <Text style={tw`text-white font-semibold`}>Cancelar</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleDelete}
-                  disabled={deleteMember.isPending}
-                  style={tw`bg-red-600 px-6 py-3 rounded-lg`}
-                >
-                  <Text style={tw`text-white font-semibold`}>
-                    {deleteMember.isPending ? "Eliminando..." : "Eliminar"}
-                  </Text>
-                </TouchableOpacity>
-              </View>
+                    {/* Delete Button */}
+                    {showDeleteButton && (
+                        <Pressable
+                            onPress={() => setShowDeleteModal(true)}
+                        >
+                            <IconSymbol name="xmark" size={20} color={theme.delete}/>
+                        </Pressable>
+                    )}
+                </View>
             </View>
-          </View>
-        </Modal>
-      )}
-    </>
-  );
+
+            {/* Edit Modal */}
+            {showEditButton && (
+                <EditTeamMemberModal
+                    visible={showEditModal}
+                    onClose={() => setShowEditModal(false)}
+                    shirtNumber={shirtNumber}
+                    name={name}
+                    institutionId={institutionId}
+                    teamId={teamId}
+                    userId={userId}
+                    teamRole={teamRole}
+                />
+            )}
+
+            {/* Delete Confirmation Modal */}
+            {showDeleteButton && (
+                <ThemedConfirmationModal
+                    visible={showDeleteModal}
+                    onRequestClose={() => setShowDeleteModal(false)}
+                    confirmVariant={"danger"}
+                    confirmText={"Eliminar"}
+                    title={"¿Estás seguro?"}
+                    message={`Esta acción eliminará permanentemente a ${name} del equipo.`}
+                    onConfirm={handleDelete}
+                />
+            )}
+        </>
+    );
 };

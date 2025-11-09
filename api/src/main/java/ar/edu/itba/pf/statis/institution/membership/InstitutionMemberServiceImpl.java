@@ -2,7 +2,6 @@ package ar.edu.itba.pf.statis.institution.membership;
 
 import ar.edu.itba.pf.statis.access.AccessControlService;
 import ar.edu.itba.pf.statis.institution.Institution;
-import ar.edu.itba.pf.statis.institution.membership.UserAddedToInstitutionEvent;
 import ar.edu.itba.pf.statis.institution.exception.AlreadyInInstitutionException;
 import ar.edu.itba.pf.statis.institution.exception.ForbiddenMemberDeleteException;
 import ar.edu.itba.pf.statis.institution.exception.ForbiddenRoleUpdateException;
@@ -12,6 +11,8 @@ import ar.edu.itba.pf.statis.institution.exception.UserInTeamException;
 import ar.edu.itba.pf.statis.institution.membership.dto.UpdateInstitutionMemberRequest;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
+import ar.edu.itba.pf.statis.institution.membership.events.UserAddedToInstitutionEvent;
+import ar.edu.itba.pf.statis.institution.membership.events.UserRemovedFromInstitutionEvent;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
@@ -177,5 +178,8 @@ public class InstitutionMemberServiceImpl implements InstitutionMemberService {
         }
 
         institutionMemberRepository.delete(member);
+        
+        // Publish event to notify other services
+        eventPublisher.publishEvent(new UserRemovedFromInstitutionEvent(this, userId, institutionId));
     }
 }

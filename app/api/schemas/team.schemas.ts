@@ -34,6 +34,8 @@ export const teamMemberDtoSchema = z.object({
   teamId: z.number(),
   shirtNumber: z.number(),
   teamRole: teamRoleSchema,
+  name: z.string(),
+  birthDate: z.string(),
   url: z.string()
 });
 

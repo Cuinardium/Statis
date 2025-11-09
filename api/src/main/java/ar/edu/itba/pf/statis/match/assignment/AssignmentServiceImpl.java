@@ -11,9 +11,10 @@ import ar.edu.itba.pf.statis.match.assignment.exception.PlayerAlreadyAssignedExc
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotAssignedException;
 import ar.edu.itba.pf.statis.match.assignment.exception.PlayerNotTeamMemberException;
 import ar.edu.itba.pf.statis.match.exception.MatchNotFoundException;
-import ar.edu.itba.pf.statis.match.exception.PastMatchModificationException;
 import ar.edu.itba.pf.statis.team.TeamService;
 import ar.edu.itba.pf.statis.team.exception.TeamNotFoundException;
+import ar.edu.itba.pf.statis.team.membership.TeamMember;
+import ar.edu.itba.pf.statis.team.membership.TeamMemberService;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
 import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
@@ -24,8 +25,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
-
 @Service
 public class AssignmentServiceImpl implements AssignmentService {
 
@@ -34,6 +33,7 @@ public class AssignmentServiceImpl implements AssignmentService {
     private final AssignmentRepository assignmentRepository;
 
     private final TeamService teamService;
+    private final TeamMemberService teamMemberService;
     private final AccessControlService accessControlService;
     private final UserService userService;
     private final MatchService matchService;
@@ -41,11 +41,13 @@ public class AssignmentServiceImpl implements AssignmentService {
     public AssignmentServiceImpl(
             AssignmentRepository assignmentRepository,
             TeamService teamService,
+            TeamMemberService teamMemberService,
             AccessControlService accessControlService,
             UserService userService,
             MatchService matchService) {
         this.assignmentRepository = assignmentRepository;
         this.teamService = teamService;
+        this.teamMemberService = teamMemberService;
         this.accessControlService = accessControlService;
         this.userService = userService;
         this.matchService = matchService;
@@ -77,14 +79,12 @@ public class AssignmentServiceImpl implements AssignmentService {
                 .getMatchById(institutionId, teamId, matchId, requesterId)
                 .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
 
-        //validateNotPastMatch(match);
+        // validateNotPastMatch(match);
 
         // Check if user is a team member
-        boolean isTeamMember = accessControlService.isTeamMember(playerId, teamId);
-
-        if (!isTeamMember) {
-            throw new PlayerNotTeamMemberException(playerId, teamId);
-        }
+        TeamMember membership = teamMemberService
+                .getTeamMember(institutionId, teamId, playerId, requesterId)
+                .orElseThrow(() -> new PlayerNotTeamMemberException(playerId, teamId));
 
         // Check if player is already assigned
         if (assignmentRepository.existsByMatchIdAndUserId(matchId, playerId)) {
@@ -94,7 +94,8 @@ public class AssignmentServiceImpl implements AssignmentService {
         // Check max assigned players for handball
         long currentAssigned = assignmentRepository.countByMatchId(matchId);
         if (currentAssigned >= MAX_ASSIGNMENTS) {
-            throw new MaxAssignedPlayersExceededException(matchId, currentAssigned, MAX_ASSIGNMENTS);
+            throw new MaxAssignedPlayersExceededException(
+                    matchId, currentAssigned, MAX_ASSIGNMENTS);
         }
 
         User player = userService
@@ -110,6 +111,8 @@ public class AssignmentServiceImpl implements AssignmentService {
         assignment.setMatch(match);
         assignment.setUser(player);
         assignment.setId(id);
+        assignment.setTeamRole(membership.getTeamRole());
+        assignment.setShirtNumber(membership.getShirtNumber());
 
         return assignmentRepository.save(assignment);
     }
@@ -130,12 +133,9 @@ public class AssignmentServiceImpl implements AssignmentService {
         }
 
         // Get and validate match
-        Match match = matchService
+        matchService
                 .getMatchById(institutionId, teamId, matchId, requesterId)
                 .orElseThrow(() -> new MatchNotFoundException(matchId, teamId));
-
-        // Validate match is not in the past
-        //validateNotPastMatch(match);
 
         // Check if assignment exists
         if (!assignmentRepository.existsByMatchIdAndUserId(matchId, playerId)) {
@@ -175,11 +175,5 @@ public class AssignmentServiceImpl implements AssignmentService {
 
         // Return all assignments with pagination
         return assignmentRepository.findAll(spec, pageable);
-    }
-
-    private void validateNotPastMatch(Match match) {
-        if (match.getDatetime().isBefore(LocalDateTime.now())) {
-            throw new PastMatchModificationException(match.getId());
-        }
     }
 }

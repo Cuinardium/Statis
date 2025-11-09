@@ -10,10 +10,12 @@ import ar.edu.itba.pf.statis.team.membership.dto.UpdateTeamMemberRequest;
 import ar.edu.itba.pf.statis.team.membership.exception.NotTeamMemberException;
 import ar.edu.itba.pf.statis.team.membership.exception.UserAlreadyInTeamException;
 import ar.edu.itba.pf.statis.team.membership.exception.UserIsNotMemberException;
+import ar.edu.itba.pf.statis.team.membership.events.UserRemovedFromTeamEvent;
 import ar.edu.itba.pf.statis.user.User;
 import ar.edu.itba.pf.statis.user.UserService;
 import ar.edu.itba.pf.statis.user.exception.UserNotFoundException;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
@@ -30,16 +32,19 @@ public class TeamMemberServiceImpl implements TeamMemberService {
     private final AccessControlService accessControlService;
     private final TeamService teamService;
     private final UserService userService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public TeamMemberServiceImpl(
             TeamMemberRepository teamMemberRepository,
             TeamService teamService,
             UserService userService,
-            AccessControlService accessControlService) {
+            AccessControlService accessControlService,
+            ApplicationEventPublisher eventPublisher) {
         this.teamMemberRepository = teamMemberRepository;
         this.accessControlService = accessControlService;
         this.teamService = teamService;
         this.userService = userService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -137,6 +142,10 @@ public class TeamMemberServiceImpl implements TeamMemberService {
     @Transactional
     public void deleteTeamMember(
             long institutionId, long teamId, long memberId, long requesterId) {
-        teamMemberRepository.delete(getTeamMemberForId(institutionId, teamId, memberId, requesterId));
+        TeamMember teamMember = getTeamMemberForId(institutionId, teamId, memberId, requesterId);
+        teamMemberRepository.delete(teamMember);
+        
+        // Publish event for training absence cleanup
+        eventPublisher.publishEvent(new UserRemovedFromTeamEvent(this, memberId, teamId, institutionId));
     }
 }

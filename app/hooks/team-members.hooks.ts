@@ -1,7 +1,5 @@
 import { TeamMembersService } from "@/api/team-members.service";
-import { UsersService } from "@/api/users.service";
-import { MatchesService } from "@/api/matches.service";
-import {useMutation, useQuery, useQueryClient, UseQueryResult} from "@tanstack/react-query";
+import {useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/constants/QueryKeys";
 import { MUTATION_KEYS } from "@/constants/MutationKeys";
 import {useUserInstitution} from "@/hooks/institutions.hooks";
@@ -28,100 +26,12 @@ export function useTeamMembers(teamId: number, params?: { page?: number; size?: 
   });
 }
 
-export function useTeamMembersWithDetails(teamId: number) {
-  const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
-
-  return useQuery({
-    queryKey: ['team-members-with-details', institutionId, teamId],
-    queryFn: async () => {
-      if (!institutionId) throw new Error('Institution ID required');
-      
-      // Get team members (has shirtNumber)
-      const teamMembers = await TeamMembersService.getTeamMembers(institutionId, teamId);
-      
-      // Get user details for each member
-      const playersWithDetails = await Promise.all(
-        teamMembers.map(async (member) => {
-          try {
-            const user = await UsersService.getUser(member.userId);
-            return {
-              id: member.userId,
-              number: member.shirtNumber,
-              name: user.name
-            };
-          } catch (error) {
-            console.error(`Error loading user ${member.userId}:`, error);
-            return {
-              id: member.userId,
-              number: member.shirtNumber,
-              name: `Jugador #${member.shirtNumber}`
-            };
-          }
-        })
-      );
-
-      return playersWithDetails;
-    },
-    enabled: !!institutionId && !isPendingInstitution && !!teamId,
-    staleTime: 1000 * 60 * 5, // 5 minutes
-  });
-}
-
 export type PlayerDetailed = {
-  id: number;
-  number: number;
+  userId: number;
+  shirtNumber: number;
   name: string;
-  role: "PLAYER" | "GOALKEEPER";
-}
-
-export function useMatchAssignedPlayersWithDetails(teamId: number | undefined | null, matchId: number | undefined | null) : UseQueryResult<PlayerDetailed[], Error> {
-  const {institutionId, isPending: isPendingInstitution} = useUserInstitution();
-
-  return useQuery({
-    queryKey: ['match-assigned-players-with-details', institutionId, teamId, matchId],
-    queryFn: async () => {
-      if (!institutionId) throw new Error('Institution ID required');
-      
-      // Get players assigned to the match
-      const matchAssignments = await MatchesService.getMatchPlayers(institutionId, teamId!, matchId!);
-      const assignedUserIds = matchAssignments.map((assignment: any) => assignment.userId);
-      
-      // Get team members to get shirt numbers
-      const teamMembers = await TeamMembersService.getTeamMembers(institutionId, teamId!);
-      
-      // Filter team members to only those assigned to the match
-      const assignedTeamMembers = teamMembers.filter(member => 
-        assignedUserIds.includes(member.userId)
-      );
-      
-      // Get user details for each assigned member
-      const playersWithDetails = await Promise.all(
-        assignedTeamMembers.map(async (member) => {
-          try {
-            const user = await UsersService.getUser(member.userId);
-            return {
-              id: member.userId,
-              number: member.shirtNumber,
-              name: user.name,
-              role: member.teamRole
-            };
-          } catch (error) {
-            console.error(`Error loading user ${member.userId}:`, error);
-            return {
-              id: member.userId,
-              number: member.shirtNumber,
-              name: `Jugador #${member.shirtNumber}`,
-              role: member.teamRole
-            };
-          }
-        })
-      );
-
-      return playersWithDetails;
-    },
-    enabled: !!institutionId && !isPendingInstitution && !!teamId && !!matchId,
-    staleTime: 1000 * 60 * 5, // 5 minutes
-  });
+  birthDate: string;
+  teamRole: "PLAYER" | "GOALKEEPER";
 }
 
 export function useAddTeamMember(onSuccess?: () => void, onError?: (error: Error) => void) {

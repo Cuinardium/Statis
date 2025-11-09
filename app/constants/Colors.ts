@@ -61,7 +61,7 @@ export const Colors = {
     redChipBackground: 'rgba(239, 68, 68, 0.4)',
     yellowChipBackground: 'rgba(255, 223, 0, 0.4)',
     greenChipBackground: 'rgba(34, 197, 94, 0.4)',
-    blueChipBackground: 'rgba(96, 165, 250, 0.5)',
+    blueChipBackground: 'rgba(96, 165, 250, 0.6)',
     skeletonBackground: '#9ca3af',
     yellow: '#ca8a04',
     red: '#ef4444',

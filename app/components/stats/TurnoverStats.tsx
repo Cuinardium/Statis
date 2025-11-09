@@ -3,21 +3,22 @@ import { View } from 'react-native';
 import tw from 'twrnc';
 import { ThemedText } from '@/components/shared/ThemedText';
 import { ThemedCard } from '@/components/shared/ThemedCard';
-import { TurnoverCount } from '@/api/types';
+import { TurnoverCount, TurnoverReason } from '@/api/types';
 
 interface TurnoverStatsProps {
   turnovers: TurnoverCount[];
 }
 
 export const TurnoverStats: React.FC<TurnoverStatsProps> = ({ turnovers }) => {
-  const turnoverLabels: Record<string, string> = {
+  const turnoverLabels: Record<TurnoverReason, string> = {
     BAD_PASS: 'Mal Pase',
-    BAD_CONTROL: 'Mal Control'
+    BAD_CONTROL: 'Mal Control',
+    BALL_STEAL: 'Robado'
   };
 
   return (
     <ThemedCard style={tw`mb-4`}>
-      <ThemedText type="subtitle" style={tw`mb-4`}>Pérdidas de Balón</ThemedText>
+      <ThemedText type="subtitle" style={tw`mb-4`}>Pérdidas de balón</ThemedText>
       <View style={tw`flex-row flex-wrap`}>
         {turnovers.map((turnover, index) => (
           <View key={index} style={tw`w-1/2 mb-3`}>

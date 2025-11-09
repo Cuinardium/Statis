@@ -1,14 +1,11 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Modal,
-  TextInput,
-} from "react-native";
-import Toast from 'react-native-toast-message';
+import { View } from "react-native";
+import Toast from "react-native-toast-message";
 import tw from "twrnc";
 import { useCreateInvitation } from "@/hooks/invitations.hooks";
+import { ThemedText } from "../shared/ThemedText";
+import ThemedTextInput from "../shared/ThemedTextInput";
+import { ThemedConfirmationModal } from "../shared/ThemedConfirmationModal";
 
 interface CreateInvitationModalProps {
   visible: boolean;
@@ -23,8 +20,6 @@ export default function CreateInvitationModal({
 }: CreateInvitationModalProps) {
   const [inviteEmail, setInviteEmail] = useState("");
   const [emailError, setEmailError] = useState("");
-  const [showErrorModal, setShowErrorModal] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
 
   const createInvitation = useCreateInvitation(
     () => {
@@ -32,9 +27,9 @@ export default function CreateInvitationModal({
       setInviteEmail("");
       setEmailError("");
       Toast.show({
-        type: 'success',
-        text1: 'Éxito',
-        text2: 'Invitación enviada'
+        type: "success",
+        text1: "Éxito",
+        text2: "Invitación enviada",
       });
     },
     (error: any) => {
@@ -49,9 +44,9 @@ export default function CreateInvitationModal({
         setEmailError("El usuario no existe");
       } else {
         Toast.show({
-          type: 'error',
-          text1: 'Error',
-          text2: error.message || "No se pudo enviar la invitación"
+          type: "error",
+          text1: "Error",
+          text2: error.message || "No se pudo enviar la invitación",
         });
       }
     },
@@ -69,12 +64,6 @@ export default function CreateInvitationModal({
       return;
     }
 
-    if (!institutionId) {
-      setErrorMessage("No se encontró la institución");
-      setShowErrorModal(true);
-      return;
-    }
-
     setEmailError("");
     createInvitation.mutate({
       inviteeEmail: inviteEmail.trim(),
@@ -83,82 +72,34 @@ export default function CreateInvitationModal({
   };
 
   return (
-    <Modal
+    <ThemedConfirmationModal
       visible={visible}
-      transparent={true}
-      animationType="fade"
+      title={"Invitar a la Institución"}
       onRequestClose={onClose}
+      onConfirm={handleInviteSend}
+      confirmText={createInvitation.isPending ? "Enviando..." : "Enviar"}
+      confirmVariant={"primary"}
+      confirmDisabled={!inviteEmail.trim()}
     >
-      <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-        <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-          <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
-            Invitar a la Institución
-          </Text>
+      <View style={tw`max-h-100`}>
+        <ThemedTextInput
+          label={"Email del usuario"}
+          value={inviteEmail}
+          onChangeText={setInviteEmail}
+          placeholder="usuario@ejemplo.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoFocus={true}
+        />
 
-          <Text style={tw`text-gray-300 mb-2`}>Email del usuario</Text>
-          <TextInput
-            value={inviteEmail}
-            onChangeText={setInviteEmail}
-            placeholder="usuario@ejemplo.com"
-            placeholderTextColor="#9ca3af"
-            style={tw`bg-gray-700 text-white rounded-lg px-4 py-3 mb-2`}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoFocus={true}
-          />
-
-          {emailError ? (
-            <Text style={tw`text-red-400 text-sm mb-4`}>{emailError}</Text>
-          ) : null}
-
-          <View style={tw`flex-row`}>
-            <TouchableOpacity
-              onPress={onClose}
-              style={tw`bg-gray-600 px-6 py-3 rounded-lg flex-1 mr-2`}
-            >
-              <Text style={tw`text-white font-semibold text-center`}>Cancelar</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={handleInviteSend}
-              disabled={createInvitation.isPending}
-              style={tw`bg-green-600 px-6 py-3 rounded-lg flex-1`}
-            >
-              <Text style={tw`text-white font-semibold text-center`}>
-                {createInvitation.isPending ? "Enviando..." : "Enviar"}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+        {emailError ? (
+          <ThemedText type="error" style={tw`mt-2 mb-2 ml-2`}>
+            {emailError}
+          </ThemedText>
+        ) : (
+          <View style={tw`mt-2 ml-2 mb-2 h-5`} />
+        )}
       </View>
-
-      {/* Error Modal */}
-      <Modal
-        visible={showErrorModal}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setShowErrorModal(false)}
-      >
-        <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-          <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-            <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
-              Error
-            </Text>
-            <Text style={tw`text-gray-300 text-center mb-6`}>
-              {errorMessage}
-            </Text>
-
-            <View style={tw`flex-row`}>
-              <TouchableOpacity
-                onPress={() => setShowErrorModal(false)}
-                style={tw`bg-gray-600 px-6 py-3 rounded-lg flex-1 mr-2`}
-              >
-                <Text style={tw`text-white font-semibold text-center`}>Aceptar</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-    </Modal>
+    </ThemedConfirmationModal>
   );
 }

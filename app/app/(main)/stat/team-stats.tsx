@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity, useColorScheme } from "react-native";
+import { View, ScrollView, useColorScheme, Pressable } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import tw from "twrnc";
@@ -7,10 +7,7 @@ import { ThemedText } from "@/components/shared/ThemedText";
 import { ThemedView } from "@/components/shared/ThemedView";
 
 import { useTeamStats } from "@/hooks/stats.hooks";
-import { ShotResultGrid } from "@/components/stats/ShotResultGrid";
-import { ShotZoneStats } from "@/components/stats/ShotZoneStats";
 import { TeamRecordCounter } from "@/components/stats/TeamRecordCounter";
-import { GoalkeeperZoneStats } from "@/components/stats/GoalkeeperZoneStats";
 import { GoalkeeperResultGrid } from "@/components/stats/GoalkeeperResultGrid";
 import { FoulStats } from "@/components/stats/FoulStats";
 import { TeamTurnoverStats } from "@/components/stats/TeamTurnoverStats";
@@ -20,13 +17,16 @@ import { useTeam } from "@/hooks/teams.hooks";
 import { MatchListModal } from "@/components/stats/MatchListModal";
 import { TeamMembersListModal } from "@/components/stats/TeamMembersListModal";
 import { Colors } from "@/constants/Colors";
+import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
+import { GoalkeeperStats } from "@/components/stats/GoalkeeperStats";
+import { ShotStats } from "@/components/stats/ShotStats";
 
 export default function TeamStatsScreen() {
   const router = useRouter();
 
   const colorScheme = useColorScheme();
   const theme = Colors[colorScheme ?? "dark"];
-  
+
   const [isMatchModalVisible, setIsMatchModalVisible] = useState(false);
   const [isMembersModalVisible, setIsMembersModalVisible] = useState(false);
 
@@ -72,29 +72,34 @@ export default function TeamStatsScreen() {
   if (isPending || isPendingStats) {
     return (
       <ThemedView style={tw`flex-1 items-center justify-center`}>
-        <ThemedText type={"body_01"} >Cargando estadísticas del equipo...</ThemedText>
+        <ThemedText type={"body_01"}>
+          Cargando estadísticas del equipo...
+        </ThemedText>
       </ThemedView>
     );
   }
 
   if (error || statsError) {
     return (
-        <ThemedView style={tw`flex-1 items-center justify-center`}>
-          <ThemedText type={"body_01"} >Error al cargar estadísticas del equipo</ThemedText>
-        </ThemedView>
-    );
-  }
-  
-  if(!stats) {
-    return (
-        <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
-          <ThemedText type={"body_01"} style={tw`text-center`}>
-            {"Todavia no hay estadísticas del equipo.\nCuando se carguen para los partidos las vas a poder ver acá."}
-          </ThemedText>
-        </ThemedView>
+      <ThemedView style={tw`flex-1 items-center justify-center`}>
+        <ThemedText type={"body_01"}>
+          Error al cargar estadísticas del equipo
+        </ThemedText>
+      </ThemedView>
     );
   }
 
+  if (!stats) {
+    return (
+      <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
+        <ThemedText type={"body_01"} style={tw`text-center`}>
+          {
+            "Todavia no hay estadísticas del equipo.\nCuando se carguen para los partidos las vas a poder ver acá."
+          }
+        </ThemedText>
+      </ThemedView>
+    );
+  }
 
   return (
     <ThemedView style={tw`flex-1`}>
@@ -102,9 +107,13 @@ export default function TeamStatsScreen() {
         {/* Header */}
         <View style={tw`px-6 py-4 flex-row items-center justify-between`}>
           <View style={tw`flex-row items-center`}>
-            <TouchableOpacity onPress={() => router.back()} style={tw`mr-4`}>
-              <IconSymbol name="chevron.left" size={24} color={theme.primary} />
-            </TouchableOpacity>
+            <Pressable onPress={() => router.back()}>
+              <IconSymbol
+                name="chevron.left"
+                color={theme.onBackground}
+                size={28}
+              />
+            </Pressable>
             <ThemedText type="title">{team.name}</ThemedText>
           </View>
         </View>
@@ -122,40 +131,27 @@ export default function TeamStatsScreen() {
           />
 
           {/* Action Buttons */}
-          <View style={tw`flex-row gap-3 mb-6`}>
+          <View style={tw`flex-row gap-3 mb-4`}>
             {/* View Matches Button */}
-            <TouchableOpacity
+            <StatisFilledTextButton
+              text={"Ver partidos"}
               onPress={() => setIsMatchModalVisible(true)}
-              style={tw`flex-1 bg-green-500/10 border border-green-500/30 px-4 py-3 rounded-lg flex-row items-center justify-center`}
-            >
-              <ThemedText  type={"body_01_sm"} style={tw`text-green-500 ml-2`}>
-                Ver Partidos
-              </ThemedText>
-            </TouchableOpacity>
+              style={tw`flex-1`}
+            />
 
             {/* View Members Button */}
-            <TouchableOpacity
+            <StatisFilledTextButton
+              text={"Ver miembros"}
               onPress={() => setIsMembersModalVisible(true)}
-              style={tw`flex-1 bg-blue-500/10 border border-blue-500/30 px-4 py-3 rounded-lg flex-row items-center justify-center`}
-            >
-              <ThemedText  type={"body_01_sm"} style={tw`text-blue-400 ml-2`}>
-                Ver Miembros
-              </ThemedText>
-            </TouchableOpacity>
+              style={[tw`flex-1`, { backgroundColor: theme.blue }]}
+            />
           </View>
-
-          {/* Shot Zone Stats */}
-          {stats.shotZoneStats && stats.shotZoneStats.length > 0 ? (
-            <ShotZoneStats shotZoneStats={stats.shotZoneStats} />
-          ) : (
-            <StatsFallback title="Estadísticas de Zona de Tiro" />
-          )}
 
           {/* Foul Stats */}
           {stats.foulCount && stats.foulCount.length > 0 ? (
             <FoulStats foulCount={stats.foulCount} />
           ) : (
-            <StatsFallback title="Estadísticas de Faltas" />
+            <StatsFallback title="Estadísticas de faltas" />
           )}
 
           {/* Turnover Stats */}
@@ -163,63 +159,31 @@ export default function TeamStatsScreen() {
             stats.turnoverPerMatch !== null ? (
             <TeamTurnoverStats turnoverPerMatch={stats.turnoverPerMatch} />
           ) : (
-            <StatsFallback title="Estadísticas de Pérdidas" />
+            <StatsFallback title="Estadísticas de pérdidas" />
           )}
 
-          {/* Shot Result Grid */}
-          {stats.shotResultStats && stats.shotResultStats.length > 0 ? (
-            (() => {
-              const outsideStat = stats.shotResultStats.find(
-                (s) => s.shotResult === "OUTSIDE",
-              );
-              const clankStat = stats.shotResultStats.find(
-                (s) => s.shotResult === "CLANK",
-              );
-              const outsideThrows = outsideStat ? outsideStat.misses : 0;
-              const postHits = clankStat ? clankStat.misses : 0;
-
-              return (
-                <ShotResultGrid
-                  shotResultStats={stats.shotResultStats.filter(
-                    (s) => !["OUTSIDE", "CLANK"].includes(s.shotResult),
-                  )}
-                  outsideThrows={outsideThrows}
-                  postHits={postHits}
-                />
-              );
-            })()
-          ) : (
-            <StatsFallback title="Estadísticas de Resultado de Tiro" />
-          )}
-
-          {/* Goalkeeper Zone Stats */}
-          {stats.goalkeeperSavesPerShotZone &&
-            stats.goalkeeperSavesPerShotZone.length > 0 ? (
-            <GoalkeeperZoneStats
-              goalkeeperZoneStats={stats.goalkeeperSavesPerShotZone.map(
-                (zone) => ({
-                  ...zone,
-                  conceded: "goalsAllowed" in zone ? zone.goalsAllowed : 0,
-                }),
-              )}
+          {/* Shot Stats */}
+          {(stats.shotResultStats && stats.shotResultStats.length > 0) ||
+            (stats.shotZoneStats && stats.shotZoneStats.length > 0) ? (
+            <ShotStats
+              shotZoneStats={stats.shotZoneStats}
+              shotResultStats={stats.shotResultStats}
             />
           ) : (
-            <StatsFallback title="Estadísticas de Arquero por Zona" />
+            <StatsFallback title="Estadísticas de tiros" />
           )}
 
-          {/* Goalkeeper Result Grid */}
-          {stats.goalkeeperSavesPerShotResult &&
-            stats.goalkeeperSavesPerShotResult.length > 0 ? (
-            <GoalkeeperResultGrid
-              goalkeeperShotResultStats={stats.goalkeeperSavesPerShotResult.map(
-                (result) => ({
-                  ...result,
-                  conceded: "goalsAllowed" in result ? result.goalsAllowed : 0,
-                }),
-              )}
+          {/* Goalkeeper Stats */}
+          {(stats.goalkeeperSavesPerShotZone &&
+            stats.goalkeeperSavesPerShotZone.length > 0) ||
+            (stats.goalkeeperSavesPerShotResult &&
+              stats.goalkeeperSavesPerShotResult.length > 0) ? (
+            <GoalkeeperStats
+              shotZoneStats={stats.goalkeeperSavesPerShotZone}
+              shotResultStats={stats.goalkeeperSavesPerShotResult}
             />
           ) : (
-            <StatsFallback title="Estadísticas de Arquero por Resultado" />
+            <StatsFallback title="Estadísticas de arquero por zona" />
           )}
         </ScrollView>
 

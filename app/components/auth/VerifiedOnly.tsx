@@ -1,96 +1,121 @@
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { useAuth } from "@/providers/AuthProvider";
-import { UsersService } from "@/api/users.service";
 import { UserRecoveryService } from "@/services/userRecovery.service";
 import Toast from "react-native-toast-message";
 import { logger } from "@/utils/logger";
 import { ThemedLoader } from "../shared/ThemedLoader";
+import { useCurrentUser } from "@/hooks/users.hooks";
 
 interface VerifiedOnlyProps {
   children?: React.ReactNode;
 }
 
 export function VerifiedOnly({ children }: VerifiedOnlyProps) {
-  const { user, isEmailVerified, isLoading, signOutUser } = useAuth();
+  const {
+    user,
+    isEmailVerified,
+    isLoading: isAuthLoading,
+    signOutUser,
+  } = useAuth();
   const router = useRouter();
 
+  // Redirects based on auth status
   useEffect(() => {
-    if (!isLoading) {
+    if (!isAuthLoading) {
       if (!user) {
-        logger.debug("User is not authenticated, redirecting to /login")
+        logger.debug("User is not authenticated, redirecting to /login");
         router.replace("/login");
       } else if (!isEmailVerified) {
-        logger.debug("User is authenticated but not verified, redirecting to /verify-email")
+        logger.debug(
+          "User is authenticated but not verified, redirecting to /verify-email",
+        );
         router.replace("/verify-email");
       }
     }
-  }, [user, isEmailVerified, isLoading, router]);
+  }, [user, isEmailVerified, isAuthLoading, router]);
 
-  const [checking, setChecking] = useState(true);
-  const [counter, setCounter] = useState(0);
+  // Only fetch current user when authenticated & verified
+  const canFetchCurrentUser = useMemo(
+    () => !!user && isEmailVerified && !isAuthLoading,
+    [user, isEmailVerified, isAuthLoading],
+  );
 
+  const {
+    data: currentUser,
+    isLoading: isUserLoading,
+    isFetching: isUserFetching,
+    isError,
+    error,
+    refetch,
+  } = useCurrentUser(
+    canFetchCurrentUser,
+    false, // we control the flow for 404 explicitly
+  );
+
+  // Persist a single recovery attempt across renders
+  const attemptedRecoveryRef = useRef(false);
+
+  // Handle 404 -> recovery (once). Any non-404 error -> sign out.
   useEffect(() => {
-    let attemptedRecovery = false;
-    setCounter(counter + 1);
-    async function verifyOrRecoverUser() {
-      // Only run if user is authenticated and verified
-      if (!user || !isEmailVerified || isLoading) return;
+    if (!canFetchCurrentUser) return;
+    if (!isError) return;
 
-      setChecking(true);
+    const status = (error as any)?.response?.status;
 
-      // Step 1: Try to fetch user from API
-      try {
-        await UsersService.getCurrentUser();
-        setChecking(false);
-        return;
-      } catch (err: any) {
-        // If not a 404, show error and redirect
-        if (err?.response?.status !== 404) {
-          Toast.show({
-            type: "error",
-            text2: "Ocurrio un error, por favor intente mas tarde",
-          });
-          await signOutUser();
-          return;
-        }
-      }
-
-      // Step 2: If 404, attempt recovery ONCE
-      if (attemptedRecovery) {
+    const handleError = async () => {
+      // Non-404: show error and sign out
+      if (status !== 404) {
         Toast.show({
           type: "error",
-          text2: "Ocurrio un error, por favor intente mas tarde",
+          text2: "Ocurrió un error, por favor intente más tarde",
         });
         await signOutUser();
         return;
       }
-      attemptedRecovery = true;
 
-      // Step 3: Check if recovery is possible
+      // 404: try recovery once
+      if (attemptedRecoveryRef.current) {
+        Toast.show({
+          type: "error",
+          text2: "Ocurrió un error, por favor intente más tarde",
+        });
+        await signOutUser();
+        return;
+      }
+
+      attemptedRecoveryRef.current = true;
+
       const shouldRecover = await UserRecoveryService.shouldAttemptRecovery();
       if (!shouldRecover) {
         Toast.show({
           type: "error",
-          text2: "Ocurrio un error, por favor intente mas tarde",
+          text2: "Ocurrió un error, por favor intente más tarde",
         });
         await signOutUser();
         return;
       }
-    }
 
-    if (checking && user && isEmailVerified && !isLoading) {
-      verifyOrRecoverUser();
-    }
-  }, [user, isEmailVerified, isLoading, checking, router]);
+      await UserRecoveryService.attemptUserRecovery();
+      await refetch();
+    };
 
+    handleError();
+  }, [canFetchCurrentUser, isError, error, signOutUser, refetch]);
 
-  if (isLoading || checking) {
-    return <ThemedLoader/>
+  const checking =
+    (canFetchCurrentUser && (isUserLoading || isUserFetching)) || isAuthLoading;
+
+  if (checking) {
+    return <ThemedLoader />;
   }
 
   if (!user || !isEmailVerified) {
-    return <ThemedLoader message="Redirigiendo..."/>
+    return <ThemedLoader message="Redirigiendo..." />;
+  }
+
+  if (canFetchCurrentUser && !currentUser) {
+    return <ThemedLoader />;
   }
 
   return <>{children}</>;

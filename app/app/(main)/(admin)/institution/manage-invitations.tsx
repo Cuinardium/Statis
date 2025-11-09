@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import {
-  View,
-  Text,
-  TouchableOpacity,
+    View,
+    Text,
+    TouchableOpacity, Pressable, useColorScheme,
 } from "react-native";
 import Toast from 'react-native-toast-message';
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -16,6 +16,9 @@ import InvitationList from "@/components/invitations/InvitationList";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import CreateInvitationModal from "@/components/invitations/CreateInvitationModal";
 import { ThemedLoader } from "@/components/shared/ThemedLoader";
+import {ThemedView} from "@/components/shared/ThemedView";
+import {Colors} from "@/constants/Colors";
+import {ThemedText} from "@/components/shared/ThemedText";
 
 export default function ManageInvitations() {
   const router = useRouter();
@@ -59,24 +62,26 @@ export default function ManageInvitations() {
   const handleModalClose = () => {
     setIsInviteModalVisible(false);
   };
+    const colorScheme = useColorScheme();
+    const theme = Colors[colorScheme ?? 'dark'];
 
   return (
-      <SafeAreaView style={tw`flex-1 bg-black`}>
-        <View style={tw`flex-1 px-6 py-10`}>
+      <ThemedView safe={true} style={tw`flex-1`}>
+        <View style={tw`flex-1 px-6 pt-4`}>
           <View style={tw`flex-row items-center mb-6`}>
-            <TouchableOpacity onPress={() => router.back()} style={tw`mr-4`}>
-              <IconSymbol name="chevron.left" size={24} color="white" />
-            </TouchableOpacity>
-            <Text style={tw`text-white text-2xl font-bold`}>Invitaciones</Text>
+            <Pressable onPress={() => router.back()} style={tw`mr-4`}>
+              <IconSymbol name="chevron.left" size={24} color={theme.icon} />
+            </Pressable>
+            <ThemedText type={"title"}>Invitaciones</ThemedText>
           </View>
 
           {isLoadingInvitations ? (
             <ThemedLoader/>
           ) : invitationsError ? (
             <View style={tw`flex-1 justify-center items-center`}>
-              <Text style={tw`text-red-400 text-center`}>
+              <ThemedText  type={"error"} style={tw` text-center`}>
                 Error al cargar las invitaciones
-              </Text>
+              </ThemedText>
             </View>
           ) : pendingInvitations && pendingInvitations.length > 0 ? (
               <View style={tw`flex-1 pb-6`}>
@@ -89,9 +94,9 @@ export default function ManageInvitations() {
               </View>
           ) : (
             <View style={tw`flex-1 justify-center items-center`}>
-              <Text style={tw`text-gray-400 text-center`}>
+              <ThemedText type={"body_02"} style={tw`text-center`}>
                 No hay invitaciones pendientes
-              </Text>
+              </ThemedText>
             </View>
           )}
 
@@ -101,13 +106,13 @@ export default function ManageInvitations() {
             institutionId={institutionId}
           />
 
-          <TouchableOpacity
-            style={tw`absolute bottom-6 right-6 w-16 h-16 bg-green-600 rounded-full items-center justify-center shadow-lg`}
+          <Pressable
+            style={[{backgroundColor: theme.primary}, tw`absolute bottom-6 right-6 w-16 h-16 rounded-full items-center justify-center shadow-lg`]}
             onPress={handleModalOpen}
           >
-            <IconSymbol name="plus" size={24} color="white" />
-          </TouchableOpacity>
+            <IconSymbol name="plus" size={24} color={theme.onPrimary} />
+          </Pressable>
         </View>
-      </SafeAreaView>
+      </ThemedView>
   );
 }

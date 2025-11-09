@@ -13,7 +13,7 @@ interface ReviewModalProps {
   setShowReviewModal: (show: boolean) => void;
   isLoadingEvents: boolean;
   formatTime: (seconds: number) => string;
-  deleteEvent: (eventId: number) => void;
+  deleteEvent: (eventId: number, clientId?: number) => void;
   editEvent: (event: EventDto) => void;
   finishMatch: () => void;
   eventKindLabels: Record<EventKind, string>;
@@ -62,7 +62,7 @@ export default function ReviewModal({ registeredEvents, setShowReviewModal, isLo
               <View style={tw` justify-center items-center py-20 flex-1`}>
                 <MaterialIcons name="event-note" size={64} color={theme.icon} />
                 <ThemedText type={"body_01"} style={tw`text-lg mt-4 opacity-60`}>No hay eventos registrados</ThemedText>
-                <ThemedView style={tw`mt-6`}>
+                <ThemedView style={tw`flex-1 mt-6`}>
                   <ThemedButton
                     onPress={() => setShowReviewModal(false)}
                     title="Agregar Primer Evento"
@@ -110,7 +110,13 @@ export default function ReviewModal({ registeredEvents, setShowReviewModal, isLo
                             <MaterialIcons name="edit" size={20} color="white" />
                           </TouchableOpacity>
                           <TouchableOpacity
-                            onPress={() => deleteEvent(item.id)}
+                            onPress={() => {
+                              if (item.id < 0) {
+                                deleteEvent(item.id, item.clientId)
+                              } else {
+                                deleteEvent(item.id)
+                              }
+                            }}
                             style={tw`bg-red-600 rounded-lg p-2`}
                           >
                             <MaterialIcons name="delete" size={20} color="white" />
@@ -124,7 +130,7 @@ export default function ReviewModal({ registeredEvents, setShowReviewModal, isLo
                 />
 
                 {/* Floating Submit Button */}
-                <ThemedView style={tw`absolute bottom-0 left-0 right-0 p-4 border-t-2`}>
+                <ThemedView style={tw`flex-1 absolute bottom-0 left-0 right-0 p-4 border-t-2`}>
                   <ThemedButton
                     onPress={finishMatch}
                     title="Terminar Partido"

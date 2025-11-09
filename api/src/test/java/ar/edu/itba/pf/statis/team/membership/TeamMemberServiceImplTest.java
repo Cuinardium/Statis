@@ -8,6 +8,7 @@ import ar.edu.itba.pf.statis.team.TeamService;
 import ar.edu.itba.pf.statis.team.exception.TeamNotFoundException;
 import ar.edu.itba.pf.statis.team.membership.dto.CreateTeamMemberRequest;
 import ar.edu.itba.pf.statis.team.membership.dto.UpdateTeamMemberRequest;
+import ar.edu.itba.pf.statis.team.membership.events.UserRemovedFromTeamEvent;
 import ar.edu.itba.pf.statis.team.membership.exception.NotTeamMemberException;
 import ar.edu.itba.pf.statis.team.membership.exception.UserAlreadyInTeamException;
 import ar.edu.itba.pf.statis.team.membership.exception.UserIsNotMemberException;
@@ -21,6 +22,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.*;
 
 import java.util.List;
@@ -43,6 +45,8 @@ public class TeamMemberServiceImplTest {
     private TeamService teamService;
     @Mock
     private UserService userService;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
     @InjectMocks
     private TeamMemberServiceImpl tms;
 
@@ -328,5 +332,6 @@ public class TeamMemberServiceImplTest {
         tms.deleteTeamMember(TEST_INSTITUTION_ID, TEST_TEAM_ID, TEST_USER_ID, TEST_REQUESTER_ID);
 
         Mockito.verify(teamMemberRepository).delete(teamMember);
+        Mockito.verify(eventPublisher).publishEvent(Mockito.any(UserRemovedFromTeamEvent.class));
     }
 }

@@ -1,4 +1,4 @@
-package ar.edu.itba.pf.statis.institution.membership;
+package ar.edu.itba.pf.statis.institution.membership.events;
 
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;

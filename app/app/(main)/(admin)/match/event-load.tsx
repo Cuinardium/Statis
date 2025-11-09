@@ -10,7 +10,7 @@ import {ThemedView} from '@/components/shared/ThemedView';
 import {ThemedConfirmationModal} from '@/components/shared/ThemedConfirmationModal';
 import {HalftimeStatsModal} from '@/components/stats/HalftimeStatsModal';
 import {useCreateEvent, useDeleteEvent, useMatchEvents, useUpdateEvent} from '@/hooks/events.hooks';
-import {PlayerDetailed, useMatchAssignedPlayersWithDetails} from '@/hooks/team-members.hooks';
+import {PlayerDetailed} from '@/hooks/team-members.hooks';
 import type {
     CreateEventParticipantRequest,
     CreateEventRequest,
@@ -31,6 +31,7 @@ import PauseModal from "@/components/input/PauseModal";
 import {Player} from "@/app/(main)/input/types";
 import PlayerSelector from "@/components/input/PlayerSelector";
 import Menus, {ATTACK_ACTIONS, DEFENSE_ACTIONS, MENU} from "@/components/input/Menus";
+import {useMatchPlayers} from '@/hooks/matches.hooks';
 
 type EventParticipant = CreateEventParticipantRequest & {
     displayName?: string; // For UI display
@@ -119,7 +120,7 @@ export default function MatchInputScreen() {
     // Timer state
     const [seconds, setSeconds] = useState(0);
     const [isRunning, setIsRunning] = useState(false);
-    const intervalRef = useRef<NodeJS.Timeout | null>(null);
+    const intervalRef = useRef<number | null>(null);
     const [halfDuration, setHalfDuration] = useState<20 | 25 | 30>(30);
 
     // Score state
@@ -127,7 +128,7 @@ export default function MatchInputScreen() {
     const [awayScore, setAwayScore] = useState(0);
 
     // Players state - using hooks (only players assigned to the match)
-    const { data: ourPlayers, isPending: isLoadingPlayers } = useMatchAssignedPlayersWithDetails(
+    const {matchPlayers: ourPlayers, isPending: isLoadingPlayers} = useMatchPlayers(
         teamId,
         matchId
     );
@@ -140,7 +141,7 @@ export default function MatchInputScreen() {
     const [pendingParticipantRole, setPendingParticipantRole] = useState<ParticipantRole | null>(null);
 
     // Registered events list from API - using hooks
-    const { events: registeredEvents = [], isPending: isLoadingEvents } = useMatchEvents(
+    const {events: registeredEvents = [], isPending: isLoadingEvents} = useMatchEvents(
         institutionId as number,
         teamId as number,
         matchId as number
@@ -205,7 +206,11 @@ export default function MatchInputScreen() {
     );
 
     // Confirmation modals
-    const [deleteConfirmModal, setDeleteConfirmModal] = useState<{ visible: boolean; eventId: number | null }>({
+    const [deleteConfirmModal, setDeleteConfirmModal] = useState<{
+        visible: boolean;
+        eventId: number | null,
+        clientId?: number
+    }>({
         visible: false,
         eventId: null
     });
@@ -374,7 +379,8 @@ export default function MatchInputScreen() {
                     institutionId: institutionId as number,
                     teamId: teamId as number,
                     matchId: matchId as number,
-                    data: eventRequest
+                    data: eventRequest,
+                    clientId: -Date.now()
                 });
 
                 // Update score if it's a goal
@@ -406,22 +412,24 @@ export default function MatchInputScreen() {
         }
     };
 
-    const deleteEvent = (eventId: number) => {
-        setDeleteConfirmModal({ visible: true, eventId });
+    const deleteEvent = (eventId: number, clientId?: number) => {
+        setDeleteConfirmModal({visible: true, eventId, clientId});
     };
 
     const confirmDeleteEvent = async () => {
         const eventId = deleteConfirmModal.eventId;
+        const clientId = deleteConfirmModal.clientId;
         if (!eventId) return;
 
-        setDeleteConfirmModal({ visible: false, eventId: null });
+        setDeleteConfirmModal({visible: false, eventId: null, clientId: undefined});
 
         // Use mutation hook to delete event
         deleteEventMutation.mutate({
             institutionId: institutionId as number,
             teamId: teamId as number,
             matchId: matchId as number,
-            eventId: eventId
+            eventId: eventId,
+            clientId: clientId
         });
     };
 
@@ -433,7 +441,7 @@ export default function MatchInputScreen() {
         const mappedParticipants: EventParticipant[] = (event.participants || []).map(p => ({
             ...p,
             displayName: p.userId
-                ? ourPlayers?.find(player => player.id === p.userId)?.name ||
+                ? ourPlayers?.find(player => player.userId === p.userId)?.name ||
                 `Jugador #${p.userId}`
                 : p.opponentShirtNumber
                     ? `Rival #${p.opponentShirtNumber}`
@@ -521,7 +529,7 @@ export default function MatchInputScreen() {
         if (event.participants && event.participants.length > 0) {
             const participantNames = event.participants.map(p =>
                 p.userId
-                    ? ourPlayers?.find(player => player.id === p.userId)?.name ||
+                    ? ourPlayers?.find(player => player.userId === p.userId)?.name ||
                     `Jugador #${p.userId}`
                     : p.opponentShirtNumber
                         ? `Rival #${p.opponentShirtNumber}`
@@ -562,7 +570,7 @@ export default function MatchInputScreen() {
             kind: 'SANCTION',
             side: "OURS",
             sanction: sanction,
-            participants: [{role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}]
+            participants: [{role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId}]
         })
         setSelectedMenu(null);
         setSelectedPlayer(null);
@@ -573,38 +581,38 @@ export default function MatchInputScreen() {
             // TODO: thisones
             case DEFENSE_ACTIONS.BLOCKED_SHOT:
                 submitEvent((
-                  {
-                    kind: "BLOCK",
-                    actionSuccessful: true,
-                    participants: [
-                      { role: "PRIMARY", side : "OURS", userId: selectedPlayer?.id },
-                      { role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0 }
-                    ]
-                  }
+                    {
+                        kind: "BLOCK",
+                        actionSuccessful: true,
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},
+                            {role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}
+                        ]
+                    }
                 ))
                 break;
             case DEFENSE_ACTIONS.LOST_1v1:
                 submitEvent((
-                  {
-                    kind: "ONE_V_ONE",
-                    actionSuccessful: false,
-                    participants: [
-                      { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.id },
-                      { role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0 }
-                    ]
-                  }
+                    {
+                        kind: "ONE_V_ONE",
+                        actionSuccessful: false,
+                        participants: [
+                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.userId},
+                            {role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0}
+                        ]
+                    }
                 ))
                 break;
             case DEFENSE_ACTIONS.STOLE_BALL:
                 submitEvent((
-                  {
-                    kind: "TURNOVER",
-                    turnoverReason: "BALL_STEAL",
-                    participants: [
-                      { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.id },
-                      { role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0 }
-                    ]
-                  }
+                    {
+                        kind: "TURNOVER",
+                        turnoverReason: "BALL_STEAL",
+                        participants: [
+                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.userId},
+                            {role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0}
+                        ]
+                    }
                 ))
                 break;
 
@@ -614,7 +622,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "PENALTY",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},    // Victimario
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},    // Victimario
                             {role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}   // Victima
                         ]
                     }
@@ -626,7 +634,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "FOUL",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},    // Victimario
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},    // Victimario
                             {role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}   // Victima
                         ]
                     }
@@ -639,7 +647,7 @@ export default function MatchInputScreen() {
                         foulType: "ATTACK_FOUL",
                         participants: [
                             {role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0},    // Victimario
-                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.id},  // Victima
+                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.userId},  // Victima
                         ]
                     }
                 )
@@ -653,26 +661,26 @@ export default function MatchInputScreen() {
         switch (attackAction) {
             case ATTACK_ACTIONS.GOT_BLOCKED:
                 submitEvent((
-                  {
-                    kind: "BLOCK",
-                    actionSuccessful: true,
-                    participants: [
-                      { role: "SECONDARY", side : "OURS", userId: selectedPlayer?.id },
-                      { role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0 }
-                    ]
-                  }
+                    {
+                        kind: "BLOCK",
+                        actionSuccessful: true,
+                        participants: [
+                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.userId},
+                            {role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0}
+                        ]
+                    }
                 ))
                 break;
             case ATTACK_ACTIONS.WON_1v1:
                 submitEvent((
-                  {
-                    kind: "ONE_V_ONE",
-                    actionSuccessful: true,
-                    participants: [
-                      { role: "PRIMARY", side : "OURS", userId: selectedPlayer?.id },
-                      { role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0 }
-                    ]
-                  }
+                    {
+                        kind: "ONE_V_ONE",
+                        actionSuccessful: true,
+                        participants: [
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},
+                            {role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}
+                        ]
+                    }
                 ))
                 break;
             case ATTACK_ACTIONS.THREE_SECONDS:
@@ -681,7 +689,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "THREE_SECONDS",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId}
                         ]
                     }
                 )
@@ -692,7 +700,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "FOOT",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId}
                         ]
                     })
                 break;
@@ -702,7 +710,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "WALKING",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id}
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId}
                         ]
                     }
                 )
@@ -713,7 +721,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "PENALTY",
                         participants: [
-                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.id},  // Victima
+                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.userId},  // Victima
                             {role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0}     // Victimario
                         ]
                     }
@@ -725,7 +733,7 @@ export default function MatchInputScreen() {
                         kind: "TURNOVER",
                         turnoverReason: "BAD_PASS",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},
                         ]
                     }
                 )
@@ -736,7 +744,7 @@ export default function MatchInputScreen() {
                         kind: "TURNOVER",
                         turnoverReason: "BAD_CONTROL",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},
                         ]
                     }
                 )
@@ -747,7 +755,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "ATTACK_FOUL",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},    // Victimario
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},    // Victimario
                             {role: "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0},  // Victima
                         ]
                     }
@@ -759,7 +767,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "FOUL",
                         participants: [
-                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.id},  // Victima
+                            {role: "SECONDARY", side: "OURS", userId: selectedPlayer?.userId},  // Victima
                             {role: "PRIMARY", side: "OPPONENT", opponentShirtNumber: 0},    // Victimario
                         ]
                     }
@@ -771,7 +779,7 @@ export default function MatchInputScreen() {
                         kind: "FOUL",
                         foulType: "DOUBLE_DRIBBLE",
                         participants: [
-                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
+                            {role: "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},
                         ]
                     }
                 )
@@ -781,8 +789,8 @@ export default function MatchInputScreen() {
         setSelectedPlayer(null);
     };
 
-    const handleShotEvent = (shotConverted: boolean)=> {
-        if(shotTakingZone === 'AREA_6M') {
+    const handleShotEvent = (shotConverted: boolean) => {
+        if (shotTakingZone === 'AREA_6M') {
             const participant: EventParticipant = isGoalKeeper
                 ? {
                     role: "PRIMARY",
@@ -791,7 +799,7 @@ export default function MatchInputScreen() {
                 } : {
                     role: "PRIMARY",
                     side: "OURS",
-                    userId: selectedPlayer?.id
+                    userId: selectedPlayer?.userId
                 };
             submitEvent(
                 {
@@ -809,8 +817,8 @@ export default function MatchInputScreen() {
                 shotZone: shotTakingZone!,
                 kind: "SHOT",
                 participants: [
-                    {role: isGoalKeeper? "SECONDARY" : "PRIMARY", side: "OURS", userId: selectedPlayer?.id},
-                    {role: isGoalKeeper? "PRIMARY" : "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}
+                    {role: isGoalKeeper ? "SECONDARY" : "PRIMARY", side: "OURS", userId: selectedPlayer?.userId},
+                    {role: isGoalKeeper ? "PRIMARY" : "SECONDARY", side: "OPPONENT", opponentShirtNumber: 0}
                 ],
                 shotConverted: shotConverted
             }
@@ -822,22 +830,22 @@ export default function MatchInputScreen() {
     }
 
     return (
-        <ThemedView style={tw`py-6`}>
+        <ThemedView safe={true} style={tw`flex-1`}>
             {/* Header */}
             <View style={tw`px-6 pt-4`}>
                 <View style={tw`flex-row items-center justify-between mb-2`}>
                     <View style={tw`flex-1 flex-row items-center justify-between`}>
-                            {/* Go back arrow */}
-                            <Pressable onPress={() => router.back()}>
-                                <IconSymbol name="chevron.left" size={28} color={theme.icon} />
-                            </Pressable>
+                        {/* Go back arrow */}
+                        <Pressable onPress={() => router.back()}>
+                            <IconSymbol name="chevron.left" size={28} color={theme.icon}/>
+                        </Pressable>
 
-                            {/* Goal score */}
-                            <View style={tw`flex-row`}>
-                                <ThemedText type="title" style={{color: theme.primary}}>{homeScore}</ThemedText>
-                                <ThemedText type="title" style={tw`mx-1`}>-</ThemedText>
-                                <ThemedText type="title" style={{color: theme.delete}}>{awayScore}</ThemedText>
-                            </View>
+                        {/* Goal score */}
+                        <View style={tw`flex-row`}>
+                            <ThemedText type="title" style={{color: theme.primary}}>{homeScore}</ThemedText>
+                            <ThemedText type="title" style={tw`mx-1`}>-</ThemedText>
+                            <ThemedText type="title" style={{color: theme.delete}}>{awayScore}</ThemedText>
+                        </View>
                     </View>
 
 
@@ -845,13 +853,13 @@ export default function MatchInputScreen() {
                     <Pressable
                         onPress={() => {
                             toggleTimer();
-                            if(isRunning) {
+                            if (isRunning) {
                                 setIsVisiblePauseModal(true)
                             }
                         }}
                         style={[{backgroundColor: theme.primary}, tw`rounded-xl items-center justify-center mx-2 py-2 px-4`]}
                     >
-                        <IconSymbol name={isRunning ? 'pause.fill': 'play.fill'} size={16} color={theme.onPrimary}/>
+                        <IconSymbol name={isRunning ? 'pause.fill' : 'play.fill'} size={16} color={theme.onPrimary}/>
                     </Pressable>
 
 
@@ -879,29 +887,27 @@ export default function MatchInputScreen() {
                             onPress={() => setShowReviewModal(!showReviewModal)}
                             style={[{backgroundColor: theme.primary}, tw`rounded-lg px-2 py-1`]}
                         >
-                            <IconSymbol name="list.bullet" size={24} color={theme.onPrimary} />
+                            <IconSymbol name="list.bullet" size={24} color={theme.onPrimary}/>
                             {/* Width changes with registeredEvents.length to acomodate for the hundreds*/}
                             {
                                 registeredEvents.length > 0 && (
-                                <View style={
-                                    [
-                                        {backgroundColor: theme.delete},
-                                        tw`absolute -top-3 -right-3 rounded-full 
-                                        w-${registeredEvents.length > 99 ? '8':'6'} 
+                                    <View style={
+                                        [
+                                            {backgroundColor: theme.delete},
+                                            tw`absolute -top-3 -right-3 rounded-full 
+                                        w-${registeredEvents.length > 99 ? '8' : '6'} 
                                         h-5 items-center justify-center`
-                                    ]
-                                }>
-                                    <ThemedText type={"body_01_sm"} style={{color: theme.onPrimary}}>
-                                        {registeredEvents.length}
-                                    </ThemedText>
-                                </View>
-                            )}
+                                        ]
+                                    }>
+                                        <ThemedText type={"body_01_sm"} style={{color: theme.onPrimary}}>
+                                            {registeredEvents.length}
+                                        </ThemedText>
+                                    </View>
+                                )}
                         </Pressable>
                     </View>
                 </View>
             </View>
-
-
 
 
             <View style={tw`relative`}>
@@ -909,13 +915,14 @@ export default function MatchInputScreen() {
                 <HandballFieldSVG
                     scale={Dimensions.get("screen").width}
                     selectedShotResultZone={shotResultZone}
-                    onSelectShotResultZone={(zone: ShotResult)=> {
+                    onSelectShotResultZone={(zone: ShotResult) => {
                         setShotResultZone((prev: ShotResult | null) => prev === zone ? null : zone)
                     }}
                     selectedShotTakingZone={shotTakingZone}
-                    onSelectShotTakingZone={(zone: SVGZone)=> {
+                    onSelectShotTakingZone={(zone: SVGZone) => {
                         setShotTakingZone((prev: SVGZone | null) => prev === zone ? null : zone)
                     }}
+                    pressable ={true}
                 />
 
                 {/* Overlay (conditionally visible) */}
@@ -972,34 +979,36 @@ export default function MatchInputScreen() {
 
                 {/* GOAL / NO GOAL / STEP_IN / OUTSIDE  */}
                 <View style={tw`flex-row flex-1 items-center justify-center gap-4 pt-3`}>
-                    { !!selectedPlayer && ((!!shotResultZone && !!shotTakingZone) || (shotTakingZone === 'AREA_6M')) &&
-                        ( (shotTakingZone === 'AREA_6M' || shotResultZone === 'CLANK' || shotResultZone === 'OUTSIDE') ?
+                    {!!selectedPlayer && ((!!shotResultZone && !!shotTakingZone) || (shotTakingZone === 'AREA_6M')) &&
+                        ((shotTakingZone === 'AREA_6M' || shotResultZone === 'CLANK' || shotResultZone === 'OUTSIDE') ?
                                 <Pressable
                                     style={tw`flex items-center`}
                                     onPress={() => handleShotEvent(false)}
                                 >
-                                    <IconSymbol name={isGoalKeeper ? "hand.thumbsup.fill": "hand.thumbsdown.fill"} color={theme.icon} />
-                                    <ThemedText type={"body_02"}> {shotTakingZone === 'AREA_6M' ? "PISA":"AFUERA"} </ThemedText>
+                                    <IconSymbol name={isGoalKeeper ? "hand.thumbsup.fill" : "hand.thumbsdown.fill"}
+                                                color={theme.icon}/>
+                                    <ThemedText
+                                        type={"body_02"}> {shotTakingZone === 'AREA_6M' ? "PISA" : "AFUERA"} </ThemedText>
                                 </Pressable>
-                            :
+                                :
                                 <>
                                     <Pressable
                                         style={tw`flex items-center justify-center`}
                                         onPress={() => handleShotEvent(isGoalKeeper)}
                                     >
-                                        <IconSymbol name="hand.thumbsdown.fill" color={theme.icon} />
-                                        <ThemedText type={"body_02"}> {isGoalKeeper? "GOL":"NO GOL"} </ThemedText>
+                                        <IconSymbol name="hand.thumbsdown.fill" color={theme.icon}/>
+                                        <ThemedText type={"body_02"}> {isGoalKeeper ? "GOL" : "NO GOL"} </ThemedText>
                                     </Pressable>
 
                                     <Pressable
                                         style={tw`flex items-center justify-center`}
-                                        onPress={()=>handleShotEvent(!isGoalKeeper)}
+                                        onPress={() => handleShotEvent(!isGoalKeeper)}
                                     >
-                                        <IconSymbol name="hand.thumbsup.fill" color={theme.icon} />
-                                        <ThemedText type={"body_02"}> {isGoalKeeper? "NO GOL":"GOL"} </ThemedText>
+                                        <IconSymbol name="hand.thumbsup.fill" color={theme.icon}/>
+                                        <ThemedText type={"body_02"}> {isGoalKeeper ? "NO GOL" : "GOL"} </ThemedText>
                                     </Pressable>
                                 </>
-                    )
+                        )
                     }
                 </View>
 
@@ -1007,15 +1016,16 @@ export default function MatchInputScreen() {
                 <View style={tw`flex-row flex-1 items-center justify-center gap-1`}>
                     {!!selectedPlayer &&
                         <>
-                            <IconSymbol name={"figure.handball.circle.fill"} color={ isGoalKeeper ? theme.icon:theme.primary}/>
+                            <IconSymbol name={"figure.handball.circle.fill"}
+                                        color={isGoalKeeper ? theme.icon : theme.primary}/>
                             <Switch
-                                trackColor={{ false: theme.greenChipBackground, true: theme.blueChipBackground }}
+                                trackColor={{false: theme.greenChipBackground, true: theme.blueChipBackground}}
                                 thumbColor={isGoalKeeper ? 'blue' : theme.primary500}
                                 ios_backgroundColor={theme.greenChipBackground}
                                 onValueChange={() => setIsGoalKeeper((prev) => !prev)}
                                 value={isGoalKeeper}
                             />
-                            <IconSymbol name={"hands.and.sparkles"} color={isGoalKeeper ? 'blue':theme.icon}/>
+                            <IconSymbol name={"hands.and.sparkles"} color={isGoalKeeper ? 'blue' : theme.icon}/>
                         </>
                     }
                 </View>
@@ -1029,110 +1039,76 @@ export default function MatchInputScreen() {
                 players={ourPlayers}
                 onPressPlayer={(player: PlayerDetailed) => {
                     handleSelectPlayer(player);
-                    setIsGoalKeeper(player.role === "GOALKEEPER");
+                    setIsGoalKeeper(player.teamRole === "GOALKEEPER");
                 }}
             />
 
+            {/* Delete Event Confirmation Modal */}
+            <ThemedConfirmationModal
+                visible={deleteConfirmModal.visible}
+                onRequestClose={() => setDeleteConfirmModal({visible: false, eventId: null})}
+                onConfirm={confirmDeleteEvent}
+                title="Eliminar Evento"
+                message="¿Estás seguro de que quieres eliminar este evento?"
+                confirmText="Eliminar"
+                confirmVariant="danger"
+            />
 
-                {/* Opponent Number Modal */}
-                {/*<ThemedModal
-                    visible={showOpponentNumberModal}
-                    onClose={() => setShowOpponentNumberModal(false)}
-                    title="Número del Rival"
-                >
-                    <TextInput
-                        style={[
-                            tw`rounded-lg px-4 py-3 mb-4 text-lg`,
-                            { backgroundColor: theme.inputBackground, color: theme.text }
-                        ]}
-                        placeholder="Ej: 7"
-                        placeholderTextColor={theme.placeholderTextColor}
-                        keyboardType="number-pad"
-                        value={opponentNumber}
-                        onChangeText={setOpponentNumber}
-                        maxLength={2}
-                    />
-                    <View style={tw`flex-row w-full justify-center`}>
-                        <ThemedButton
-                            onPress={() => setShowOpponentNumberModal(false)}
-                            title="Cancelar"
-                            variant="secondary"
-                            style={tw`mr-2`}
-                        />
-                        <ThemedButton
-                            onPress={addOpponentParticipant}
-                            title="Agregar"
-                            variant="primary"
-                        />
-                    </View>
-                </ThemedModal>*/}
+            {/* Finish Match Confirmation Modal */}
+            <ThemedConfirmationModal
+                visible={finishMatchModal}
+                onRequestClose={() => setFinishMatchModal(false)}
+                onConfirm={confirmFinishMatch}
+                title="Terminar partido"
+                message={`Se han registrado ${registeredEvents.length} evento(s). ¿Deseas finalizar el partido?`}
+                confirmText="Finalizar"
+                confirmVariant="primary"
+            />
 
-                {/* Delete Event Confirmation Modal */}
-                <ThemedConfirmationModal
-                    visible={deleteConfirmModal.visible}
-                    onClose={() => setDeleteConfirmModal({ visible: false, eventId: null })}
-                    onConfirm={confirmDeleteEvent}
-                    title="Eliminar Evento"
-                    message="¿Estás seguro de que quieres eliminar este evento?"
-                    confirmText="Eliminar"
-                    confirmVariant="danger"
-                />
+            <ReviewModal
+                registeredEvents={registeredEvents}
+                setShowReviewModal={setShowReviewModal}
+                isLoadingEvents={isLoadingEvents}
+                formatTime={formatTime}
+                visible={showReviewModal}
+                deleteEvent={deleteEvent}
+                editEvent={editEvent}
+                finishMatch={finishMatch}
+                eventKindLabels={eventKindLabels}
+                getEventSummary={getEventSummary}
+            />
 
-                {/* Finish Match Confirmation Modal */}
-                <ThemedConfirmationModal
-                    visible={finishMatchModal}
-                    onClose={() => setFinishMatchModal(false)}
-                    onConfirm={confirmFinishMatch}
-                    title="Terminar Partido"
-                    message={`Se han registrado ${registeredEvents.length} evento(s). ¿Deseas finalizar el partido?`}
-                    confirmText="Finalizar"
-                    confirmVariant="primary"
-                />
-
-                <ReviewModal
-                    registeredEvents={registeredEvents}
-                    setShowReviewModal={setShowReviewModal}
-                    isLoadingEvents={isLoadingEvents}
-                    formatTime={formatTime}
-                    visible={showReviewModal}
-                    deleteEvent={deleteEvent}
-                    editEvent={editEvent}
-                    finishMatch={finishMatch}
-                    eventKindLabels={eventKindLabels}
-                    getEventSummary={getEventSummary}
-                />
-
-                {/* Halftime Stats Modal */}
-                {matchId && teamId && institutionId && (
-                    <HalftimeStatsModal
-                        visible={halftimeModal}
-                        onClose={() => {
-                            setHalftimeModal(false);
-                            setIsRunning(true); // Resume the timer when closing halftime modal
-                        }}
-                        matchId={matchId}
-                        teamId={teamId}
-                        institutionId={institutionId}
-                        homeScore={homeScore}
-                        awayScore={awayScore}
-                        registeredEvents={registeredEvents}
-                        halfDuration={halfDuration}
-                    />
-                )}
-
-                <PauseModal
-                    visible={isVisiblePauseModal}
-                    isVisibleHalfTimeButton={seconds < 30*60}
-                    onSetHalfTime={() => {
-                        setSeconds(30*60);
-                        setHalftimeModal(true);
-                        setHasShownHalftime(true);
+            {/* Halftime Stats Modal */}
+            {matchId && teamId && institutionId && (
+                <HalftimeStatsModal
+                    visible={halftimeModal}
+                    onClose={() => {
+                        setHalftimeModal(false);
+                        setIsRunning(true); // Resume the timer when closing halftime modal
                     }}
-                    onSetFinishTime={() => setFinishMatchModal(true)}
-                    setIsVisible={setIsVisiblePauseModal}
-                    onSubmitEvent={submitEvent}
-                    toggleTimer={toggleTimer}
+                    matchId={matchId}
+                    teamId={teamId}
+                    institutionId={institutionId}
+                    homeScore={homeScore}
+                    awayScore={awayScore}
+                    registeredEvents={registeredEvents}
+                    halfDuration={halfDuration}
                 />
+            )}
+
+            <PauseModal
+                visible={isVisiblePauseModal}
+                isVisibleHalfTimeButton={seconds < 30 * 60}
+                onSetHalfTime={() => {
+                    setSeconds(30 * 60);
+                    setHalftimeModal(true);
+                    setHasShownHalftime(true);
+                }}
+                onSetFinishTime={() => setFinishMatchModal(true)}
+                setIsVisible={setIsVisiblePauseModal}
+                onSubmitEvent={submitEvent}
+                toggleTimer={toggleTimer}
+            />
 
         </ThemedView>
     );

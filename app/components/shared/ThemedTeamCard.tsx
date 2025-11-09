@@ -7,15 +7,13 @@ import tw from 'twrnc';
 
 interface ThemedTeamCardProps {
   teamName: string;
-  teamId: number;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
 }
 
 export function ThemedTeamCard({ 
   teamName, 
-  teamId, 
-  onPress, 
+  onPress,
   style 
 }: ThemedTeamCardProps) {
   const colorScheme = useColorScheme();
@@ -55,9 +53,6 @@ export function ThemedTeamCard({
           <View style={tw`flex-1`}>
             <ThemedText type="body_01_sm" style={tw`mb-1`}>
               {teamName}
-            </ThemedText>
-            <ThemedText type="body_02">
-              ID: {teamId}
             </ThemedText>
           </View>
         </View>

@@ -1,9 +1,10 @@
 import React from 'react';
-import { View } from 'react-native';
+import {Dimensions, View} from 'react-native';
 import tw from 'twrnc';
 import { ThemedText } from '@/components/shared/ThemedText';
 import { ThemedCard } from '@/components/shared/ThemedCard';
-import { ShotResultStats } from '@/api/types';
+import {type ShotResult, ShotResultStats} from '@/api/types';
+import HandballFieldSVG, {SVGZone} from "@/components/shared/handballFieldSVG";
 
 
 interface ShotResultGridProps {
@@ -20,9 +21,10 @@ export const ShotResultGrid: React.FC<ShotResultGridProps> = ({ shotResultStats,
   ];
 
   return (
-    <ThemedCard style={tw`mb-6`}>
-      <ThemedText type="subtitle" style={tw`mb-4`}>Distribución de Tiros (Arco)</ThemedText>
+    <ThemedCard style={tw`mb-4`}>
+      <ThemedText type="subtitle" style={tw`mb-4`}>Distribución de tiros (Arco)</ThemedText>
       <View style={tw`items-center`}>
+
         {gridPositions.map((row, rowIndex) => (
           <View key={rowIndex} style={tw`flex-row`}>
             {row.map((position) => {

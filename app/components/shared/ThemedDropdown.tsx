@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, {useEffect, useState} from "react";
 import {
     Modal,
     View,
@@ -7,11 +7,13 @@ import {
     FlatList,
     useColorScheme,
     StyleProp,
-    ViewStyle, TextStyle,
+    ViewStyle, TextStyle, Pressable,
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import tw from "twrnc";
-import { Colors } from "@/constants/Colors";
+import {Colors} from "@/constants/Colors";
+import {ThemedText} from "@/components/shared/ThemedText";
+import {ThemedModal} from "@/components/shared/ThemedModal";
 
 interface ThemedDropdownProps {
     label?: string;
@@ -52,13 +54,12 @@ export default function ThemedDropdown({
 
     return (
         <View>
-            {label && (
-                <Text style={[{color: theme.text}, tw`text-sm font-medium pl-2 mb-2`, labelStyle]}>
-                    {label}
-                </Text>
-            )}
+            {label && <ThemedText type={"body_01_sm"} style={[tw`pl-2 mb-2`, labelStyle]}>
+                {label}
+            </ThemedText>
+            }
 
-            <TouchableOpacity
+            <Pressable
                 disabled={isLocked}
                 onPress={() => !isLocked && setVisible(true)}
                 style={[
@@ -72,62 +73,44 @@ export default function ThemedDropdown({
                 ]}
             >
                 {leftIcon && (
-                    <MaterialIcons name={leftIcon} size={18} color={theme.icon} />
+                    <MaterialIcons name={leftIcon} size={18} color={theme.icon}/>
                 )}
 
-                <Text
-                    style={[
-                        tw`flex-1 ml-2`,
-                        { color: value ? theme.onBackground : theme.placeholderTextColor },
-                    ]}
-                >
+                <ThemedText type={value ? "body_01" : "body_02"} style={tw`flex-1 py-1ß ml-2`}>
                     {value || placeholder}
-                </Text>
+                </ThemedText>
 
                 <MaterialIcons
                     name={isLocked ? "lock" : "arrow-drop-down"}
                     size={18}
                     color={theme.icon}
                 />
-            </TouchableOpacity>
+            </Pressable>
 
             {/* Modal dropdown */}
-            <Modal
+            <ThemedModal
+                title={"Seleccione un equipo"}
                 visible={visible}
-                transparent
-                animationType="fade"
                 onRequestClose={() => setVisible(false)}
             >
-                <TouchableOpacity
-                    style={[{backgroundColor: theme.activeModalBackground}, tw`flex-1 justify-center`]}
-                    activeOpacity={1}
-                    onPressOut={() => setVisible(false)}
-                >
-                    <View
-                        style={[
-                            {
-                                backgroundColor: theme.modalBackground,
-                            },
-                            tw`mx-6 rounded-xl p-2`,
-                        ]}
-                    >
-                        <FlatList
-                            data={options}
-                            keyExtractor={(item) => item}
-                            renderItem={({ item }) => (
-                                <TouchableOpacity
-                                    onPress={() => handleSelect(item)}
-                                    style={[{backgroundColor: item === value ? theme.activeDropdownItem : ""}, tw`p-3 rounded-lg`]}
-                                >
-                                    <Text style={[tw`text-base`, { color: theme.onBackground }]}>
-                                        {item}
-                                    </Text>
-                                </TouchableOpacity>
-                            )}
-                        />
-                    </View>
-                </TouchableOpacity>
-            </Modal>
+                <View style={tw`max-h-60`}>
+                    <FlatList
+                        data={options}
+                        keyExtractor={(item) => item}
+                        renderItem={({item}) => (
+                            <Pressable
+                                onPress={() => handleSelect(item)}
+                                style={[{backgroundColor: item === value ? theme.greenChipBackground : theme.card}, tw`p-3 rounded-lg`]}
+                            >
+                                <ThemedText type={item === value ? "body_01_sm":"body_01"}>
+                                    {item}
+                                </ThemedText>
+                            </Pressable>
+                        )}
+                        contentContainerStyle={tw`gap-2`}
+                    />
+                </View>
+            </ThemedModal>
         </View>
     );
 }

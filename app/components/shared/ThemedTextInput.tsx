@@ -12,6 +12,7 @@ import {Colors} from "@/constants/Colors";
 import tw from "twrnc";
 import React, {forwardRef} from "react";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import {ThemedText} from "@/components/shared/ThemedText";
 
 export interface ThemedTextInputProps extends TextInputProps {
     label?: string
@@ -31,9 +32,9 @@ const ThemedTextInput = forwardRef<TextInput, ThemedTextInputProps>(function The
 
     return (
         <View>
-            {label && <Text style={[{color: theme.text}, tw`text-sm font-medium pl-2 mb-2`, labelStyle]}>
+            {label && <ThemedText type={"body_01_sm"} style={[tw`pl-2 mb-2`, labelStyle]}>
                 {label}
-            </Text>
+            </ThemedText>
             }
             <View style={
                 [

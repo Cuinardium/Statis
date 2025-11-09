@@ -36,14 +36,14 @@ const InvitationCard: React.FC<InvitationCardProps> = ({
 
   return (
     <ThemedCard
-      style={tw`p-5 mb-4 flex-row items-center justify-between`}
+      style={tw`p-3 mb-4 flex-row items-center justify-between`}
     >
-      <ThemedText type={"headline_03"}>{text}</ThemedText>
+      <ThemedText type={"subtitle"} style={tw`font-bold ml-1`}>{text}</ThemedText>
 
       <View style={tw`flex-row items-center`}>
         {onDecline && (
           <Pressable
-            style={[{backgroundColor: theme.delete}, tw`px-3 py-3 rounded-lg items-center justify-center mr-3`]}
+            style={[{backgroundColor: theme.delete}, tw`px-2 py-2 rounded-lg items-center justify-center mr-2`]}
             onPress={() => onDecline(invitation.id)}
             disabled={isProcessing}
           >
@@ -57,7 +57,7 @@ const InvitationCard: React.FC<InvitationCardProps> = ({
 
         {onAccept && (
           <TouchableOpacity
-            style={[{backgroundColor: theme.primary}, tw`px-3 py-3 rounded-lg items-center justify-center mr-3`]}
+            style={[{backgroundColor: theme.primary}, tw`px-2 py-2 rounded-lg items-center justify-center`]}
             onPress={() => onAccept(invitation.id)}
             disabled={isProcessing}
           >
@@ -72,7 +72,7 @@ const InvitationCard: React.FC<InvitationCardProps> = ({
         {/* Cancel/Delete Button */}
         {onCancel && (
           <Pressable
-            style={[{backgroundColor: theme.delete}, tw`px-3 py-3 rounded-lg items-center justify-center`]}
+            style={[{backgroundColor: theme.delete}, tw`px-2 py-2 rounded-lg items-center justify-center`]}
             onPress={() => onCancel(invitation.id)}
             disabled={isProcessing}
           >

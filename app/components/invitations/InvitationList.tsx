@@ -7,6 +7,7 @@ import InvitationCard from "../invitations/InvitationCard";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import {Colors} from "@/constants/Colors";
 import {ThemedText} from "@/components/shared/ThemedText";
+import {IconSymbol} from "@/components/ui/IconSymbol";
 
 interface InvitationListProps {
   invitations: InvitationDto[];
@@ -63,7 +64,7 @@ const InvitationList: React.FC<InvitationListProps> = ({
           borderColor: theme.error
         }, tw`p-8 items-center justify-center border`]}
       >
-        <MaterialIcons name="error" size={24} color={theme.error} />
+        <IconSymbol name='exclamationmark.circle.fill' size={24} color={theme.error} />
         <ThemedText type={"error"} style={tw`mt-2 text-center`}>Error: {error}</ThemedText>
       </ThemedCard>
     );
@@ -75,7 +76,7 @@ const InvitationList: React.FC<InvitationListProps> = ({
         style={tw`p-8 items-center justify-center`}
       >
         <View style={[{backgroundColor: theme.playerBackground}, tw` p-4 rounded-full mb-4`]}>
-          <MaterialIcons name="mail" size={32} color={theme.icon} />
+          <IconSymbol name="envelope.fill" size={32} color={theme.icon} />
         </View>
         <ThemedText type={"subtitle"} style={tw`text-center mb-2`}>
           No tenes invitaciones pendientes

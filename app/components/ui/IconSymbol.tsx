@@ -27,12 +27,12 @@ const MAPPING = {
   'checkmark':'check',
   'chevron.up': 'keyboard-arrow-up',
   'chevron.down': 'keyboard-arrow-down',
-  'arrow.up.arrow.down': 'sort',
   'figure.handball.circle.fill': 'sports-handball',
-  'line.3.horizontal.decrease': 'filter-list',
+  'line.3.horizontal.decrease': 'sort',
   'checkmark.circle':'playlist-add',
   'minus.circle':'remove-circle-outline',
   'arrow.right':'arrow-forward',
+  'arrow.up':'arrow-upward',
   'hands.and.sparkles' : 'front-hand',
   'location' : 'location-on',
   'trash': 'delete',
@@ -43,6 +43,7 @@ const MAPPING = {
   'exclamationmark.circle.fill': 'error',
   'lock.rotation':'lock-reset',
   'iphone.and.arrow.right.inward':'login',
+  'iphone.and.arrow.right.outward':'logout',
   'figure.run':'directions-run',
   'list.bullet':'list',
   'pause.fill':'pause',
@@ -52,8 +53,8 @@ const MAPPING = {
   'rectangle.portrait.on.rectangle.portrait':'content-copy',
   'hand.thumbsdown.fill':'thumb-down',
   'hand.thumbsup.fill':'thumb-up',
-  'clock':'access-time',
-  'calendar':'event',
+  'envelope.fill':'mail',
+  'calendar':'calendar-today'
 } as IconMapping;
 
 /**

@@ -11,7 +11,7 @@ interface TeamTurnoverStatsProps {
 export const TeamTurnoverStats: React.FC<TeamTurnoverStatsProps> = ({ turnoverPerMatch }) => {
   return (
     <ThemedCard style={tw`mb-4`}>
-      <ThemedText type="subtitle" style={tw`mb-4`}>Pérdidas de Balón</ThemedText>
+      <ThemedText type="subtitle" style={tw`mb-4`}>Pérdidas de balón</ThemedText>
       <View style={tw`items-center`}>
         <ThemedText type={"body_01"} style={tw`text-3xl font-bold text-primary`}>
           {turnoverPerMatch.toFixed(1)}

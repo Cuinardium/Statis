@@ -1,11 +1,8 @@
 import React, { useState } from "react";
 import {
-  View,
-  Text,
-  TouchableOpacity,
-  FlatList,
+    View,
+    FlatList, useColorScheme, Pressable,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import tw from "twrnc";
 import { useTeam } from "@/hooks/teams.hooks";
@@ -17,6 +14,10 @@ import { TeamMemberItem } from "@/components/teams/TeamMemberItem";
 import { EditTeamNameModal } from "@/components/teams/EditTeamNameModal";
 import { AddTeamMembersModal } from "@/components/teams/AddTeamMembersModal";
 import { ThemedLoader } from "@/components/shared/ThemedLoader";
+import {ThemedText} from "@/components/shared/ThemedText";
+import {ThemedView} from "@/components/shared/ThemedView";
+import {Colors} from "@/constants/Colors";
+import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
 
 export default function TeamDetailsScreen() {
   const router = useRouter();
@@ -64,6 +65,8 @@ export default function TeamDetailsScreen() {
     (member) => member.userId === currentUser?.id,
   );
   const currentUserRole = currentUserMember?.role;
+    const colorScheme = useColorScheme();
+    const theme = Colors[colorScheme ?? 'dark'];
 
   if (isLoadingTeam) {
     return <ThemedLoader/>
@@ -71,60 +74,53 @@ export default function TeamDetailsScreen() {
 
   if (teamError || !team) {
     return (
-      <SafeAreaView style={tw`flex-1 bg-black`}>
+      <ThemedView style={tw`flex-1`}>
         <View style={tw`flex-1 justify-center items-center px-6`}>
-          <Text style={tw`text-red-400 text-center text-lg`}>
+          <ThemedText type={"error"} style={tw`text-center`}>
             Error al cargar el equipo
-          </Text>
-          <TouchableOpacity
+          </ThemedText>
+          <StatisFilledTextButton
+              text={"Volver"}
             onPress={() => router.back()}
-            style={tw`bg-green-600 px-6 py-3 rounded-lg mt-4`}
-          >
-            <Text style={tw`text-white font-semibold`}>Volver</Text>
-          </TouchableOpacity>
+            style={tw`px-6 py-3 mt-4`}
+          />
         </View>
-      </SafeAreaView>
+      </ThemedView>
     );
   }
 
-  return (
-    <SafeAreaView style={tw`flex-1 bg-black`}>
-      <View style={tw`flex-1 px-6 py-10`}>
-        {/* Header with back button */}
-        <View style={tw`flex-row items-center mb-6`}>
-          <TouchableOpacity onPress={() => router.back()} style={tw`mr-4`}>
-            <IconSymbol name="chevron.left" size={24} color="white" />
-          </TouchableOpacity>
-        </View>
 
-        {/* Team Name with Edit Button */}
-        <View style={tw`flex-row items-center mb-6`}>
-          <Text style={tw`text-white text-2xl font-bold mr-3 flex-1`}>
-            {team.name}
-          </Text>
+  return (
+    <ThemedView safe={true} style={tw`flex-1`}>
+      <View style={tw`flex-1 px-6 py-4`}>
+        {/* Header with back button */}
+        <View style={tw`flex-row items-center justify-between mb-4`}>
+            <View style={tw`flex-row justify-start items-center`}>
+              <Pressable onPress={() => router.back()} style={tw`mr-4`}>
+                <IconSymbol name="chevron.left" size={24} color={theme.icon} />
+              </Pressable>
+              <ThemedText type={"title"} style={tw`mr-3`}>
+                {team.name}
+              </ThemedText>
+            </View>
           {(currentUserRole === "ADMIN" || currentUserRole === "CREATOR") && (
-            <TouchableOpacity onPress={handleEditNamePress}>
-              <IconSymbol name="pencil" size={24} color="#22c55e" />
-            </TouchableOpacity>
+            <Pressable onPress={handleEditNamePress}>
+              <IconSymbol name="pencil" size={24} color={theme.primary} />
+            </Pressable>
           )}
         </View>
 
         {/* Divider */}
-        <View style={tw`h-px bg-gray-600 mb-6`} />
-
-        {/* Members Title */}
-        <Text style={tw`text-white text-xl font-bold mb-4 underline`}>
-          Miembros
-        </Text>
+        <View style={[{backgroundColor: theme.inputBorder}, tw`h-px mb-6`]} />
 
         {/* Members List */}
         {isLoadingMembers ? (
           <ThemedLoader/>
         ) : membersError ? (
           <View style={tw`flex-1 justify-center items-center`}>
-            <Text style={tw`text-red-400 text-center`}>
+            <ThemedText type={"error"} style={tw`text-center`}>
               Error al cargar los miembros
-            </Text>
+            </ThemedText>
           </View>
         ) : teamMembers && teamMembers.length > 0 ? (
           <FlatList
@@ -134,6 +130,8 @@ export default function TeamDetailsScreen() {
               <TeamMemberItem
                 userId={item.userId}
                 shirtNumber={item.shirtNumber}
+                name={item.name}
+                birthDate={item.birthDate}
                 teamRole={item.teamRole}
                 teamId={parseInt(teamId || "0")}
                 institutionId={parseInt(institutionId || "0")}
@@ -142,24 +140,24 @@ export default function TeamDetailsScreen() {
               />
             )}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={tw`pb-4`}
+            contentContainerStyle={tw`pb-16`}
           />
         ) : (
           <View style={tw`flex-1 justify-center items-center`}>
-            <Text style={tw`text-gray-400 text-center`}>
+            <ThemedText type={"body_02"} style={tw`text-center`}>
               No hay miembros en este equipo
-            </Text>
+            </ThemedText>
           </View>
         )}
 
         {/* Floating Action Button for Adding Members */}
         {(currentUserRole === "ADMIN" || currentUserRole === "CREATOR") && (
-          <TouchableOpacity
-            style={tw`absolute bottom-6 right-6 w-16 h-16 bg-green-600 rounded-full items-center justify-center shadow-lg`}
+          <Pressable
+            style={[{backgroundColor: theme.primary}, tw`absolute bottom-6 right-6 w-16 h-16 rounded-full items-center justify-center shadow-lg`]}
             onPress={handleAddMembersPress}
           >
-            <IconSymbol name="plus" size={24} color="white" />
-          </TouchableOpacity>
+            <IconSymbol name="plus" size={24} color={theme.onPrimary} />
+          </Pressable>
         )}
 
         {/* Edit Team Name Modal */}
@@ -185,6 +183,6 @@ export default function TeamDetailsScreen() {
           />
         )}
       </View>
-    </SafeAreaView>
+    </ThemedView>
   );
 }

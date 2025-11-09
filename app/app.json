@@ -4,7 +4,7 @@
     "slug": "statis",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon-statis.jpg",
+    "icon": "./assets/images/icon-statis.png",
     "scheme": "statis",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -13,7 +13,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon-statis.jpg",
+        "foregroundImage": "./assets/images/adaptive-icon-statis.png",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
