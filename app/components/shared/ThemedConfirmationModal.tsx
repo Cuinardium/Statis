@@ -11,9 +11,10 @@ interface ThemedConfirmationModalProps {
     onRequestClose: () => void;
   onConfirm: () => void;
   title: string;
-  message: string;
+  message?: string;
   confirmText?: string;
   confirmVariant?: 'primary' | 'danger';
+  children?: React.ReactNode;
 }
 
 export const ThemedConfirmationModal: React.FC<ThemedConfirmationModalProps> = ({
@@ -23,7 +24,8 @@ export const ThemedConfirmationModal: React.FC<ThemedConfirmationModalProps> = (
   title,
   message,
   confirmText = 'Confirmar',
-  confirmVariant = 'primary'
+  confirmVariant = 'primary',
+  children
 }) => {
   const colorScheme = useColorScheme();
   const theme = Colors[colorScheme ?? 'dark'];
@@ -37,7 +39,8 @@ export const ThemedConfirmationModal: React.FC<ThemedConfirmationModalProps> = (
 
   return (
     <ThemedModal visible={visible} onRequestClose={onRequestClose} title={title}>
-      <ThemedText type={"body_01"} style={tw`mb-6`}>{message}</ThemedText>
+      {message && <ThemedText type={"body_01"} style={tw`mb-6`}>{message}</ThemedText>}
+      {children}
       <View style={tw`flex-row gap-2`}>
         <StatisFilledTextButton
             text={"Cancelar"}
