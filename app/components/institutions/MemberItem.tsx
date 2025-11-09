@@ -131,7 +131,7 @@ export const MemberItem = ({
     const getRoleIcon = (role: string) => {
         switch (role) {
             case "CREATOR":
-                return "shield.fill";
+                return "pencil";
             case "ADMIN":
                 return "shield.fill";
             case "MEMBER":
