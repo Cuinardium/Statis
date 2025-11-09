@@ -18,7 +18,7 @@ export const GoalkeeperResultGrid: React.FC<GoalkeeperResultGridProps> = ({ goal
   ];
 
   return (
-    <ThemedCard style={tw`mb-6`}>
+    <ThemedCard style={tw`mb-4`}>
       <ThemedText type="subtitle" style={tw`mb-4`}>Distribución de Paradas (Arco)</ThemedText>
       <View style={tw`items-center`}>
         {gridPositions.map((row, rowIndex) => (

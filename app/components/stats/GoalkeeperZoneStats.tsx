@@ -3,20 +3,24 @@ import { View } from 'react-native';
 import tw from 'twrnc';
 import { ThemedText } from '@/components/shared/ThemedText';
 import { ThemedCard } from '@/components/shared/ThemedCard';
-import { GoalkeeperSavesPerShotZone } from '@/api/types';
+import { GoalkeeperSavesPerShotZone, Zone } from '@/api/types';
 
 interface GoalkeeperZoneStatsProps {
   goalkeeperZoneStats: GoalkeeperSavesPerShotZone[];
 }
 
 export const GoalkeeperZoneStats: React.FC<GoalkeeperZoneStatsProps> = ({ goalkeeperZoneStats }) => {
-  const zoneLabels: Record<string, string> = {
-    LEFT: 'Izquierda',
-    CENTER_LEFT: 'Centro-Izq',
-    CENTER: 'Centro',
-    CENTER_RIGHT: 'Centro-Der',
-    RIGHT: 'Derecha',
-    PENALTY_POINT: '7m'
+  const zoneLabels: Record<Zone, string> = {
+      INTERIOR_LEFT: 'Izquierda',
+      INTERIOR_CENTER_LEFT: 'Centro-Izq',
+      INTERIOR_CENTER: 'Centro',
+      INTERIOR_CENTER_RIGHT: 'Centro-Der',
+      INTERIOR_RIGHT: 'Derecha',
+      EXTERIOR_CENTER_LEFT: 'Exterior-Centro-Izq',
+      EXTERIOR_CENTER: 'Exterior-Centro',
+      EXTERIOR_CENTER_RIGHT: 'Exterior-Centro-Der',
+      BEHIND_HALF_COURT: 'Atrás de mitad de cancha',
+      PENALTY_POINT: '7m'
   };
 
   return (

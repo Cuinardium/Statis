@@ -19,6 +19,7 @@ import { useMatch } from "@/hooks/matches.hooks";
 import { MatchAssignmentsListModal } from "@/components/stats/MatchAssignmentsListModal";
 import { Colors } from "@/constants/Colors";
 import { useTeam } from "@/hooks/teams.hooks";
+import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
 
 export default function MatchStatsScreen() {
   const router = useRouter();
@@ -109,14 +110,11 @@ export default function MatchStatsScreen() {
           />
 
           {/* View Assignments Button */}
-          <TouchableOpacity
+          <StatisFilledTextButton
+            text={"Ver jugadores"}
             onPress={() => setIsAssignmentsModalVisible(true)}
-            style={tw`bg-blue-500/10 border border-blue-500/30 px-4 py-3 rounded-lg flex-row items-center justify-center mb-6`}
-          >
-            <ThemedText type={"body_01_sm"} style={tw`text-blue-400`}>
-              Ver Jugadores del Partido
-            </ThemedText>
-          </TouchableOpacity>
+            style={[tw`flex-1 mb-4`, {backgroundColor: theme.blue}]}
+            />
 
           {/* Shot Zone Stats */}
           {stats.shotZoneStats && stats.shotZoneStats.length > 0 ? (

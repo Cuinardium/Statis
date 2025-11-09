@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity, useColorScheme } from "react-native";
+import { View, ScrollView, useColorScheme, Pressable } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import tw from "twrnc";
@@ -20,13 +20,14 @@ import { useTeam } from "@/hooks/teams.hooks";
 import { MatchListModal } from "@/components/stats/MatchListModal";
 import { TeamMembersListModal } from "@/components/stats/TeamMembersListModal";
 import { Colors } from "@/constants/Colors";
+import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
 
 export default function TeamStatsScreen() {
   const router = useRouter();
 
   const colorScheme = useColorScheme();
   const theme = Colors[colorScheme ?? "dark"];
-  
+
   const [isMatchModalVisible, setIsMatchModalVisible] = useState(false);
   const [isMembersModalVisible, setIsMembersModalVisible] = useState(false);
 
@@ -72,29 +73,34 @@ export default function TeamStatsScreen() {
   if (isPending || isPendingStats) {
     return (
       <ThemedView style={tw`flex-1 items-center justify-center`}>
-        <ThemedText type={"body_01"} >Cargando estadísticas del equipo...</ThemedText>
+        <ThemedText type={"body_01"}>
+          Cargando estadísticas del equipo...
+        </ThemedText>
       </ThemedView>
     );
   }
 
   if (error || statsError) {
     return (
-        <ThemedView style={tw`flex-1 items-center justify-center`}>
-          <ThemedText type={"body_01"} >Error al cargar estadísticas del equipo</ThemedText>
-        </ThemedView>
-    );
-  }
-  
-  if(!stats) {
-    return (
-        <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
-          <ThemedText type={"body_01"} style={tw`text-center`}>
-            {"Todavia no hay estadísticas del equipo.\nCuando se carguen para los partidos las vas a poder ver acá."}
-          </ThemedText>
-        </ThemedView>
+      <ThemedView style={tw`flex-1 items-center justify-center`}>
+        <ThemedText type={"body_01"}>
+          Error al cargar estadísticas del equipo
+        </ThemedText>
+      </ThemedView>
     );
   }
 
+  if (!stats) {
+    return (
+      <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
+        <ThemedText type={"body_01"} style={tw`text-center`}>
+          {
+            "Todavia no hay estadísticas del equipo.\nCuando se carguen para los partidos las vas a poder ver acá."
+          }
+        </ThemedText>
+      </ThemedView>
+    );
+  }
 
   return (
     <ThemedView style={tw`flex-1`}>
@@ -102,9 +108,13 @@ export default function TeamStatsScreen() {
         {/* Header */}
         <View style={tw`px-6 py-4 flex-row items-center justify-between`}>
           <View style={tw`flex-row items-center`}>
-            <TouchableOpacity onPress={() => router.back()} style={tw`mr-4`}>
-              <IconSymbol name="chevron.left" size={24} color={theme.primary} />
-            </TouchableOpacity>
+            <Pressable onPress={() => router.back()}>
+              <IconSymbol
+                name="chevron.left"
+                color={theme.onBackground}
+                size={28}
+              />
+            </Pressable>
             <ThemedText type="title">{team.name}</ThemedText>
           </View>
         </View>
@@ -122,26 +132,21 @@ export default function TeamStatsScreen() {
           />
 
           {/* Action Buttons */}
-          <View style={tw`flex-row gap-3 mb-6`}>
+          <View style={tw`flex-row gap-3 mb-4`}>
             {/* View Matches Button */}
-            <TouchableOpacity
+            <StatisFilledTextButton
+              text={"Ver partidos"}
               onPress={() => setIsMatchModalVisible(true)}
-              style={tw`flex-1 bg-green-500/10 border border-green-500/30 px-4 py-3 rounded-lg flex-row items-center justify-center`}
-            >
-              <ThemedText  type={"body_01_sm"} style={tw`text-green-500 ml-2`}>
-                Ver partidos
-              </ThemedText>
-            </TouchableOpacity>
+              style={tw`flex-1`}
+              />
+            
 
             {/* View Members Button */}
-            <TouchableOpacity
+            <StatisFilledTextButton
+              text={"Ver miembros"}
               onPress={() => setIsMembersModalVisible(true)}
-              style={tw`flex-1 bg-blue-500/10 border border-blue-500/30 px-4 py-3 rounded-lg flex-row items-center justify-center`}
-            >
-              <ThemedText  type={"body_01_sm"} style={tw`text-blue-400 ml-2`}>
-                Ver miembros
-              </ThemedText>
-            </TouchableOpacity>
+              style={[tw`flex-1`, {backgroundColor: theme.blue}]}
+              />
           </View>
 
           {/* Shot Zone Stats */}

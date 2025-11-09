@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import tw from 'twrnc';
 import { ThemedText } from '@/components/shared/ThemedText';
 import { ThemedCard } from '@/components/shared/ThemedCard';
-import { FoulCount } from '@/api/types';
+import { FoulCount, FoulType } from '@/api/types';
 
 
 interface FoulStatsProps {
@@ -11,14 +11,16 @@ interface FoulStatsProps {
 }
 
 export const FoulStats: React.FC<FoulStatsProps> = ({ foulCount }) => {
-  const foulTypeLabels: Record<string, string> = {
+  const foulTypeLabels: Record<FoulType, string> = {
     WALKING: 'Pasos',
     DOUBLE_DRIBBLE: 'Doble',
     FOOT: 'Pie',
     THREE_SECONDS: '3 Seg',
     PASSIVE: 'Pasivo',
     FOUL: 'Falta',
-    PENALTY: '7m'
+    ATTACK_FOUL: 'Falta en Atq.',
+    PENALTY: '7m',
+    STEP_IN: 'Pisa'
   };
 
   return (
