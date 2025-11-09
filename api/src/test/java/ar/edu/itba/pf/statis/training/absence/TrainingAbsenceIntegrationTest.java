@@ -15,6 +15,7 @@ import ar.edu.itba.pf.statis.institution.membership.InstitutionRole;
 import ar.edu.itba.pf.statis.team.membership.TeamRole;
 import ar.edu.itba.pf.statis.testsupport.IntegrationTestBase;
 import ar.edu.itba.pf.statis.training.absence.dto.CreateTrainingAbsenceRequest;
+import ar.edu.itba.pf.statis.team.membership.TeamMemberTestClient;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -34,6 +35,9 @@ class TrainingAbsenceIntegrationTest extends IntegrationTestBase {
 
     @Autowired
     TrainingRepository trainingRepository;
+
+    @Autowired
+    TeamMemberTestClient teamMemberClient;
 
     // -----------------------------------------------------
     // = Endpoint: POST /institutions/{institutionId}/trainings/{trainingId}/absences =
@@ -553,6 +557,108 @@ class TrainingAbsenceIntegrationTest extends IntegrationTestBase {
             var response = trainingAbsenceClient.getTrainingAbsencesRaw(token, scenario.institution().getId(), 1);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    // -----------------------------------------------------
+    // = Event: UserRemovedFromTeamEvent =
+    // -----------------------------------------------------
+
+    @Nested
+    class UserRemovedFromTeamEventTests {
+
+        @Test
+        void shouldDeleteTrainingAbsence_whenUserIsRemovedFromTeam() {
+            var scenario =
+                    factory.newScenario()
+                            .createUser("sub-admin")
+                            .createUser("sub-player")
+                            .createInstitution("Test Institution")
+                            .addMember("sub-admin", InstitutionRole.ADMIN)
+                            .addMember("sub-player", InstitutionRole.MEMBER)
+                            .createTeam("Primera")
+                            .addTeamMember("Primera", "sub-player", 10, TeamRole.PLAYER)
+                            .createTrainingTemplate(DayOfWeek.MONDAY, LocalTime.of(10, 0), "Primera")
+                            .createTraining("MONDAY", LocalTime.of(10, 0), LocalDate.of(2024, 1, 15))
+                            .build();
+
+            long institutionId = scenario.institution().getId();
+            long trainingId = scenario.trainings().getFirst().getId();
+            long teamId = scenario.teams().getFirst().getId();
+            long userId = scenario.getUser("sub-player").getId();
+
+            // Create training absence
+            String playerToken = tokenHelper.issueAccessToken("sub-player");
+            var request = new CreateTrainingAbsenceRequest(userId, "Sick");
+            trainingAbsenceClient.postTrainingAbsence(playerToken, institutionId, trainingId, request);
+
+            // Verify absence exists
+            assertThat(trainingAbsenceRepository.findAll()).hasSize(1);
+
+            // Remove user from team
+            String adminToken = tokenHelper.issueAccessToken("sub-admin");
+            teamMemberClient.delete(adminToken, institutionId, teamId, userId);
+
+            // Verify absence is deleted
+            assertThat(trainingAbsenceRepository.findAll()).isEmpty();
+        }
+
+        @Test
+        void shouldPreserveTrainingAbsence_whenUserIsRemovedFromOneTeamButRemainsInAnotherForSameTraining() {
+            var scenario =
+                    factory.newScenario()
+                            .createUser("sub-admin")
+                            .createUser("sub-player1")
+                            .createUser("sub-player2")
+                            .createInstitution("Test Institution")
+                            .addMember("sub-admin", InstitutionRole.ADMIN)
+                            .addMember("sub-player1", InstitutionRole.MEMBER)
+                            .addMember("sub-player2", InstitutionRole.MEMBER)
+                            .createTeam("Primera")
+                            .createTeam("Reserva")
+                            .addTeamMember("Primera", "sub-player1", 10, TeamRole.PLAYER)
+                            .addTeamMember("Reserva", "sub-player1", 11, TeamRole.PLAYER)
+                            .addTeamMember("Primera", "sub-player2", 12, TeamRole.PLAYER)
+                            .createTrainingTemplate(DayOfWeek.MONDAY, LocalTime.of(10, 0), "Primera", "Reserva")
+                            .createTraining("MONDAY", LocalTime.of(10, 0), LocalDate.of(2024, 1, 15))
+                            .build();
+
+            long institutionId = scenario.institution().getId();
+            long trainingId = scenario.trainings().getFirst().getId();
+            long primeraTeamId = scenario.teams().get(0).getId();
+            long reservaTeamId = scenario.teams().get(1).getId();
+            long player1Id = scenario.getUser("sub-player1").getId();
+            long player2Id = scenario.getUser("sub-player2").getId();
+
+            // Create training absences for both players
+            String player1Token = tokenHelper.issueAccessToken("sub-player1");
+            String player2Token = tokenHelper.issueAccessToken("sub-player2");
+            var request1 = new CreateTrainingAbsenceRequest(player1Id, "Sick");
+            var request2 = new CreateTrainingAbsenceRequest(player2Id, "Injured");
+            trainingAbsenceClient.postTrainingAbsence(player1Token, institutionId, trainingId, request1);
+            trainingAbsenceClient.postTrainingAbsence(player2Token, institutionId, trainingId, request2);
+
+            // Verify both absences exist
+            assertThat(trainingAbsenceRepository.findAll()).hasSize(2);
+
+            // Remove player1 from Primera team (but still in Reserva team for same training)
+            String adminToken = tokenHelper.issueAccessToken("sub-admin");
+            teamMemberClient.delete(adminToken, institutionId, primeraTeamId, player1Id);
+
+            // Verify player1's absence is preserved (still in Reserva team)
+            // Verify player2's absence is preserved (still in Primera team)
+            assertThat(trainingAbsenceRepository.findAll()).hasSize(2);
+            assertThat(trainingAbsenceRepository.findAll())
+                    .extracting("id.userId")
+                    .containsExactlyInAnyOrder(player1Id, player2Id);
+
+            // Now remove player1 from Reserva team (last team for this training)
+            teamMemberClient.delete(adminToken, institutionId, reservaTeamId, player1Id);
+
+            // Verify player1's absence is now deleted (removed from all teams for this training)
+            // Verify player2's absence is still preserved
+            assertThat(trainingAbsenceRepository.findAll()).hasSize(1);
+            assertThat(trainingAbsenceRepository.findAll().getFirst().getId().getUserId()).isEqualTo(player2Id);
         }
     }
 }
