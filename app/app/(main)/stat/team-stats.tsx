@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import {View, ScrollView, useColorScheme, Pressable, Dimensions} from "react-native";
+import { View, ScrollView, useColorScheme, Pressable } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import tw from "twrnc";
@@ -7,10 +7,7 @@ import { ThemedText } from "@/components/shared/ThemedText";
 import { ThemedView } from "@/components/shared/ThemedView";
 
 import { useTeamStats } from "@/hooks/stats.hooks";
-import { ShotResultGrid } from "@/components/stats/ShotResultGrid";
-import { ShotZoneStats } from "@/components/stats/ShotZoneStats";
 import { TeamRecordCounter } from "@/components/stats/TeamRecordCounter";
-import { GoalkeeperZoneStats } from "@/components/stats/GoalkeeperZoneStats";
 import { GoalkeeperResultGrid } from "@/components/stats/GoalkeeperResultGrid";
 import { FoulStats } from "@/components/stats/FoulStats";
 import { TeamTurnoverStats } from "@/components/stats/TeamTurnoverStats";
@@ -21,8 +18,8 @@ import { MatchListModal } from "@/components/stats/MatchListModal";
 import { TeamMembersListModal } from "@/components/stats/TeamMembersListModal";
 import { Colors } from "@/constants/Colors";
 import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
-import HandballFieldSVG, {SVGZone} from "@/components/shared/handballFieldSVG";
-import {ThemedCard} from "@/components/shared/ThemedCard";
+import { GoalkeeperStats } from "@/components/stats/GoalkeeperStats";
+import { ShotStats } from "@/components/stats/ShotStats";
 
 export default function TeamStatsScreen() {
   const router = useRouter();
@@ -140,23 +137,15 @@ export default function TeamStatsScreen() {
               text={"Ver partidos"}
               onPress={() => setIsMatchModalVisible(true)}
               style={tw`flex-1`}
-              />
-            
+            />
 
             {/* View Members Button */}
             <StatisFilledTextButton
               text={"Ver miembros"}
               onPress={() => setIsMembersModalVisible(true)}
-              style={[tw`flex-1`, {backgroundColor: theme.blue}]}
-              />
+              style={[tw`flex-1`, { backgroundColor: theme.blue }]}
+            />
           </View>
-
-          {/* Shot Zone Stats */}
-          {stats.shotZoneStats && stats.shotZoneStats.length > 0 ? (
-            <ShotZoneStats shotZoneStats={stats.shotZoneStats} />
-          ) : (
-            <StatsFallback title="Estadísticas de zona de tiro" />
-          )}
 
           {/* Foul Stats */}
           {stats.foulCount && stats.foulCount.length > 0 ? (
@@ -173,69 +162,28 @@ export default function TeamStatsScreen() {
             <StatsFallback title="Estadísticas de pérdidas" />
           )}
 
-          {/* Shot Result Grid */}
-          {stats.shotResultStats && stats.shotResultStats.length > 0 ? (
-            (() => {
-              const outsideStat = stats.shotResultStats.find(
-                (s) => s.shotResult === "OUTSIDE",
-              );
-              const clankStat = stats.shotResultStats.find(
-                (s) => s.shotResult === "CLANK",
-              );
-              const outsideThrows = outsideStat ? outsideStat.misses : 0;
-              const postHits = clankStat ? clankStat.misses : 0;
-                const shotResultStats = stats?.shotResultStats ?? [];
-                const shotResultStatsRecord: Record<SVGZone, string> =
-                    shotResultStats.reduce((acc, { shotResult, goals, misses }) => {
-                        acc[shotResult] = `${goals} / ${misses}`;
-                        return acc;
-                    }, {} as Record<SVGZone, string>);
-
-              return (
-                  <ThemedCard style={tw`mb-4`}>
-                      <ThemedText type="subtitle" style={tw`mb-4`}>Distribución de tiros (Arco)</ThemedText>
-                          <View style={tw`items-center`}>
-                            <HandballFieldSVG
-                              scale={Dimensions.get("screen").width * .8}
-                              zoneStats={shotResultStatsRecord}
-                              displayMode={true}
-                            />
-                          </View>
-                </ThemedCard>
-              );
-            })()
+          {/* Shot Stats */}
+          {(stats.shotResultStats && stats.shotResultStats.length > 0) ||
+            (stats.shotZoneStats && stats.shotZoneStats.length > 0) ? (
+            <ShotStats
+              shotZoneStats={stats.shotZoneStats}
+              shotResultStats={stats.shotResultStats}
+            />
           ) : (
-            <StatsFallback title="Estadísticas de resultado de tiro" />
+            <StatsFallback title="Estadísticas de tiros" />
           )}
 
-          {/* Goalkeeper Zone Stats */}
-          {stats.goalkeeperSavesPerShotZone &&
-            stats.goalkeeperSavesPerShotZone.length > 0 ? (
-            <GoalkeeperZoneStats
-              goalkeeperZoneStats={stats.goalkeeperSavesPerShotZone.map(
-                (zone) => ({
-                  ...zone,
-                  conceded: "goalsAllowed" in zone ? zone.goalsAllowed : 0,
-                }),
-              )}
+          {/* Goalkeeper Stats */}
+          {(stats.goalkeeperSavesPerShotZone &&
+            stats.goalkeeperSavesPerShotZone.length > 0) ||
+            (stats.goalkeeperSavesPerShotResult &&
+              stats.goalkeeperSavesPerShotResult.length > 0) ? (
+            <GoalkeeperStats
+              shotZoneStats={stats.goalkeeperSavesPerShotZone}
+              shotResultStats={stats.goalkeeperSavesPerShotResult}
             />
           ) : (
             <StatsFallback title="Estadísticas de arquero por zona" />
-          )}
-
-          {/* Goalkeeper Result Grid */}
-          {stats.goalkeeperSavesPerShotResult &&
-            stats.goalkeeperSavesPerShotResult.length > 0 ? (
-            <GoalkeeperResultGrid
-              goalkeeperShotResultStats={stats.goalkeeperSavesPerShotResult.map(
-                (result) => ({
-                  ...result,
-                  conceded: "goalsAllowed" in result ? result.goalsAllowed : 0,
-                }),
-              )}
-            />
-          ) : (
-            <StatsFallback title="Estadísticas de arquero por resultado" />
           )}
         </ScrollView>
 

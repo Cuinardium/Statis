@@ -1,6 +1,6 @@
 import React, {useMemo} from 'react';
 import Svg, {Path, Line, Text as SVGText, G} from 'react-native-svg';
-import {useColorScheme, View} from "react-native";
+import {useColorScheme } from "react-native";
 import {Colors} from "@/constants/Colors";
 import {ShotResult, Zone} from "@/api/types";
 
@@ -380,7 +380,7 @@ interface HandballFieldSVGProps {
     selectedShotTakingZone?: SVGZone | null;
     onSelectShotTakingZone?: (zone: SVGZone) => void;
     zoneStats?: Record<SVGZone | ShotResult, string>;
-    displayMode?: boolean;
+    pressable?: boolean;
 }
 
 const HandballFieldSVG = ({
@@ -390,19 +390,19 @@ const HandballFieldSVG = ({
                               selectedShotTakingZone,
                               onSelectShotTakingZone,
                               zoneStats,
-                              displayMode = true
+                              pressable = true
                           }: HandballFieldSVGProps) => {
     const g = useMemo(() => createGeometry((scale)), [scale]);
     const sectionDividers = generateSectionDividers(g);
 
     const handlePressShotResult = (zone: ShotResult) => {
-        if (displayMode) {
+        if (!pressable) {
             return;
         }
         onSelectShotResultZone?.(zone);
     }
     const handlePressShotZone = (zone: SVGZone) => {
-        if (displayMode) {
+        if (!pressable) {
             return;
         }
         onSelectShotTakingZone?.(zone);

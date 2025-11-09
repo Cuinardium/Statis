@@ -6,10 +6,6 @@ import tw from "twrnc";
 import { ThemedText } from "@/components/shared/ThemedText";
 import { ThemedView } from "@/components/shared/ThemedView";
 import { useTeamMemberStats } from "@/hooks/stats.hooks";
-import { ShotZoneStats } from "@/components/stats/ShotZoneStats";
-import { ShotResultGrid } from "@/components/stats/ShotResultGrid";
-import { GoalkeeperZoneStats } from "@/components/stats/GoalkeeperZoneStats";
-import { GoalkeeperResultGrid } from "@/components/stats/GoalkeeperResultGrid";
 import { FoulStats } from "@/components/stats/FoulStats";
 import { StatsFallback } from "@/components/stats/StatsFallback";
 import { IconSymbol } from "@/components/ui/IconSymbol";
@@ -17,6 +13,8 @@ import { useTeamMember } from "@/hooks/team-members.hooks";
 import { Colors } from "@/constants/Colors";
 import { ThemedCard } from "@/components/shared/ThemedCard";
 import { TeamRole } from "@/api/types";
+import { ShotStats } from "@/components/stats/ShotStats";
+import { GoalkeeperStats } from "@/components/stats/GoalkeeperStats";
 
 export default function MemberStatsScreen() {
   const router = useRouter();
@@ -159,36 +157,14 @@ export default function MemberStatsScreen() {
           {member?.teamRole !== "GOALKEEPER" && (
             <>
               {/* Shot Zone Stats */}
-              {stats?.shotZoneStats && stats.shotZoneStats.length > 0 ? (
-                <ShotZoneStats shotZoneStats={stats.shotZoneStats} />
+              {(stats.shotResultStats && stats.shotResultStats.length > 0) ||
+                (stats.shotZoneStats && stats.shotZoneStats.length > 0) ? (
+                <ShotStats
+                  shotZoneStats={stats.shotZoneStats}
+                  shotResultStats={stats.shotResultStats}
+                />
               ) : (
-                <StatsFallback title="Estadísticas de Zona de Tiro" />
-              )}
-
-              {/* Shot Result Grid */}
-              {stats?.shotResultStats && stats.shotResultStats.length > 0 ? (
-                (() => {
-                  const outsideStat = stats?.shotResultStats?.find(
-                    (s) => s.shotResult === "OUTSIDE",
-                  );
-                  const clankStat = stats?.shotResultStats?.find(
-                    (s) => s.shotResult === "CLANK",
-                  );
-                  const outsideThrows = outsideStat ? outsideStat.misses : 0;
-                  const postHits = clankStat ? clankStat.misses : 0;
-
-                  return (
-                    <ShotResultGrid
-                      shotResultStats={stats?.shotResultStats?.filter(
-                        (s) => !["OUTSIDE", "CLANK"].includes(s.shotResult),
-                      )}
-                      outsideThrows={outsideThrows}
-                      postHits={postHits}
-                    />
-                  );
-                })()
-              ) : (
-                <StatsFallback title="Estadísticas de Resultado de Tiro" />
+                <StatsFallback title="Estadísticas de tiros" />
               )}
             </>
           )}
@@ -196,35 +172,16 @@ export default function MemberStatsScreen() {
           {/* Goalkeeper Stats - Only for Goalkeepers */}
           {member?.teamRole === "GOALKEEPER" && (
             <>
-              {/* Goalkeeper Zone Stats */}
-              {stats?.goalkeeperSavesPerShotZone &&
-                stats.goalkeeperSavesPerShotZone.length > 0 ? (
-                <GoalkeeperZoneStats
-                  goalkeeperZoneStats={stats?.goalkeeperSavesPerShotZone?.map(
-                    (zone) => ({
-                      ...zone,
-                      conceded: "goalsAllowed" in zone ? zone.goalsAllowed : 0,
-                    }),
-                  )}
+              {(stats.goalkeeperSavesPerShotZone &&
+                stats.goalkeeperSavesPerShotZone.length > 0) ||
+                (stats.goalkeeperSavesPerShotResult &&
+                  stats.goalkeeperSavesPerShotResult.length > 0) ? (
+                <GoalkeeperStats
+                  shotZoneStats={stats.goalkeeperSavesPerShotZone}
+                  shotResultStats={stats.goalkeeperSavesPerShotResult}
                 />
               ) : (
-                <StatsFallback title="Estadísticas de Arquero por Zona" />
-              )}
-
-              {/* Goalkeeper Result Grid */}
-              {stats?.goalkeeperSavesPerShotResult &&
-                stats.goalkeeperSavesPerShotResult.length > 0 ? (
-                <GoalkeeperResultGrid
-                  goalkeeperShotResultStats={stats?.goalkeeperSavesPerShotResult?.map(
-                    (result) => ({
-                      ...result,
-                      conceded:
-                        "goalsAllowed" in result ? result.goalsAllowed : 0,
-                    }),
-                  )}
-                />
-              ) : (
-                <StatsFallback title="Estadísticas de Arquero por Resultado" />
+                <StatsFallback title="Estadísticas de arquero por zona" />
               )}
             </>
           )}

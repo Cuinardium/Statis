@@ -922,6 +922,7 @@ export default function MatchInputScreen() {
                     onSelectShotTakingZone={(zone: SVGZone) => {
                         setShotTakingZone((prev: SVGZone | null) => prev === zone ? null : zone)
                     }}
+                    pressable ={true}
                 />
 
                 {/* Overlay (conditionally visible) */}
