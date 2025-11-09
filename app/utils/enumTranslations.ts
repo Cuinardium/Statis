@@ -10,7 +10,7 @@ import { UserRole, TeamRole, InvitationStatus } from '@/api/schemas/common.schem
 export const translateUserRole = (role: UserRole): string => {
   const roleMap: Record<UserRole, string> = {
     CREATOR: 'Creador',
-    ADMIN: 'Entrenador',
+    ADMIN: 'Administrador',
     MEMBER: 'Miembro'
   };
   return roleMap[role] || role;

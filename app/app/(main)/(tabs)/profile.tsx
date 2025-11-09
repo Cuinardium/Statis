@@ -13,8 +13,8 @@ import { ThemedCard } from "@/components/shared/ThemedCard";
 import { ThemedText } from "@/components/shared/ThemedText";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { Colors } from "@/constants/Colors";
-import { MaterialIcons } from "@expo/vector-icons";
 import { ThemedLoader } from "@/components/shared/ThemedLoader";
+import {IconSymbol} from "@/components/ui/IconSymbol";
 
 export default function ProfileScreen() {
   const { data: user, isPending: isPendingUser } = useCurrentUser();
@@ -29,12 +29,12 @@ export default function ProfileScreen() {
   const getRoleIcon = (role?: string) => {
     switch (role) {
       case "CREATOR":
-        return "create";
+        return "pencil";
       case "ADMIN":
-        return "sports";
+        return "shield.fill";
       case "MEMBER":
       default:
-        return "person";
+        return "person.fill";
     }
   };
 
@@ -66,7 +66,7 @@ export default function ProfileScreen() {
                   { backgroundColor: `${theme.primary}20` }
                 ]}
             >
-              <MaterialIcons name="account-circle" size={48} color={theme.primary} />
+              <IconSymbol name="person.fill" size={48} color={theme.primary} />
             </View>
 
             <ThemedText type="title" style={tw`text-center mb-2`}>
@@ -79,7 +79,7 @@ export default function ProfileScreen() {
                   { backgroundColor: theme.card }
                 ]}
             >
-              <MaterialIcons name="email" size={14} color={theme.primary} />
+              <IconSymbol name="envelope.fill" size={14} color={theme.primary} />
               <ThemedText type="body_02" style={tw`ml-2`}>{user.email}</ThemedText>
             </View>
           </View>
@@ -95,7 +95,7 @@ export default function ProfileScreen() {
                   tw`p-2 rounded-lg mr-3`,
                   { backgroundColor: `${theme.primary}20` }
                 ]}>
-                  <MaterialIcons name="business" size={20} color={theme.primary} />
+                  <IconSymbol name="building.2.fill" size={20} color={theme.primary} />
                 </View>
                 <ThemedText type="subtitle">
                   Institución
@@ -108,8 +108,8 @@ export default function ProfileScreen() {
                     <ThemedText type="body_01" style={tw`mb-2`}>
                       {institution.name}
                     </ThemedText>
-                    <View style={tw`flex-row items-center mb-2`}>
-                      <MaterialIcons
+                    <View style={tw`flex-row items-center`}>
+                      <IconSymbol
                           name={getRoleIcon(role)}
                           size={16}
                           color={isAdmin ? theme.primary : theme.icon}
@@ -139,31 +139,34 @@ export default function ProfileScreen() {
                   tw`p-2 rounded-lg mr-3`,
                   { backgroundColor: `${theme.primary}20` }
                 ]}>
-                  <MaterialIcons name="group" size={20} color={theme.primary} />
+                  <IconSymbol name="rectangle.3.group" size={20} color={theme.primary} />
                 </View>
                 <ThemedText type="subtitle">{isAdmin ? "Equipos":"Tus equipos"}</ThemedText>
               </View>
               {isPendingTeams ? (
                   <ActivityIndicator color={theme.primary} size="small" />
               ) : userTeams && userTeams.length > 0 ? (
-                  userTeams
-                      .filter(
-                          (team): team is NonNullable<typeof team> =>
-                              team !== null && team !== undefined,
-                      )
-                      .map((team, index) => (
-                          <View
-                              key={team.id}
-                              style={[
-                                tw`mb-3 last:mb-0 p-3 rounded-lg ${index > 0 ? "mt-2" : ""}`,
-                                { backgroundColor: `${theme.card}50` }
-                              ]}
-                          >
-                            <ThemedText type="body_01_sm">
-                              {team.name}
-                            </ThemedText>
-                          </View>
-                      ))
+                  <View style={tw`gap-2`}>
+                      {userTeams
+                          .filter(
+                              (team): team is NonNullable<typeof team> =>
+                                  team !== null && team !== undefined,
+                          )
+                          .map((team, index) => (
+                              <View
+                                  key={team.id}
+                                  style={[
+                                      tw`p-3 rounded-lg`,
+                                      {backgroundColor: theme.card}
+                                  ]}
+                              >
+                                  <ThemedText type="body_01_sm">
+                                      {team.name}
+                                  </ThemedText>
+                              </View>
+                          )
+                      )}
+                  </View>
               ) : (
                   <ThemedText type="body_02">
                     {isAdmin ? "Podes agregar equipos en la tab de org" : "No perteneces a ningún equipo"}
@@ -178,8 +181,8 @@ export default function ProfileScreen() {
                   tw`p-2 rounded-lg mr-3`,
                   { backgroundColor: `${theme.primary}20` }
                 ]}>
-                  <MaterialIcons
-                      name="calendar-today"
+                  <IconSymbol
+                      name="calendar"
                       size={20}
                       color={theme.primary}
                   />
@@ -189,11 +192,9 @@ export default function ProfileScreen() {
                 </ThemedText>
               </View>
               <View style={tw`flex-row items-center`}>
-                <MaterialIcons name="calendar-today" size={16} color={theme.textBody02} />
-                <ThemedText type="body_02" style={tw`ml-2`}>
-                  Fecha de nacimiento:
+                <ThemedText type="body_02">
+                    {`Fecha de nacimiento: ${dateStr}`}
                 </ThemedText>
-                <ThemedText type="body_02" style={tw`ml-2`}>{dateStr}</ThemedText>
               </View>
             </ThemedCard>
           </View>

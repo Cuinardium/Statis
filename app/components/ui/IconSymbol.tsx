@@ -53,6 +53,7 @@ const MAPPING = {
   'hand.thumbsdown.fill':'thumb-down',
   'hand.thumbsup.fill':'thumb-up',
   'envelope.fill':'mail',
+  'calendar':'calendar-today'
 } as IconMapping;
 
 /**
