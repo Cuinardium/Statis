@@ -9,6 +9,12 @@ import {
 import Toast from 'react-native-toast-message';
 import tw from "twrnc";
 import { useCreateTeam } from "@/hooks/teams.hooks";
+import { ThemedModal } from "../shared/ThemedModal";
+import ThemedTextInput from "../shared/ThemedTextInput";
+import { ThemedText } from "../shared/ThemedText";
+import { ThemedView } from "../shared/ThemedView";
+import ThemedButton from "../shared/ThemedButton";
+import StatisFilledTextButton from "../buttons/StatisFilledButton";
 
 interface CreateTeamModalProps {
   visible: boolean;
@@ -76,48 +82,42 @@ export const CreateTeamModal: React.FC<CreateTeamModalProps> = ({
   };
 
   return (
-    <Modal
+    <ThemedModal
       visible={visible}
-      transparent={true}
-      animationType="fade"
       onRequestClose={handleCancel}
+      title="Crear Equipo"
     >
-      <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-        <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-          <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
-            Crear Equipo
-          </Text>
-
-          <Text style={tw`text-gray-300 mb-2`}>Nombre del equipo</Text>
-          <TextInput
+      <ThemedView style={tw`max-h-100`}>
+          <ThemedTextInput
+            label="Nombre del equipo"
             value={teamName}
             onChangeText={setTeamName}
             placeholder="Ej: Equipo A"
-            placeholderTextColor="#9ca3af"
-            style={tw`bg-gray-700 text-white rounded-lg px-4 py-3 mb-6`}
             autoFocus={true}
           />
 
-          <View style={tw`flex-row justify-end`}>
-            <TouchableOpacity
-              onPress={handleCancel}
-              style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
-            >
-              <Text style={tw`text-white font-semibold`}>Cancelar</Text>
-            </TouchableOpacity>
+          {errorMessage ? (
+            <ThemedText type="error" style={tw`mt-2 mb-2 ml-2`}>
+              {errorMessage}
+            </ThemedText>
+          ) : (
+            <View style={tw`mt-2 ml-2 mb-2 h-5`} />
+          )}
 
-            <TouchableOpacity
+          <View style={tw`flex-row justify-center gap-3`}>
+            <StatisFilledTextButton
+              text="Cancelar"
+              onPress={handleCancel}
+              style={tw`flex-1`}
+            />
+            <StatisFilledTextButton
+              text={createTeam.isPending ? "Creando..." : "Crear"}
               onPress={handleSubmit}
               disabled={createTeam.isPending}
-              style={tw`bg-green-600 px-6 py-3 rounded-lg`}
-            >
-              <Text style={tw`text-white font-semibold`}>
-                {createTeam.isPending ? "Creando..." : "Crear"}
-              </Text>
-            </TouchableOpacity>
-          </View>
+              style={tw`flex-1`}
+            />
         </View>
-      </View>
+      </ThemedView>
 
       {/* Error Modal */}
       <Modal
@@ -146,6 +146,6 @@ export const CreateTeamModal: React.FC<CreateTeamModalProps> = ({
           </View>
         </View>
       </Modal>
-    </Modal>
+    </ThemedModal>
   );
 };

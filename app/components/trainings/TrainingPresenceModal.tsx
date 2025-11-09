@@ -153,7 +153,7 @@ export function TrainingPresenceModal({
                     Hubo un problema para cargar los jugadores. Intentalo nuevamente.
                 </ThemedText>
             ) : (
-                <ScrollView style={tw`max-h-96`} contentContainerStyle={tw`gap-4`}>
+                <ScrollView style={tw`max-h-96`} showsVerticalScrollIndicator={false} contentContainerStyle={tw`gap-4`}>
                     <View style={tw`mb-2`}>
                         <ThemedText type="body_01" style={tw`font-bold`}>
                             Presentes

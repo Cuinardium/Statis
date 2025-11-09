@@ -281,7 +281,7 @@ export default function InstitutionScreen() {
                                         />
                                     )}
                                     showsVerticalScrollIndicator={false}
-                                    contentContainerStyle={tw`pb-4`}
+                                    contentContainerStyle={tw`pt-4 pb-4`}
                                 />
                             ) : (
                                 <View style={tw`flex-1 justify-center items-center`}>
