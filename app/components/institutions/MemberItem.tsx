@@ -16,6 +16,10 @@ import {ThemedText} from "@/components/shared/ThemedText";
 import theme from "tailwindcss/defaultTheme";
 import {Colors} from "@/constants/Colors";
 import {SFSymbol} from "expo-symbols";
+import {ThemedConfirmationModal} from "@/components/shared/ThemedConfirmationModal";
+import {ThemedModal} from "@/components/shared/ThemedModal";
+import StatisTextButton from "@/components/buttons/StatisTextButton";
+import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
 
 // Component for individual member item
 export const MemberItem = ({
@@ -224,111 +228,44 @@ export const MemberItem = ({
             </View>
 
             {/* Delete Confirmation Modal */}
-            <Modal
+            <ThemedConfirmationModal
                 visible={showDeleteModal}
-                transparent={true}
-                animationType="fade"
+                title={"¿Estás seguro?"}
                 onRequestClose={() => setShowDeleteModal(false)}
-            >
-                <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-                    <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-                        <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
-                            ¿Estás seguro?
-                        </Text>
-                        <Text style={tw`text-gray-300 text-center mb-6`}>
-                            Esta acción eliminará permanentemente a {name} de la
-                            institución.
-                        </Text>
-
-                        <View style={tw`flex-row`}>
-                            <TouchableOpacity
-                                onPress={() => setShowDeleteModal(false)}
-                                style={tw`bg-gray-600 px-6 py-3 rounded-lg flex-1 mr-2`}
-                            >
-                                <Text style={tw`text-white font-semibold text-center`}>Cancelar</Text>
-                            </TouchableOpacity>
-
-                            <TouchableOpacity
-                                onPress={handleDelete}
-                                disabled={deleteMember.isPending}
-                                style={tw`bg-red-600 px-6 py-3 rounded-lg flex-1`}
-                            >
-                                <Text style={tw`text-white font-semibold text-center`}>
-                                    {deleteMember.isPending ? "Eliminando..." : "Eliminar"}
-                                </Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                </View>
-            </Modal>
+                onConfirm={handleDelete}
+                confirmText={"Eliminar"}
+                confirmVariant={"danger"}
+                message={`Esta acción eliminará permanentemente a ${name} de la institución.`}
+            />
 
             {/* Promote/Demote Modal */}
-            <Modal
+            <ThemedConfirmationModal
                 visible={showPromoteModal}
-                transparent={true}
-                animationType="fade"
+                title={"Cambiar rol"}
                 onRequestClose={() => setShowPromoteModal(false)}
-            >
-                <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-                    <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-                        <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
-                            Cambiar Rol
-                        </Text>
-                        <Text style={tw`text-gray-300 text-center mb-6`}>
-                            {role === "MEMBER"
-                                ? `¿Promover a ${name} a Administrador?`
-                                : `¿Degradar a ${name} a Miembro?`}
-                        </Text>
+                onConfirm={handlePromote}
+                message={role === "MEMBER" ? `¿Promover a ${name} a Administrador?` : `¿Degradar a ${name} a Miembro?`}
+            />
 
-                        <View style={tw`flex-row`}>
-                            <TouchableOpacity
-                                onPress={() => setShowPromoteModal(false)}
-                                style={tw`bg-gray-600 px-6 py-3 rounded-lg flex-1 mr-2`}
-                            >
-                                <Text style={tw`text-white font-semibold text-center`}>Cancelar</Text>
-                            </TouchableOpacity>
-
-                            <TouchableOpacity
-                                onPress={handlePromote}
-                                disabled={updateMember.isPending}
-                                style={tw`bg-green-600 px-6 py-3 rounded-lg flex-1`}
-                            >
-                                <Text style={tw`text-white font-semibold text-center`}>
-                                    {updateMember.isPending ? "Actualizando..." : "Confirmar"}
-                                </Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                </View>
-            </Modal>
 
             {/* Error Modal */}
-            <Modal
+            <ThemedModal
+                title={"Error"}
                 visible={showErrorModal}
-                transparent={true}
-                animationType="fade"
                 onRequestClose={() => setShowErrorModal(false)}
             >
-                <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-                    <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-                        <Text style={tw`text-white text-lg font-semibold mb-4 text-center`}>
-                            Error
-                        </Text>
-                        <Text style={tw`text-gray-300 text-center mb-6`}>
-                            {errorMessage}
-                        </Text>
+                <ThemedText type={"body_01"} style={tw`mb-6`}>
+                    {errorMessage}
+                </ThemedText>
 
-                        <View style={tw`flex-row`}>
-                            <TouchableOpacity
-                                onPress={() => setShowErrorModal(false)}
-                                style={tw`bg-gray-600 px-6 py-3 rounded-lg flex-1 mr-2`}
-                            >
-                                <Text style={tw`text-white font-semibold text-center`}>Aceptar</Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
+                <View style={tw`flex-row`}>
+                    <StatisFilledTextButton
+                        text={"Aceptar"}
+                        onPress={() => setShowErrorModal(false)}
+                        style={[{backgroundColor: theme.icon}, tw`flex-1`]}
+                    />
                 </View>
-            </Modal>
+            </ThemedModal>
         </>
     );
 };

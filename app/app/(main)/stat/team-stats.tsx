@@ -129,7 +129,7 @@ export default function TeamStatsScreen() {
               style={tw`flex-1 bg-green-500/10 border border-green-500/30 px-4 py-3 rounded-lg flex-row items-center justify-center`}
             >
               <ThemedText  type={"body_01_sm"} style={tw`text-green-500 ml-2`}>
-                Ver Partidos
+                Ver partidos
               </ThemedText>
             </TouchableOpacity>
 
@@ -139,7 +139,7 @@ export default function TeamStatsScreen() {
               style={tw`flex-1 bg-blue-500/10 border border-blue-500/30 px-4 py-3 rounded-lg flex-row items-center justify-center`}
             >
               <ThemedText  type={"body_01_sm"} style={tw`text-blue-400 ml-2`}>
-                Ver Miembros
+                Ver miembros
               </ThemedText>
             </TouchableOpacity>
           </View>
@@ -148,14 +148,14 @@ export default function TeamStatsScreen() {
           {stats.shotZoneStats && stats.shotZoneStats.length > 0 ? (
             <ShotZoneStats shotZoneStats={stats.shotZoneStats} />
           ) : (
-            <StatsFallback title="Estadísticas de Zona de Tiro" />
+            <StatsFallback title="Estadísticas de zona de tiro" />
           )}
 
           {/* Foul Stats */}
           {stats.foulCount && stats.foulCount.length > 0 ? (
             <FoulStats foulCount={stats.foulCount} />
           ) : (
-            <StatsFallback title="Estadísticas de Faltas" />
+            <StatsFallback title="Estadísticas de faltas" />
           )}
 
           {/* Turnover Stats */}
@@ -163,7 +163,7 @@ export default function TeamStatsScreen() {
             stats.turnoverPerMatch !== null ? (
             <TeamTurnoverStats turnoverPerMatch={stats.turnoverPerMatch} />
           ) : (
-            <StatsFallback title="Estadísticas de Pérdidas" />
+            <StatsFallback title="Estadísticas de pérdidas" />
           )}
 
           {/* Shot Result Grid */}
@@ -189,7 +189,7 @@ export default function TeamStatsScreen() {
               );
             })()
           ) : (
-            <StatsFallback title="Estadísticas de Resultado de Tiro" />
+            <StatsFallback title="Estadísticas de resultado de tiro" />
           )}
 
           {/* Goalkeeper Zone Stats */}
@@ -204,7 +204,7 @@ export default function TeamStatsScreen() {
               )}
             />
           ) : (
-            <StatsFallback title="Estadísticas de Arquero por Zona" />
+            <StatsFallback title="Estadísticas de arquero por zona" />
           )}
 
           {/* Goalkeeper Result Grid */}
@@ -219,7 +219,7 @@ export default function TeamStatsScreen() {
               )}
             />
           ) : (
-            <StatsFallback title="Estadísticas de Arquero por Resultado" />
+            <StatsFallback title="Estadísticas de arquero por resultado" />
           )}
         </ScrollView>
 

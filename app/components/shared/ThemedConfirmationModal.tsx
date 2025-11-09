@@ -1,13 +1,14 @@
 import React from 'react';
-import { View, TouchableOpacity, Text, ActivityIndicator, useColorScheme } from 'react-native';
+import { View, useColorScheme } from 'react-native';
 import tw from 'twrnc';
 import { Colors } from '@/constants/Colors';
 import { ThemedModal } from './ThemedModal';
 import { ThemedText } from './ThemedText';
+import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
 
 interface ThemedConfirmationModalProps {
   visible: boolean;
-  onClose: () => void;
+    onRequestClose: () => void;
   onConfirm: () => void;
   title: string;
   message: string;
@@ -17,7 +18,7 @@ interface ThemedConfirmationModalProps {
 
 export const ThemedConfirmationModal: React.FC<ThemedConfirmationModalProps> = ({
   visible,
-  onClose,
+  onRequestClose,
   onConfirm,
   title,
   message,
@@ -29,28 +30,25 @@ export const ThemedConfirmationModal: React.FC<ThemedConfirmationModalProps> = (
 
   const getBackgroundColor = () => {
     switch (confirmVariant) {
-      case 'primary': return tw`bg-green-600`;
-      case 'danger': return tw`bg-red-600`;
-      default: return tw`bg-green-600`;
+      case 'primary': return theme.primary;
+      case 'danger': return theme.delete;
     }
   };
 
   return (
-    <ThemedModal visible={visible} onClose={onClose} title={title}>
+    <ThemedModal visible={visible} onRequestClose={onRequestClose} title={title}>
       <ThemedText type={"body_01"} style={tw`mb-6`}>{message}</ThemedText>
-      <View style={tw`flex-row`}>
-        <TouchableOpacity
-          onPress={onClose}
-          style={tw`bg-gray-600 rounded-lg px-4 py-3 flex-1 mr-2`}
-        >
-          <Text style={tw`text-white font-semibold text-center`}>Cancelar</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
+      <View style={tw`flex-row gap-2`}>
+        <StatisFilledTextButton
+            text={"Cancelar"}
+            onPress={onRequestClose}
+            style={[{backgroundColor:theme.icon}, tw`flex-1`]}
+        />
+        <StatisFilledTextButton
+            text={confirmText}
           onPress={onConfirm}
-          style={[getBackgroundColor(), tw`rounded-lg px-4 py-3 flex-1`]}
-        >
-          <Text style={tw`text-white font-semibold text-center`}>{confirmText}</Text>
-        </TouchableOpacity>
+          style={[{backgroundColor: getBackgroundColor()}, tw`flex-1`]}
+        />
       </View>
     </ThemedModal>
   );

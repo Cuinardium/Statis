@@ -13,6 +13,7 @@ import { EditTeamMemberModal } from "./EditTeamMemberModal";
 import { TeamRole } from "@/api/types";
 import {ThemedText} from "@/components/shared/ThemedText";
 import {Colors} from "@/constants/Colors";
+import {ThemedConfirmationModal} from "@/components/shared/ThemedConfirmationModal";
 
 // Team member item component
 export const TeamMemberItem = ({
@@ -160,44 +161,15 @@ export const TeamMemberItem = ({
 
       {/* Delete Confirmation Modal */}
       {showDeleteButton && (
-        <Modal
+        <ThemedConfirmationModal
           visible={showDeleteModal}
-          transparent={true}
-          animationType="fade"
           onRequestClose={() => setShowDeleteModal(false)}
-        >
-          <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-            <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-              <Text
-                style={tw`text-white text-lg font-semibold mb-4 text-center`}
-              >
-                ¿Estás seguro?
-              </Text>
-              <Text style={tw`text-gray-300 text-center mb-6`}>
-                Esta acción eliminará permanentemente a {name} del equipo.
-              </Text>
-
-              <View style={tw`flex-row justify-center`}>
-                <TouchableOpacity
-                  onPress={() => setShowDeleteModal(false)}
-                  style={tw`bg-gray-600 px-6 py-3 rounded-lg mr-3`}
-                >
-                  <Text style={tw`text-white font-semibold`}>Cancelar</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleDelete}
-                  disabled={deleteMember.isPending}
-                  style={tw`bg-red-600 px-6 py-3 rounded-lg`}
-                >
-                  <Text style={tw`text-white font-semibold`}>
-                    {deleteMember.isPending ? "Eliminando..." : "Eliminar"}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
+          confirmVariant={"danger"}
+          confirmText={"Eliminar"}
+          title={"¿Estás seguro?"}
+          message={`Esta acción eliminará permanentemente a ${name} del equipo.`}
+          onConfirm={handleDelete}
+        />
       )}
     </>
   );

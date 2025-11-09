@@ -1071,7 +1071,7 @@ export default function MatchInputScreen() {
                 {/* Delete Event Confirmation Modal */}
                 <ThemedConfirmationModal
                     visible={deleteConfirmModal.visible}
-                    onClose={() => setDeleteConfirmModal({ visible: false, eventId: null })}
+                    onRequestClose={() => setDeleteConfirmModal({ visible: false, eventId: null })}
                     onConfirm={confirmDeleteEvent}
                     title="Eliminar Evento"
                     message="¿Estás seguro de que quieres eliminar este evento?"
@@ -1082,9 +1082,9 @@ export default function MatchInputScreen() {
                 {/* Finish Match Confirmation Modal */}
                 <ThemedConfirmationModal
                     visible={finishMatchModal}
-                    onClose={() => setFinishMatchModal(false)}
+                    onRequestClose={() => setFinishMatchModal(false)}
                     onConfirm={confirmFinishMatch}
-                    title="Terminar Partido"
+                    title="Terminar partido"
                     message={`Se han registrado ${registeredEvents.length} evento(s). ¿Deseas finalizar el partido?`}
                     confirmText="Finalizar"
                     confirmVariant="primary"

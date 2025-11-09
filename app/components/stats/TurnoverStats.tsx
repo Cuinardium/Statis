@@ -17,7 +17,7 @@ export const TurnoverStats: React.FC<TurnoverStatsProps> = ({ turnovers }) => {
 
   return (
     <ThemedCard style={tw`mb-4`}>
-      <ThemedText type="subtitle" style={tw`mb-4`}>Pérdidas de Balón</ThemedText>
+      <ThemedText type="subtitle" style={tw`mb-4`}>Pérdidas de balón</ThemedText>
       <View style={tw`flex-row flex-wrap`}>
         {turnovers.map((turnover, index) => (
           <View key={index} style={tw`w-1/2 mb-3`}>

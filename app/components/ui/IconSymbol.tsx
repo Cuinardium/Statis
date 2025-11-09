@@ -43,6 +43,7 @@ const MAPPING = {
   'exclamationmark.circle.fill': 'error',
   'lock.rotation':'lock-reset',
   'iphone.and.arrow.right.inward':'login',
+  'iphone.and.arrow.right.outward':'logout',
   'list.bullet':'list',
   'pause.fill':'pause',
   'play.fill':'play-arrow',

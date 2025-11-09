@@ -297,7 +297,7 @@ export default function InstitutionScreen() {
                 {/* Floating Action Button for Teams - Only show for admins and creators when in teams tab */}
                 {activeTab === "team" &&
                     isAdmin && (
-                        <TouchableOpacity
+                        <Pressable
                             style={[
                                 tw`absolute bottom-6 right-6 w-16 h-16 rounded-full items-center justify-center shadow-lg`,
                                 {backgroundColor: theme.primary}
@@ -305,7 +305,7 @@ export default function InstitutionScreen() {
                             onPress={handleCreateTeamPress}
                         >
                             <IconSymbol name="plus" size={24} color={theme.onPrimary}/>
-                        </TouchableOpacity>
+                        </Pressable>
                     )}
 
                 {/* Edit Modal */}
@@ -325,8 +325,7 @@ export default function InstitutionScreen() {
                     sortOrder={sortOrder}
                     onSortByChange={setSortBy}
                     onSortOrderChange={setSortOrder}
-                    onApply={() => setShowSortModal(false)}
-                    onCancel={() => setShowSortModal(false)}
+                    onRequestClose={() => setShowSortModal(false)}
                 />
 
                 {/* Create Team Modal */}
