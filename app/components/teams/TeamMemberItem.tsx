@@ -152,6 +152,7 @@ export const TeamMemberItem = ({
           visible={showEditModal}
           onClose={() => setShowEditModal(false)}
           shirtNumber={shirtNumber}
+          name={name}
           institutionId={institutionId}
           teamId={teamId}
           userId={userId}

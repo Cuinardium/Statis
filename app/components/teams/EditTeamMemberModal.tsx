@@ -1,21 +1,19 @@
 import React, { useState } from "react";
-import {
-  Modal,
-  View,
-  TouchableOpacity,
-} from "react-native";
-import Toast from 'react-native-toast-message';
+import { Modal, View } from "react-native";
+import Toast from "react-native-toast-message";
 import tw from "twrnc";
 import { useUpdateTeamMember } from "@/hooks/team-members.hooks";
 import ThemedTextInput from "../shared/ThemedTextInput";
 import { ThemedText } from "../shared/ThemedText";
 import ThemedButton from "../shared/ThemedButton";
 import { TeamRole } from "@/api/types";
+import { ThemedConfirmationModal } from "../shared/ThemedConfirmationModal";
 
 interface EditTeamMemberModalProps {
   visible: boolean;
   onClose: () => void;
   shirtNumber: number;
+  name: string;
   institutionId: number;
   teamId: number;
   userId: number;
@@ -26,6 +24,7 @@ export const EditTeamMemberModal: React.FC<EditTeamMemberModalProps> = ({
   visible,
   onClose,
   shirtNumber,
+  name,
   institutionId,
   teamId,
   userId,
@@ -38,28 +37,26 @@ export const EditTeamMemberModal: React.FC<EditTeamMemberModalProps> = ({
     () => {
       onClose();
       Toast.show({
-        type: 'success',
-        text1: 'Éxito',
-        text2: 'Miembro del equipo actualizado'
+        type: "success",
+        text1: "Éxito",
+        text2: "Miembro actualizado",
       });
     },
     (error) => {
       Toast.show({
-        type: 'error',
-        text1: 'Error',
-        text2: error.message || "No se pudo actualizar el miembro"
+        type: "error",
+        text1: "Error",
+        text2: error.message || "No se pudo actualizar el miembro",
       });
     },
   );
 
-  const [showErrorModal, setShowErrorModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   const handleUpdate = () => {
     const playerNum = parseInt(newPlayerNumber);
-    if (isNaN(playerNum) || playerNum < 1) {
-      setErrorMessage("El número debe ser un entero positivo");
-      setShowErrorModal(true);
+    if (isNaN(playerNum) || playerNum < 1 || playerNum > 99) {
+      setErrorMessage("El número debe estar entre 1 y 99");
       return;
     }
     updateMember.mutate({
@@ -72,75 +69,41 @@ export const EditTeamMemberModal: React.FC<EditTeamMemberModalProps> = ({
     });
   };
 
+  const handleCancel = () => {
+    onClose();
+    setNewPlayerNumber(shirtNumber.toString());
+    setErrorMessage("");
+  };
+
   return (
-    <Modal
+    <ThemedConfirmationModal
       visible={visible}
-      transparent={true}
-      animationType="fade"
-      onRequestClose={onClose}
+      title={name}
+      onRequestClose={handleCancel}
+      onConfirm={handleUpdate}
+      confirmText={updateMember.isPending ? "Actualizando..." : "Actualizar"}
+      confirmVariant={"primary"}
+      confirmDisabled={!newPlayerNumber.trim() || newPlayerNumber === shirtNumber.toString()}
     >
-      <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-        <View style={tw`bg-gray-800 rounded-lg p-6 `}>
-          <ThemedText type={"body_01_sm"} style={tw`text-lg mb-4 text-center`}>
-            Editar Miembro
+      <View>
+        <ThemedTextInput
+          label={"Número"}
+          value={newPlayerNumber}
+          onChangeText={setNewPlayerNumber}
+          placeholder="Número"
+          keyboardType="numeric"
+          autoFocus={true}
+        />
+
+        {errorMessage ? (
+          <ThemedText type="error" style={tw`mt-2 mb-2 ml-2`}>
+            {errorMessage}
           </ThemedText>
+        ) : (
+          <View style={tw`mt-2 ml-2 mb-2 h-5`} />
+        )}
 
-          <ThemedText type={"body_01"} style={tw`mb-2`}>Número de jugador</ThemedText>
-          <ThemedTextInput
-            value={newPlayerNumber}
-            onChangeText={setNewPlayerNumber}
-            placeholder="Número"
-            keyboardType="numeric"
-          />
-
-          <View style={tw`flex-row justify-end`}>
-            <ThemedButton
-              onPress={onClose}
-              style={tw`bg-gray-600 px-6 py-3 mr-3`}
-            >
-              <ThemedText type={"button"}>Cancelar</ThemedText>
-            </ThemedButton>
-
-            <ThemedButton
-              onPress={handleUpdate}
-              disabled={updateMember.isPending}
-              style={tw`px-6 py-3`}
-            >
-              <ThemedText type={"button"}>
-                {updateMember.isPending ? "Actualizando..." : "Actualizar"}
-              </ThemedText>
-            </ThemedButton>
-          </View>
-        </View>
       </View>
-
-      {/* Error Modal */}
-      <Modal
-        visible={showErrorModal}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setShowErrorModal(false)}
-      >
-        <View style={tw`flex-1 bg-black/50 justify-center items-center px-6`}>
-          <View style={tw`bg-gray-800 rounded-lg p-6 w-full max-w-sm`}>
-            <ThemedText type="subtitle" style={tw`text-center mb-4`}>
-              Error
-            </ThemedText>
-            <ThemedText type={"body_01"} style={tw`text-center mb-6`}>
-              {errorMessage}
-            </ThemedText>
-
-            <View style={tw`flex-row`}>
-              <TouchableOpacity
-                onPress={() => setShowErrorModal(false)}
-                style={tw`bg-gray-600 px-6 py-3 rounded-lg flex-1 mr-2`}
-              >
-                <ThemedText type={"body_01_sm"} style={tw`text-center`}>Aceptar</ThemedText>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-    </Modal>
+    </ThemedConfirmationModal>
   );
 };

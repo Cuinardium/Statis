@@ -442,6 +442,18 @@ public class TeamMemberIntegrationTest extends IntegrationTestBase {
         }
 
         @Test
+        void shouldReturn400_whenShirtNumberIsZero() {
+            var dto = new CreateTeamMemberRequest(1L, 0, TeamRole.PLAYER);
+            assertBadRequest(dto);
+        }
+
+        @Test
+        void shouldReturn400_whenShirtNumberIsGreaterThan99() {
+            var dto = new CreateTeamMemberRequest(1L, 100, TeamRole.PLAYER);
+            assertBadRequest(dto);
+        }
+
+        @Test
         void shouldReturn400_whenRoleIsNull() {
             var dto = new CreateTeamMemberRequest(1L, 10, null);
             assertBadRequest(dto);
