@@ -51,56 +51,6 @@ type PendingEvent = {
     participants: EventParticipant[];
 };
 
-// Translation helpers
-const eventKindLabels: Record<EventKind, string> = {
-    SHOT: 'Tiro',
-    SANCTION: 'Sanción',
-    FOUL: 'Falta',
-    SUBSTITUTION: 'Cambio',
-    TURNOVER: 'Pérdida',
-    TIMEOUT: 'Tiempo Muerto',
-    ONE_V_ONE: '1v1',
-    BLOCK: 'Bloqueo'
-};
-
-const zoneLabels: Record<Zone, string> = {
-    INTERIOR_LEFT: 'Izquierda',
-    INTERIOR_CENTER_LEFT: 'Centro-Izq',
-    INTERIOR_CENTER: 'Centro',
-    INTERIOR_CENTER_RIGHT: 'Centro-Der',
-    INTERIOR_RIGHT: 'Derecha',
-    EXTERIOR_CENTER_LEFT: 'Exterior-Centro-Izq',
-    EXTERIOR_CENTER: 'Exterior-Centro',
-    EXTERIOR_CENTER_RIGHT: 'Exterior-Centro-Der',
-    BEHIND_HALF_COURT: 'Atrás de mitad de cancha',
-    PENALTY_POINT: '7m'
-};
-
-const sanctionLabels: Record<Sanction, string> = {
-    YELLOW: 'Amarilla',
-    TWO_MIN: '2 Min',
-    RED: 'Roja',
-    BLUE: 'Azul',
-};
-
-const foulTypeLabels: Record<FoulType, string> = {
-    WALKING: 'Pasos',
-    DOUBLE_DRIBBLE: 'Doble Bote',
-    FOOT: 'Pie',
-    THREE_SECONDS: '3 Segundos',
-    STEP_IN: "Pisa",
-    PASSIVE: 'Pasivo',
-    FOUL: 'Falta',
-    ATTACK_FOUL: 'Falta de ataque',
-    PENALTY: 'Penalti (7m)'
-};
-
-const turnoverReasonLabels: Record<TurnoverReason, string> = {
-    BAD_PASS: 'Mal Pase',
-    BAD_CONTROL: 'Mal Control',
-    BALL_STEAL: 'Robo de pelota'
-};
-
 export default function MatchInputScreen() {
     const router = useRouter();
     const colorScheme = useColorScheme();
@@ -495,51 +445,6 @@ export default function MatchInputScreen() {
     };
 
     // Get event summary text
-    const getEventSummary = (event: EventDto): string => {
-        let summary = eventKindLabels[event.kind];
-
-        switch (event.kind) {
-            case 'SHOT':
-                // Determine shooter side from participants
-                const shooterSide = event.participants && event.participants.length > 0
-                    ? event.participants.find(p => p.role === 'PRIMARY')?.side
-                    : undefined;
-                summary += ` - ${shooterSide === 'OURS' ? 'Nuestro' : 'Rival'}`;
-                summary += ` - Zona: ${event.shotZone ? zoneLabels[event.shotZone] : '?'}`;
-                summary += ` - ${event.shotConverted ? '⚽ GOL' : 'No convertido'}`;
-                break;
-            case 'SANCTION':
-                summary += ` - ${event.sanction ? sanctionLabels[event.sanction] : '?'}`;
-                break;
-            case 'FOUL':
-                summary += ` - ${event.foulType ? foulTypeLabels[event.foulType] : '?'}`;
-                break;
-            case 'TURNOVER':
-                summary += ` - ${event.turnoverReason ? turnoverReasonLabels[event.turnoverReason] : '?'}`;
-                break;
-            case 'TIMEOUT':
-                // Determine side from participants
-                const timeoutSide = event.participants && event.participants.length > 0
-                    ? event.participants[0].side
-                    : undefined;
-                summary += timeoutSide ? ` - ${timeoutSide === 'OURS' ? 'Nuestro' : 'Rival'}` : '';
-                break;
-        }
-
-        if (event.participants && event.participants.length > 0) {
-            const participantNames = event.participants.map(p =>
-                p.userId
-                    ? ourPlayers?.find(player => player.userId === p.userId)?.name ||
-                    `Jugador #${p.userId}`
-                    : p.opponentShirtNumber
-                        ? `Rival #${p.opponentShirtNumber}`
-                        : 'Desconocido'
-            );
-            summary += ` - ${participantNames.join(', ')}`;
-        }
-
-        return summary;
-    };
 
     const [shotResultZone, setShotResultZone] = useState<ShotResult | null>(null);
     const [shotTakingZone, setShotTakingZone] = useState<SVGZone | null>(null);
@@ -1069,13 +974,11 @@ export default function MatchInputScreen() {
                 registeredEvents={registeredEvents}
                 setShowReviewModal={setShowReviewModal}
                 isLoadingEvents={isLoadingEvents}
-                formatTime={formatTime}
                 visible={showReviewModal}
                 deleteEvent={deleteEvent}
                 editEvent={editEvent}
                 finishMatch={finishMatch}
-                eventKindLabels={eventKindLabels}
-                getEventSummary={getEventSummary}
+                ourPlayers={ourPlayers}
             />
 
             {/* Halftime Stats Modal */}

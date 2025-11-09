@@ -104,6 +104,7 @@ export const eventDtoSchema = z.object({
   clientId: z.number().optional(),
   kind: eventKindSchema,
   clockSeconds: z.number(),
+  side: sideSchema.optional().nullable(),
   shotResult: shotResultSchema.optional().nullable(),
   shotZone: zoneSchema.optional().nullable(),
   shotConverted: z.boolean().optional().nullable(),
