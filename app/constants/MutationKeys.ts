@@ -31,6 +31,14 @@ export const MUTATION_KEYS = {
   updateInstitutionMember: ['institution-members', 'update'] as const,
   deleteInstitutionMember: ['institution-members', 'delete'] as const,
 
+  // Training absences mutations
+  createTrainingAbsence: ['training-absences', 'create'] as const,
+  deleteTrainingAbsence: ['training-absences', 'delete'] as const,
+
+  // Training template mutations
+  createTrainingTemplate: ['training-templates', 'create'] as const,
+  deleteTrainingTemplate: ['training-templates', 'delete'] as const,
+
   // Match mutations
   createMatch: ['matches', 'create'] as const,
   updateMatch: ['matches', 'update'] as const,

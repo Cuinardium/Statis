@@ -26,6 +26,12 @@ export const QUERY_KEYS = {
   institutionMembers: (institutionId: number) => ['institution-members', institutionId] as const,
   institutionMember: (institutionId: number | undefined, userId: number | undefined) => ['institution-member', institutionId, userId] as const,
 
+  // Training absences
+  trainingAbsences: (institutionId: number, trainingId: number) =>
+    ['training-absences', institutionId, trainingId] as const,
+
+  trainingTemplates: (institutionId: number) => ['training-templates', institutionId] as const,
+
   // Match queries
   matches: (institutionId: number, teamId: number) => ['matches', institutionId, teamId] as const,
   match: (institutionId: number, teamId: number, matchId: number) => ['match', institutionId, teamId, matchId] as const,

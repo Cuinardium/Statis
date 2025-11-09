@@ -38,6 +38,26 @@ export {
   teamMemberDtoSchema
 } from './schemas/team.schemas';
 
+// Training absences
+export type {
+  TrainingAbsenceDto,
+  CreateTrainingAbsenceRequest,
+} from './schemas/training-absence.schemas';
+export {
+  trainingAbsenceDtoSchema,
+  createTrainingAbsenceRequestSchema,
+} from './schemas/training-absence.schemas';
+
+// Training templates
+export type {
+  TrainingTemplateDto,
+  CreateTrainingTemplateRequest,
+} from './schemas/training-template.schemas';
+export {
+  trainingTemplateDtoSchema,
+  createTrainingTemplateRequestSchema,
+} from './schemas/training-template.schemas';
+
 // Match
 export type {
   CreateMatchRequest,
