@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, ScrollView, useColorScheme, Pressable } from "react-native";
+import {View, ScrollView, useColorScheme, Pressable, Dimensions} from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import tw from "twrnc";
@@ -21,6 +21,8 @@ import { MatchListModal } from "@/components/stats/MatchListModal";
 import { TeamMembersListModal } from "@/components/stats/TeamMembersListModal";
 import { Colors } from "@/constants/Colors";
 import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
+import HandballFieldSVG, {SVGZone} from "@/components/shared/handballFieldSVG";
+import {ThemedCard} from "@/components/shared/ThemedCard";
 
 export default function TeamStatsScreen() {
   const router = useRouter();
@@ -182,15 +184,24 @@ export default function TeamStatsScreen() {
               );
               const outsideThrows = outsideStat ? outsideStat.misses : 0;
               const postHits = clankStat ? clankStat.misses : 0;
+                const shotResultStats = stats?.shotResultStats ?? [];
+                const shotResultStatsRecord: Record<SVGZone, string> =
+                    shotResultStats.reduce((acc, { shotResult, goals, misses }) => {
+                        acc[shotResult] = `${goals} / ${misses}`;
+                        return acc;
+                    }, {} as Record<SVGZone, string>);
 
               return (
-                <ShotResultGrid
-                  shotResultStats={stats.shotResultStats.filter(
-                    (s) => !["OUTSIDE", "CLANK"].includes(s.shotResult),
-                  )}
-                  outsideThrows={outsideThrows}
-                  postHits={postHits}
-                />
+                  <ThemedCard style={tw`mb-4`}>
+                      <ThemedText type="subtitle" style={tw`mb-4`}>Distribución de tiros (Arco)</ThemedText>
+                          <View style={tw`items-center`}>
+                            <HandballFieldSVG
+                              scale={Dimensions.get("screen").width * .8}
+                              zoneStats={shotResultStatsRecord}
+                              displayMode={true}
+                            />
+                          </View>
+                </ThemedCard>
               );
             })()
           ) : (
