@@ -14,6 +14,7 @@ interface ThemedConfirmationModalProps {
   message?: string;
   confirmText?: string;
   confirmVariant?: 'primary' | 'danger';
+  confirmDisabled?: boolean;
   children?: React.ReactNode;
 }
 
@@ -25,6 +26,7 @@ export const ThemedConfirmationModal: React.FC<ThemedConfirmationModalProps> = (
   message,
   confirmText = 'Confirmar',
   confirmVariant = 'primary',
+  confirmDisabled = false,
   children
 }) => {
   const colorScheme = useColorScheme();
@@ -50,6 +52,7 @@ export const ThemedConfirmationModal: React.FC<ThemedConfirmationModalProps> = (
         <StatisFilledTextButton
             text={confirmText}
           onPress={onConfirm}
+          disabled={confirmDisabled}
           style={[{backgroundColor: getBackgroundColor()}, tw`flex-1`]}
         />
       </View>

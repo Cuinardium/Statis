@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, Modal } from "react-native";
+import { View } from "react-native";
 import Toast from "react-native-toast-message";
 import tw from "twrnc";
 import { useCreateInvitation } from "@/hooks/invitations.hooks";
@@ -79,6 +79,7 @@ export default function CreateInvitationModal({
       onConfirm={handleInviteSend}
       confirmText={createInvitation.isPending ? "Enviando..." : "Enviar"}
       confirmVariant={"primary"}
+      confirmDisabled={!inviteEmail.trim()}
     >
       <View style={tw`max-h-100`}>
         <ThemedTextInput
