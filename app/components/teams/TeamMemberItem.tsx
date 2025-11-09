@@ -74,10 +74,28 @@ export const TeamMemberItem = ({
   const getRoleColor = (role: string) => {
     switch (role) {
       case "PLAYER":
-        return theme.greenChipBackground; // emerald green
+        return theme.primary; // emerald green
       case "GOALKEEPER":
-        return theme.blueChipBackground; // blue
+        return theme.blue; // blue
     }
+  };
+
+  const getRoleBackgroundColor = (role: TeamRole) => {
+      switch (role) {
+          case "PLAYER":
+              return theme.greenChipBackground;
+          case "GOALKEEPER":
+              return theme.blueChipBackground;
+      }
+  };
+
+  const getRoleIcon = (role: TeamRole) => {
+      switch (role) {
+          case "PLAYER":
+              return "figure.handball.circle.fill" 
+          case "GOALKEEPER":
+              return "hands.and.sparkles";
+      }
   };
 
   const handleDelete = () => {
@@ -105,22 +123,15 @@ export const TeamMemberItem = ({
 
   return (
     <>
-      <View style={tw`flex-row items-center py-3 mb-2`}>
-        <View style={tw`w-8 items-center`}>
-            <ThemedText type={"subtitle"} style={tw`font-bold`} >{shirtNumber}</ThemedText>
+      <View style={[{backgroundColor: theme.card}, tw`flex-row items-center p-2 rounded-lg mb-2`]}>
+        <View style={[{backgroundColor: getRoleBackgroundColor(teamRole)}, tw`px-1 py-1 rounded-lg mr-3`]}>
+            <IconSymbol name={getRoleIcon(teamRole)!} color={getRoleColor(teamRole)!} size={18}/>
         </View>
+        <ThemedText type={"subtitle"} style={tw`font-bold mr-2`} >{shirtNumber < 10 ? " " + shirtNumber : shirtNumber}</ThemedText>
 
-        <View style={tw`flex-1 ml-2`}>
-            <ThemedText type={"subtitle"} style={tw`font-bold`}>{name}</ThemedText>
+        <View style={tw`flex-1`}>
+            <ThemedText type={"body_01_sm"}>{name}</ThemedText>
         </View>
-
-          <View
-              style={[{backgroundColor: getRoleColor(teamRole)}, tw`rounded-lg ml-1`]}
-          >
-              <ThemedText type={"body_01_sm"} style={tw`mx-2`}>
-                  {getRoleText(teamRole)}
-              </ThemedText>
-          </View>
 
         {/* Action Buttons */}
         <View style={tw`flex-row items-center`}>
@@ -128,7 +139,7 @@ export const TeamMemberItem = ({
           {showEditButton && (
             <Pressable
               onPress={() => setShowEditModal(true)}
-              style={tw`p-2`}
+              style={tw`px-2`}
             >
               <IconSymbol name="pencil" size={20} color={theme.primary} />
             </Pressable>
@@ -138,7 +149,6 @@ export const TeamMemberItem = ({
           {showDeleteButton && (
             <Pressable
               onPress={() => setShowDeleteModal(true)}
-              style={tw`p-2`}
             >
               <IconSymbol name="xmark" size={20} color={theme.delete} />
             </Pressable>
