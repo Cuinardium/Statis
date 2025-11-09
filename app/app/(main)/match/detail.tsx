@@ -74,9 +74,9 @@ export default function MatchDetailScreen() {
     }
 
     return (
-        <ThemedView style={tw`flex-1 px-6`}>
+        <ThemedView safe={true} style={tw`flex-1 px-6`}>
 
-            <View style={tw`flex-row items-center justify-between pt-12 pb-4`}>
+            <View style={tw`flex-row items-center justify-between py-4`}>
                 <Pressable onPress={() => router.back()}>
                     <IconSymbol name="chevron.left" color={theme.onBackground} size={28}/>
                 </Pressable>
@@ -163,7 +163,7 @@ export default function MatchDetailScreen() {
                 isAdmin ? (
                     <StatisFilledTextButton
                         text={5 > matchPlayers?.length! ? "Convocá 5 jugadores para cargar eventos" : "Cargar eventos"}
-                        style={tw`mb-6`}
+                        style={tw`mb-2`}
                         onPress={() => handleLoadEventsPress()}
                         disabled={5 > matchPlayers?.length!}
                     />

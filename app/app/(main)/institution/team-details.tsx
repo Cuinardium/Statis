@@ -1,11 +1,8 @@
 import React, { useState } from "react";
 import {
     View,
-    Text,
-    TouchableOpacity,
     FlatList, useColorScheme, Pressable,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import tw from "twrnc";
 import { useTeam } from "@/hooks/teams.hooks";
@@ -94,24 +91,22 @@ export default function TeamDetailsScreen() {
 
 
   return (
-    <ThemedView style={tw`flex-1`}>
-      <View style={tw`flex-1 px-6 py-10`}>
+    <ThemedView safe={true} style={tw`flex-1`}>
+      <View style={tw`flex-1 px-6 py-4`}>
         {/* Header with back button */}
-        <View style={tw`flex-row items-center mb-6`}>
-          <TouchableOpacity onPress={() => router.back()} style={tw`mr-4`}>
-            <IconSymbol name="chevron.left" size={24} color={theme.icon} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Team Name with Edit Button */}
         <View style={tw`flex-row items-center justify-between mb-4`}>
-          <ThemedText type={"title"} style={tw`mr-3 pb-2`}>
-            {team.name}
-          </ThemedText>
+            <View style={tw`flex-row justify-start items-center`}>
+              <Pressable onPress={() => router.back()} style={tw`mr-4`}>
+                <IconSymbol name="chevron.left" size={24} color={theme.icon} />
+              </Pressable>
+              <ThemedText type={"title"} style={tw`mr-3`}>
+                {team.name}
+              </ThemedText>
+            </View>
           {(currentUserRole === "ADMIN" || currentUserRole === "CREATOR") && (
-            <TouchableOpacity onPress={handleEditNamePress}>
+            <Pressable onPress={handleEditNamePress}>
               <IconSymbol name="pencil" size={24} color={theme.primary} />
-            </TouchableOpacity>
+            </Pressable>
           )}
         </View>
 

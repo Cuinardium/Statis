@@ -66,8 +66,8 @@ export default function ManageInvitations() {
     const theme = Colors[colorScheme ?? 'dark'];
 
   return (
-      <ThemedView style={tw`flex-1 pt-10`}>
-        <View style={tw`flex-1 px-6`}>
+      <ThemedView safe={true} style={tw`flex-1`}>
+        <View style={tw`flex-1 px-6 pt-4`}>
           <View style={tw`flex-row items-center mb-6`}>
             <Pressable onPress={() => router.back()} style={tw`mr-4`}>
               <IconSymbol name="chevron.left" size={24} color={theme.icon} />
