@@ -11,15 +11,15 @@ import ThemedMatchRow from "@/components/shared/ThemedMatchRow";
 import {useCurrentUser} from "@/hooks/users.hooks";
 import {ThemedView} from "@/components/shared/ThemedView";
 import {ThemedCard} from "@/components/shared/ThemedCard";
-import ThemedPlayerRow from "@/components/shared/ThemedPlayerRow";
 import {useUserRole} from "@/hooks/institution-members.hooks";
 import { parseLocalDateTime } from "@/utils/dateUtils";
 import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
-import ThemedPlayerRowSkeleton from "@/components/shared/ThemedPlayerRowSkeleton";
+import {TeamMemberItem} from "@/components/teams/TeamMemberItem";
+import TeamMemberItemSkeleton from "@/components/shared/ThemedMemberItemSkeleton";
 
 export default function MatchDetailScreen() {
     const router = useRouter();
-    const {role, isLoading: isPendingUserRole} = useUserRole();
+    const {role: userRole, isLoading: isPendingUserRole} = useUserRole();
     const {institutionId, teamId, matchId} = useLocalSearchParams();
     const {data: user, isPending: isPendingUser} = useCurrentUser();
     const {teams, isPending: isPendingTeams} = useUserTeams();
@@ -38,7 +38,7 @@ export default function MatchDetailScreen() {
     }
 
     const teamName = teams.find((t) => t?.id === match?.teamId)?.name ?? "Desconocido";
-    const isAdmin = role === "ADMIN" || role === "CREATOR";
+    const isAdmin = userRole === "ADMIN" || userRole === "CREATOR";
 
     function handleEditSummonedPress() {
         router.push({
@@ -113,13 +113,13 @@ export default function MatchDetailScreen() {
                     </View>
 
                     {/*TODO: no me convence q no este centrado - entre otras cosas*/}
-                    {isPendingMatchPlayers ? 
+                    {isPendingMatchPlayers ?
                       (
                         <FlatList
                             data={[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}
                             keyExtractor={(item) => item.toString()}
                             renderItem={() => (
-                                <ThemedPlayerRowSkeleton />
+                                <TeamMemberItemSkeleton />
                             )}
                             showsVerticalScrollIndicator={true}
                             style={tw`flex-1`}
@@ -142,9 +142,17 @@ export default function MatchDetailScreen() {
                             data={matchPlayers}
                             keyExtractor={(item) => item.userId.toString()}
                             renderItem={({ item }) => (
-                                <ThemedPlayerRow player={item} />
+                                <TeamMemberItem
+                                    userId={item.userId}
+                                    teamRole={item.teamRole}
+                                    shirtNumber={item.shirtNumber}
+                                    name={item.name}
+                                    birthDate={item.birthDate}
+                                    teamId={+teamId}
+                                    institutionId={+institutionId}
+                                />
                             )}
-                            showsVerticalScrollIndicator={true}
+                            showsVerticalScrollIndicator={false}
                             style={tw`flex-1`}
                         />
                     )}

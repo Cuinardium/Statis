@@ -38,7 +38,7 @@ export default function MatchesScreen() {
     useEffect(() => {
         if (!isLoadingTeams && !isPendingUserTeams && teams && userTeams) {
             const institutionTeamIds = teams.map((t) => t.id);
-            const userTeamIds = userTeams.map((t) => t.id);
+            const userTeamIds = userTeams.map((t) => t!.id);
 
             const hasAllTeams =
                 institutionTeamIds.length === userTeamIds.length &&

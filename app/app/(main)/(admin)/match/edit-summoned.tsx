@@ -8,10 +8,10 @@ import {useAssignPlayerToMatch, useMatchPlayers, useRemovePlayerFromMatch} from 
 import {Colors} from "@/constants/Colors";
 import {ThemedView} from "@/components/shared/ThemedView";
 import {ThemedCard} from "@/components/shared/ThemedCard";
-import ThemedPlayerRow from "@/components/shared/ThemedPlayerRow";
 import {useTeamMembers} from "@/hooks/team-members.hooks";
 import { TeamMemberDto } from "@/api/types";
-import ThemedPlayerRowSkeleton from "@/components/shared/ThemedPlayerRowSkeleton";
+import {TeamMemberItem} from "@/components/teams/TeamMemberItem";
+import TeamMemberItemSkeleton from "@/components/shared/ThemedMemberItemSkeleton";
 
 export default function MatchEditSummoned() {
     const router = useRouter();
@@ -73,7 +73,7 @@ export default function MatchEditSummoned() {
                       data={[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}
                       keyExtractor={(item) => item.toString()}
                       renderItem={() => (
-                          <ThemedPlayerRowSkeleton />
+                          <TeamMemberItemSkeleton />
                       )}
                       showsVerticalScrollIndicator={true}
                       style={tw`flex-1`}
@@ -84,12 +84,15 @@ export default function MatchEditSummoned() {
                       keyExtractor={(item) => item.userId.toString()}
                       extraData={matchPlayers?.length}
                       renderItem={({ item }) => (
-                          <ThemedPlayerRow
-                              icon={"clear"}
-                              iconColor={theme.delete}
-                              iconBackgroundColor={theme.redChipBackground}
-                              onPress={() => handleRemove(item.userId)}
-                              player={item}
+                          <TeamMemberItem
+                              userId={item.userId}
+                              teamRole={item.teamRole}
+                              shirtNumber={item.shirtNumber}
+                              name={item.name}
+                              birthDate={item.birthDate}
+                              teamId={+teamId}
+                              institutionId={+institutionId}
+                              onUnSummon={() => handleRemove(item.userId)}
                           />
                       )}
                       showsVerticalScrollIndicator={true}
@@ -110,7 +113,7 @@ export default function MatchEditSummoned() {
                       data={[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}
                       keyExtractor={(item) => item.toString()}
                       renderItem={() => (
-                          <ThemedPlayerRowSkeleton />
+                          <TeamMemberItemSkeleton />
                       )}
                       showsVerticalScrollIndicator={true}
                       style={tw`flex-1`}
@@ -121,13 +124,16 @@ export default function MatchEditSummoned() {
                       keyExtractor={(item) => item.userId.toString()}
                       extraData={notSummoned.length}
                       renderItem={({ item }) => (
-                          <ThemedPlayerRow
-                              icon={"arrow-upward"}
-                              iconColor={theme.primary}
-                              iconBackgroundColor={theme.greenChipBackground}
-                              onPress={() => handleAdd(item.userId)}
+                          <TeamMemberItem
+                              userId={item.userId}
+                              teamRole={item.teamRole}
+                              shirtNumber={item.shirtNumber}
+                              name={item.name}
+                              birthDate={item.birthDate}
+                              teamId={+teamId}
+                              institutionId={+institutionId}
+                              onSummon={() => handleAdd(item.userId)}
                               disabled={matchPlayers?.length! >= 16}
-                              player={item}
                           />
                       )}
                       showsVerticalScrollIndicator={true}

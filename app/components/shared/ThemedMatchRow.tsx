@@ -96,7 +96,7 @@ export default function ThemedMatchRow({
     const SkeletonAnimationTime = 2000;
     const fadeAnim = useRef(new Animated.Value(SkeletonOpacityStart)).current; // Initial value for opacity
     const router = useRouter();
-    const {role, isLoading: isPendingUserRole} = useUserRole();
+    const {role: userRole, isLoading: isPendingUserRole} = useUserRole();
     const {matchPlayers, isPending: isPendingMatchPlayers} = useMatchPlayers(
         teamId,
         matchId,
@@ -213,7 +213,7 @@ export default function ThemedMatchRow({
 
     const iconSize = 20;
 
-    const isAdmin = role === "ADMIN" || role === "CREATOR";
+    const isAdmin = userRole === "ADMIN" || userRole === "CREATOR";
 
     const playerCount = Array.isArray(matchPlayers) ? matchPlayers.length : 0;
 

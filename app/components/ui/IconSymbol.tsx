@@ -32,6 +32,7 @@ const MAPPING = {
   'checkmark.circle':'playlist-add',
   'minus.circle':'remove-circle-outline',
   'arrow.right':'arrow-forward',
+  'arrow.up':'arrow-upward',
   'hands.and.sparkles' : 'front-hand',
   'location' : 'location-on',
   'trash': 'delete',
