@@ -140,7 +140,7 @@ export default function TeamDetailsScreen() {
               />
             )}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={tw`pb-4`}
+            contentContainerStyle={tw`pb-16`}
           />
         ) : (
           <View style={tw`flex-1 justify-center items-center`}>
