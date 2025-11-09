@@ -213,9 +213,9 @@ export default function InstitutionScreen() {
                                     }
                                     <Pressable onPress={handleSortPress} style={tw`px-2`}>
                                         <IconSymbol
-                                            name="arrow.up.arrow.down"
+                                            name="line.3.horizontal.decrease"
                                             size={20}
-                                            color={theme.text}
+                                            color={theme.icon}
                                         />
                                     </Pressable>
                                 </View>

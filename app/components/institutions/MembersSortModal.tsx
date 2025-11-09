@@ -1,7 +1,6 @@
 import React from "react";
-import {View, Text, TouchableOpacity, Modal, Pressable, useColorScheme} from "react-native";
+import {View, Pressable, useColorScheme} from "react-native";
 import tw from "twrnc";
-import {IconSymbol} from "@/components/ui/IconSymbol";
 import {ThemedModal} from "@/components/shared/ThemedModal";
 import {ThemedText} from "@/components/shared/ThemedText";
 import {Colors} from "@/constants/Colors";

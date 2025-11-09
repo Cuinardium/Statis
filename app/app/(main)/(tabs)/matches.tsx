@@ -1,264 +1,289 @@
-import React from "react";
-import { useRouter } from "expo-router";
-import { View, Pressable, FlatList, useColorScheme } from "react-native";
+import React, {useEffect, useState} from "react";
+import {useRouter} from "expo-router";
+import {View, Pressable, FlatList, useColorScheme} from "react-native";
 import tw from "twrnc";
-import { IconSymbol } from "@/components/ui/IconSymbol";
+import {IconSymbol} from "@/components/ui/IconSymbol";
 import ThemedMatchRow from "@/components/shared/ThemedMatchRow";
-import { useUserRole } from "@/hooks/institution-members.hooks";
-import { useInstitutionMatches } from "@/hooks/matches.hooks";
-import { useTeamsByInstitution } from "@/hooks/teams.hooks";
-import { useCurrentUser } from "@/hooks/users.hooks";
-import { ThemedText } from "@/components/shared/ThemedText";
-import { ThemedView } from "@/components/shared/ThemedView";
-import { Colors } from "@/constants/Colors";
-import { useUserInstitution } from "@/hooks/institutions.hooks";
+import {useUserRole} from "@/hooks/institution-members.hooks";
+import {useInstitutionMatches} from "@/hooks/matches.hooks";
+import {useTeamsByInstitution, useUserTeams} from "@/hooks/teams.hooks";
+import {useCurrentUser} from "@/hooks/users.hooks";
+import {ThemedText} from "@/components/shared/ThemedText";
+import {ThemedView} from "@/components/shared/ThemedView";
+import {Colors} from "@/constants/Colors";
+import {useUserInstitution} from "@/hooks/institutions.hooks";
+import {MatchFilterModal, MatchTeamFilter, MatchTimeFilter} from "@/components/match/MatchFilterModal";
 
 export default function MatchesScreen() {
-  const router = useRouter();
-  const { role, isLoading: isPendingRole } = useUserRole();
-  const { data: user, isPending: isPendingUser } = useCurrentUser();
-  const {
-    institution,
-    institutionId,
-    isPending: isPendingInstitution,
-  } = useUserInstitution();
-  const { data: teams, isLoading: isLoadingTeams } =
-    useTeamsByInstitution(institutionId);
-  const { matches, isPending: isPendingMatches } =
-    useInstitutionMatches(institutionId);
+    const router = useRouter();
+    const {role, isLoading: isPendingRole} = useUserRole();
+    const {data: user, isPending: isPendingUser} = useCurrentUser();
+    const {
+        institution,
+        institutionId,
+        isPending: isPendingInstitution,
+    } = useUserInstitution();
+    const {data: teams, isLoading: isLoadingTeams} =
+        useTeamsByInstitution(institutionId);
+    const {matches, isPending: isPendingMatches} =
+        useInstitutionMatches(institutionId);
+    const {teams: userTeams, isPending: isPendingUserTeams} = useUserTeams();
 
-  type Match = {
-    id: number;
-    opponent: string;
-    datetime: string;
-    location: string;
-    teamId: number;
-    url: string;
-  };
+    const colorScheme = useColorScheme();
+    const theme = Colors[colorScheme ?? "dark"];
+    const [showFilter, setShowFilter] = useState(false);
+    const [timeFilter, setTimeFilter] = useState<MatchTimeFilter>("future");
+    const [teamFilter, setTeamFilter] = useState<MatchTeamFilter>([]);
 
-  function splitMatchesByDate(matches: Match[] = []) {
-    const todayMidnight = new Date();
-    todayMidnight.setHours(0, 0, 0, 0);
+    useEffect(() => {
+        if (!isLoadingTeams && !isPendingUserTeams && teams && userTeams) {
+            const institutionTeamIds = teams.map((t) => t.id);
+            const userTeamIds = userTeams.map((t) => t.id);
 
-    const past: Match[] = [];
-    const future: Match[] = [];
+            const hasAllTeams =
+                institutionTeamIds.length === userTeamIds.length &&
+                institutionTeamIds.every((id) => userTeamIds.includes(id));
 
-    for (const match of matches) {
-      const matchDate = new Date(match.datetime);
-      if (matchDate > todayMidnight) {
-        future.push(match);
-      } else {
-        past.push(match);
-      }
+            // only update if necessary to avoid infinite loops
+            setTeamFilter((prev) => {
+                if (hasAllTeams) {
+                    return prev.length === 0 ? prev : [];
+                }
+
+                const same =
+                    prev.length === userTeamIds.length &&
+                    prev.every((id) => userTeamIds.includes(id));
+
+                return same ? prev : userTeamIds;
+            });
+        }
+    }, [isLoadingTeams, isPendingUserTeams, teams?.length, userTeams?.length]);
+
+
+
+    const handleFilterPress = () => {
+        setShowFilter(true);
+    };
+
+    if (
+        isPendingRole ||
+        isPendingMatches ||
+        isLoadingTeams ||
+        isPendingUser ||
+        isPendingInstitution ||
+        isPendingUserTeams
+    ) {
+        return (
+            <ThemedView style={tw`flex-1 items-center justify-center`}>
+                <ThemedText type={"body_01"}>Cargando...</ThemedText>
+            </ThemedView>
+        );
     }
 
-    // Optional: sort
-    past.sort(
-      (a, b) => new Date(b.datetime).getTime() - new Date(a.datetime).getTime(),
-    );
-    future.sort(
-      (a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime(),
-    );
+    const isAdmin = role === "ADMIN" || role === "CREATOR";
 
-    return { past, future };
-  }
+    // Check if user has no teams
+    if (!teams || teams.length === 0) {
+        if (isAdmin) {
+            return (
+                <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
+                    <IconSymbol
+                        name={"person.2.slash.fill"}
+                        color={theme.icon}
+                        size={64}
+                    />
+                    <ThemedText type="headline_02" style={tw`my-4 text-center`}>
+                        {`'${institution?.name}' no tiene equipos`}
+                    </ThemedText>
+                    <ThemedText type={"body_02"} style={tw`text-center`}>
+                        Podes agregar equipos en la tab Institución
+                    </ThemedText>
+                </ThemedView>
+            );
+        }
 
-  const colorScheme = useColorScheme();
-  const theme = Colors[colorScheme ?? "dark"];
+        return (
+            <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
+                <IconSymbol name={"person.2.slash.fill"} color={theme.icon} size={64}/>
+                <ThemedText type="headline_03" style={tw`my-4 text-center`}>
+                    {`No perteneces a ningún equipo de '${institution?.name}'`}
+                </ThemedText>
+                <ThemedText type={"body_02"} style={tw`text-center`}>
+                    Un administrador te debe agregar a un equipo para poder ver sus
+                    partidos
+                </ThemedText>
+            </ThemedView>
+        );
+    }
 
-  if (
-    isPendingRole ||
-    isPendingMatches ||
-    isLoadingTeams ||
-    isPendingUser ||
-    isPendingInstitution
-  ) {
+    // Check if user has no matches
+    if (!matches || matches.length === 0) {
+        return (
+            <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
+                {isAdmin ? (
+                    <View>
+                        <ThemedText type="headline_03" style={tw`mb-4 text-center`}>
+                            No hay partidos
+                        </ThemedText>
+                        <ThemedText type={"body_02"} style={tw`text-center mb-6`}>
+                            Podes crear partidos desde el botón +
+                        </ThemedText>
+                    </View>
+                ) : (
+                    <View>
+                        <ThemedText type="headline_03" style={tw`mb-4 text-center`}>
+                            No hay partidos para tu/s equipo/s
+                        </ThemedText>
+                        <ThemedText type={"body_02"} style={tw`text-center mb-6`}>
+                            Un administrador debe crear partidos con tu/s equipo/s para poder
+                            verlos
+                        </ThemedText>
+                    </View>
+                )}
+                {isAdmin && (
+                    <Pressable
+                        onPress={() => router.push("/match/create")}
+                        style={[
+                            {backgroundColor: theme.primary},
+                            tw`absolute bottom-6 right-6 rounded-full p-4 shadow-lg`,
+                        ]}
+                    >
+                        <IconSymbol name="plus" size={28} color={theme.onPrimary}/>
+                    </Pressable>
+                )}
+            </ThemedView>
+        );
+    }
+
+
+    const filteredMatches = matches.filter((m) => {
+        const matchDate = new Date(m.datetime);
+        const now = new Date();
+
+        const matchTimeCondition =
+            !timeFilter ||
+            (timeFilter === "future" && matchDate >= now) ||
+            (timeFilter === "past" && matchDate < now);
+
+        const matchTeamCondition =
+            teamFilter.length === 0 || teamFilter.includes(m.teamId);
+
+        return matchTimeCondition && matchTeamCondition;
+    });
+
     return (
-      <ThemedView style={tw`flex-1 items-center justify-center`}>
-        <ThemedText type={"body_01"}>Cargando...</ThemedText>
-      </ThemedView>
-    );
-  }
+        <ThemedView style={tw`flex-1`}>
+                <View style={tw`pb-2 px-6 pt-12`}>
+                    <ThemedText type={"title"} style={tw`mb-2`}>
+                        Partidos
+                    </ThemedText>
+                    <View style={tw`flex-row justify-between items-start`}>
+                        {/* Chips */}
+                        <View style={[tw`flex-1 flex-row flex-wrap gap-2`]}>
+                            {timeFilter && (
+                                <View
+                                    style={[
+                                        { backgroundColor: theme.greenChipBackground },
+                                        tw`flex-row pl-3 pr-2 py-1 rounded-full items-center justify-between gap-1`,
+                                    ]}
+                                >
+                                    <ThemedText type="body_01">
+                                        {timeFilter === "future" ? "Próximos" : "Pasados"}
+                                    </ThemedText>
+                                    <Pressable onPress={() => setTimeFilter(null)}>
+                                        <IconSymbol name="xmark" color={theme.onPrimary} size={16} />
+                                    </Pressable>
+                                </View>
+                            )}
 
-  const isAdmin = role === "ADMIN" || role === "CREATOR";
+                            {teamFilter.map((id) => {
+                                const team = teams.find((t) => t.id === id);
+                                if (!team) return null;
 
-  // Check if user has no teams
-  if (!teams || teams.length === 0) {
-    if (isAdmin) {
-      return (
-        <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
-          <IconSymbol
-            name={"person.2.slash.fill"}
-            color={theme.icon}
-            size={64}
-          />
-          <ThemedText type="title" style={tw`my-4 text-center`}>
-            {`'${institution?.name}' no tiene equipos`}
-          </ThemedText>
-          <ThemedText type={"body_02"} style={tw`text-center`}>
-            Podes agregar equipos en la tab institución
-          </ThemedText>
+                                return (
+                                    <View
+                                        key={id}
+                                        style={[
+                                            { backgroundColor: theme.greenChipBackground },
+                                            tw`flex-row pl-3 pr-2 py-1 rounded-full items-center justify-between gap-1`,
+                                        ]}
+                                    >
+                                        <ThemedText type="body_01">{team.name}</ThemedText>
+                                        <Pressable
+                                            onPress={() =>
+                                                setTeamFilter((prev) => prev.filter((teamId) => teamId !== id))
+                                            }
+                                        >
+                                            <IconSymbol name="xmark" color={theme.onPrimary} size={16} />
+                                        </Pressable>
+                                    </View>
+                                );
+                            })}
+                        </View>
+
+                        {/* Filter Icon aligned to top */}
+                        <View style={tw`ml-2 mb-1`}>
+                            <Pressable onPress={handleFilterPress}>
+                                <IconSymbol
+                                    size={26}
+                                    name="line.3.horizontal.decrease"
+                                    color={theme.icon}
+                                />
+                            </Pressable>
+                        </View>
+                    </View>
+
+
+                </View>
+
+                <FlatList
+                    data={filteredMatches}
+                    keyExtractor={(item) => item.id.toString()}
+                    renderItem={({item}) => (
+                        <ThemedMatchRow
+                            institutionId={institutionId!}
+                            teamId={item.teamId}
+                            matchId={item.id}
+                            team={`${teams.find((t) => t?.id === item.teamId)?.name}`}
+                            opponent={item.opponent}
+                            location={item.location}
+                            matchDate={new Date(item.datetime)}
+                            userId={user?.id!}
+                        />
+                    )}
+                    ListEmptyComponent={
+                        <View style={tw`py-8`}>
+                            <ThemedText type={"body_01"} style={tw`text-center`}>
+                                No hay partidos
+                            </ThemedText>
+                        </View>
+                    }
+                    showsVerticalScrollIndicator={true}
+                    contentContainerStyle={tw`px-6 pb-6`}
+                />
+
+            {isAdmin && (
+                <Pressable
+                    onPress={() => router.push("/match/create")}
+                    style={[
+                        {backgroundColor: theme.primary},
+                        tw`absolute bottom-6 right-6 rounded-full p-4 shadow-lg`,
+                    ]}
+                >
+                    <IconSymbol name="plus" size={28} color={theme.onPrimary}/>
+                </Pressable>
+            )}
+
+            <MatchFilterModal
+                visible={showFilter}
+                timeFilter={timeFilter}
+                teamFilter={teamFilter}
+                teams={teams}
+                onTimeFilterChange={setTimeFilter}
+                onTeamFilterChange={setTeamFilter}
+                onRequestClose={() => setShowFilter(false)}
+            />
+
         </ThemedView>
-      );
-    }
-
-    return (
-      <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
-        <IconSymbol name={"person.2.slash.fill"} color={theme.icon} size={64} />
-        <ThemedText type="title" style={tw`my-4 text-center`}>
-          {`No perteneces a ningún equipo de '${institution?.name}'`}
-        </ThemedText>
-        <ThemedText type={"body_02"} style={tw`text-center`}>
-          Un administrador te debe agregar a un equipo para poder ver sus
-          partidos
-        </ThemedText>
-      </ThemedView>
     );
-  }
-
-  // Check if user has no matches
-  if (!matches || matches.length === 0) {
-    return (
-      <ThemedView style={tw`flex-1 items-center justify-center px-6`}>
-        {isAdmin ? (
-          <View>
-            <ThemedText type="title" style={tw`mb-4 text-center`}>
-              No hay partidos
-            </ThemedText>
-            <ThemedText type={"body_01"} style={tw`text-center mb-6`}>
-              Podes crear partidos desde el botón +
-            </ThemedText>
-          </View>
-        ) : (
-          <View>
-            <ThemedText type="title" style={tw`mb-4 text-center`}>
-              No hay partidos para tu/s equipo/s
-            </ThemedText>
-            <ThemedText type={"body_01"} style={tw`text-center mb-6`}>
-              Un administrador debe crear partidos con tu/s equipo/s para poder
-              verlos
-            </ThemedText>
-          </View>
-        )}
-        {isAdmin && (
-          <Pressable
-            onPress={() => router.push("/match/create")}
-            style={[
-              { backgroundColor: theme.primary },
-              tw`absolute bottom-6 right-6 rounded-full p-4 shadow-lg`,
-            ]}
-          >
-            <IconSymbol name="plus" size={28} color={theme.onPrimary} />
-          </Pressable>
-        )}
-      </ThemedView>
-    );
-  }
-
-  const { past: pastMatches, future: futureMatches } =
-    splitMatchesByDate(matches);
-
-  return (
-    <ThemedView style={tw`flex-1`}>
-      <View style={tw`flex-2`}>
-        <View style={tw`flex-row items-center justify-between pb-2 px-6 pt-12`}>
-          <ThemedText type={"title"} style={tw`text-2xl mb-2`}>
-            Próximamente
-          </ThemedText>
-          {/*TODO: add action on filter*/}
-          <Pressable onPress={() => console.log("Filter pressed")}>
-            <IconSymbol
-              size={28}
-              name="line.3.horizontal.decrease"
-              color={theme.icon}
-            />
-          </Pressable>
-        </View>
-        <FlatList
-          data={futureMatches}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={({ item }) => (
-            <ThemedMatchRow
-              institutionId={institutionId!}
-              teamId={item.teamId}
-              matchId={item.id}
-              team={`${teams.find((t) => t?.id === item.teamId)?.name}`}
-              opponent={item.opponent}
-              location={item.location}
-              matchDate={new Date(item.datetime)}
-              userId={user?.id!}
-            />
-          )}
-          ListEmptyComponent={
-            <View style={tw`py-8`}>
-              <ThemedText type={"body_01"} style={tw`text-center`}>
-                No hay partidos próximos
-              </ThemedText>
-            </View>
-          }
-          showsVerticalScrollIndicator={true}
-          contentContainerStyle={tw`px-6 pb-6`}
-        />
-      </View>
-
-      <View
-        style={[
-          { borderColor: theme.inputBorder },
-          tw`flex-2 border-t mx-2 mt-2`,
-        ]}
-      >
-        <View style={tw`flex-row justify-between pb-6 px-4 pt-6`}>
-          <ThemedText type={"title"} style={tw`text-2xl mb-2`}>
-            Pasados
-          </ThemedText>
-          {/*TODO: add action on filter*/}
-          <Pressable onPress={() => console.log("Filter pressed")}>
-            <IconSymbol
-              size={28}
-              name="line.3.horizontal.decrease"
-              color={theme.icon}
-            />
-          </Pressable>
-        </View>
-
-        <FlatList
-          data={pastMatches}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={({ item }) => (
-            <ThemedMatchRow
-              institutionId={institutionId!}
-              teamId={item.teamId}
-              matchId={item.id}
-              team={`${teams.find((t) => t?.id === item.teamId)?.name}`}
-              opponent={item.opponent}
-              location={item.location}
-              matchDate={new Date(item.datetime)}
-              userId={user?.id!}
-            />
-          )}
-          ListEmptyComponent={
-            <View style={tw`py-8`}>
-              <ThemedText type={"body_02"} style={tw`text-center`}>
-                No hay partidos pasados
-              </ThemedText>
-            </View>
-          }
-          showsVerticalScrollIndicator={true}
-          contentContainerStyle={tw`px-4 pb-20`}
-        />
-      </View>
-
-      {isAdmin && (
-        <Pressable
-          onPress={() => router.push("/match/create")}
-          style={[
-            { backgroundColor: theme.primary },
-            tw`absolute bottom-6 right-6 rounded-full p-4 shadow-lg`,
-          ]}
-        >
-          <IconSymbol name="plus" size={28} color={theme.onPrimary} />
-        </Pressable>
-      )}
-    </ThemedView>
-  );
 }
