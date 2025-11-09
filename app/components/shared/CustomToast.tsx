@@ -1,6 +1,7 @@
 import React from 'react';
 import Toast, { BaseToast, ErrorToast } from 'react-native-toast-message';
 import tw from 'twrnc';
+import {useSafeAreaInsets} from "react-native-safe-area-context";
 
 interface ToastProps {
   text1?: string;
@@ -49,11 +50,12 @@ const toastConfig = {
 };
 
 const CustomToast: React.FC = () => {
+    const insets = useSafeAreaInsets();
   return (
     <Toast
       config={toastConfig}
       position="bottom"
-      bottomOffset={20}
+      bottomOffset={insets.bottom + 4}
     />
   );
 };
