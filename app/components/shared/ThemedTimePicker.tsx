@@ -15,6 +15,7 @@ import DateTimePicker, {
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import tw from "twrnc";
 import { Colors } from "@/constants/Colors";
+import {ThemedText} from "@/components/shared/ThemedText";
 
 interface ThemedTimePickerProps {
   label?: string;
@@ -88,17 +89,10 @@ export default function ThemedTimePicker({
 
   return (
     <View>
-      {label && (
-        <Text
-          style={[
-            { color: theme.onBackground },
-            tw`text-sm font-medium pl-2 mb-2`,
-            labelStyle,
-          ]}
-        >
-          {label}
-        </Text>
-      )}
+        {label && <ThemedText type={"body_01_sm"} style={[tw`pl-2 mb-2`, labelStyle]}>
+            {label}
+        </ThemedText>
+        }
 
       <Pressable
         onPress={openPicker}

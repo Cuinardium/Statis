@@ -100,7 +100,7 @@ export function CreateTrainingTemplateModal({
       title="Crear entrenamiento"
     >
       <View style={tw`mt-4`}>
-        <ThemedText type="subtitle" style={tw`mb-2`}>
+        <ThemedText type="body_01_sm" style={tw`mb-2`}>
           Día de la semana
         </ThemedText>
         <View style={tw`flex-row flex-wrap gap-2 mb-4 justify-between`}>
@@ -149,7 +149,7 @@ export function CreateTrainingTemplateModal({
           containerStyle={tw`mb-4`}
         />
 
-        <ThemedText type="subtitle" style={tw`mb-2`}>
+        <ThemedText type="body_01_sm" style={tw`mb-2 pl-2`}>
           Equipos
         </ThemedText>
         {isLoadingTeams || !teams ? (
