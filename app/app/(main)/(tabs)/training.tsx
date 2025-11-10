@@ -16,6 +16,7 @@ import { useCreateTrainingTemplate } from "@/hooks/training-templates.hooks";
 import { CreateTrainingTemplateRequest } from "@/api/types";
 import { CreateTrainingTemplateModal } from "@/components/trainings/CreateTrainingTemplateModal";
 import { IconSymbol } from "@/components/ui/IconSymbol";
+import {ThemedLoader} from "@/components/shared/ThemedLoader";
 
 export default function TrainingScreen() {
   const colorScheme = useColorScheme();
@@ -56,13 +57,16 @@ export default function TrainingScreen() {
   return (
       <ThemedView style={tw`flex-1 w-full px-5 pt-12 flex-col justify-between`}>
         <ThemedText type="title">Entrenamientos</ThemedText>
+          {isLoadingTrainings ? (
+              <View style={tw`flex-1 items-center justify-center`}>
+                  <ThemedLoader message={"Cargando entrenamientos..."}/>
+              </View>
+          ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
           style={tw`flex-1 w-full`}
         >
-          {isLoadingTrainings ? (
-            <ThemedText type="body_01">Cargando entrenamientos...</ThemedText>
-          ) : (
+            {
             (() => {
               const today = new Date();
               today.setHours(0, 0, 0, 0);
@@ -151,7 +155,7 @@ export default function TrainingScreen() {
 
               if (!orderedMonthGroups.length) {
                 return (
-                  <ThemedText type="body_01">
+                  <ThemedText type="body_01" style={tw`pt-2`}>
                     No hay entrenamientos programados.
                   </ThemedText>
                 );
@@ -177,10 +181,9 @@ export default function TrainingScreen() {
                     <View style={tw`pb-20`}/>
                 </>
               );
-            })()
-          )}
+            })()}
         </ScrollView>
-
+          )}
         {isAdmin && !isLoadingRole ? (
           <>
             <Pressable
