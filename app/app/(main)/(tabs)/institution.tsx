@@ -129,13 +129,30 @@ export default function InstitutionScreen() {
             let comparison = 0;
 
             if (sortBy === "name") {
-                comparison = a.name.localeCompare(b.name)
+                // Primary: name | Secondary: role
+                const nameComparison = a.name.localeCompare(b.name);
+                if (nameComparison !== 0) {
+                    comparison = nameComparison;
+                } else {
+                    const roleOrder = { CREATOR: 0, ADMIN: 1, MEMBER: 2 };
+                    comparison =
+                        roleOrder[a.role as keyof typeof roleOrder] -
+                        roleOrder[b.role as keyof typeof roleOrder];
+                }
             } else if (sortBy === "role") {
-                const roleOrder = {CREATOR: 0, ADMIN: 1, MEMBER: 2};
-                comparison =
+                // Primary: role | Secondary: name
+                const roleOrder = { CREATOR: 0, ADMIN: 1, MEMBER: 2 };
+                const roleComparison =
                     roleOrder[a.role as keyof typeof roleOrder] -
                     roleOrder[b.role as keyof typeof roleOrder];
+
+                if (roleComparison !== 0) {
+                    comparison = roleComparison;
+                } else {
+                    comparison = a.name.localeCompare(b.name);
+                }
             }
+
 
             return sortOrder === "asc" ? comparison : -comparison;
         });
