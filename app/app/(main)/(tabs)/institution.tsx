@@ -107,7 +107,7 @@ export default function InstitutionScreen() {
     );
 
     const handleDelete = (teamId: number) => {
-        if(!institutionId) {
+        if (!institutionId) {
             return;
         }
 
@@ -303,7 +303,7 @@ export default function InstitutionScreen() {
                                         <ThemedTeamCard
                                             teamName={item.name}
                                             onPress={() => handleTeamPress(item.id)}
-                                            onDelete={isAdmin ? ()=>handleDelete(item.id):undefined}
+                                            onDelete={isAdmin ? () => handleDelete(item.id) : undefined}
                                         />
                                     )}
                                     showsVerticalScrollIndicator={false}
@@ -324,13 +324,13 @@ export default function InstitutionScreen() {
                 {activeTab === "team" &&
                     isAdmin && (
                         <Pressable
-                            style={[
-                                tw`absolute bottom-6 right-6 w-16 h-16 rounded-full items-center justify-center shadow-lg`,
-                                {backgroundColor: theme.primary}
-                            ]}
                             onPress={handleCreateTeamPress}
+                            style={[
+                                {backgroundColor: theme.primary},
+                                tw`absolute bottom-6 right-6 rounded-full p-4 shadow-lg`,
+                            ]}
                         >
-                            <IconSymbol name="plus" size={24} color={theme.onPrimary}/>
+                            <IconSymbol name="plus" size={28} color={theme.onPrimary}/>
                         </Pressable>
                     )}
 
