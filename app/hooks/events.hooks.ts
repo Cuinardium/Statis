@@ -105,6 +105,9 @@ export function useMatchEvents(
       const optimisticEvents = currentCache.filter(
         (event) => event.id < 0 && !!event.clientId,
       );
+      const optimisticUpdates = currentCache.filter((event) =>
+        pendingEditIds.has(event.id),
+      );
 
       // Get clientIds from server data to de-duplicate
       const serverClientIds = new Set(
@@ -117,7 +120,7 @@ export function useMatchEvents(
       );
 
       // Final list is filtered server items + new optimistic items
-      return [...filteredServerEvents, ...optimisticToAdd];
+      return [...filteredServerEvents, ...optimisticToAdd, ...optimisticUpdates];
     },
     enabled,
 
