@@ -87,8 +87,7 @@ export default function MemberStatsScreen() {
   );
 
   return (
-    <ThemedView style={tw`flex-1`}>
-      <SafeAreaView style={tw`flex-1`}>
+    <ThemedView safe={true} style={tw`flex-1 pt-6`}>
         {/* Header */}
         <View style={tw`px-6 py-4 flex-row items-center justify-between`}>
           <View style={tw`flex-row items-center`}>
@@ -100,20 +99,18 @@ export default function MemberStatsScreen() {
               />
             </Pressable>
             <View>
-              <ThemedText type="title">{member?.name}</ThemedText>
+              <ThemedText type="headline_03">{member?.name}</ThemedText>
               <View style={tw`flex-row items-center mt-1`}>
-                <View style={tw`bg-primary/20 px-2 py-1 rounded mr-2`}>
-                  <ThemedText
-                    type={"body_01"}
-                    style={tw`text-primary font-bold text-xs`}
-                  >
-                    #{member?.shirtNumber}
-                  </ThemedText>
-                </View>
+              <ThemedText
+                type={"subtitle"}
+                style={tw`font-bold`}
+              >
+                #{member?.shirtNumber}
+              </ThemedText>
                 <View
                   style={[
                     { backgroundColor: getRoleColor(member.teamRole) },
-                    tw`rounded-lg ml-1`,
+                    tw`rounded-lg ml-2`,
                   ]}
                 >
                   <ThemedText type={"body_01_sm"} style={tw`mx-2`}>
@@ -193,7 +190,6 @@ export default function MemberStatsScreen() {
             <StatsFallback title="Estadísticas de Faltas" />
           )}
         </ScrollView>
-      </SafeAreaView>
     </ThemedView>
   );
 }

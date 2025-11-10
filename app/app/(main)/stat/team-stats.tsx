@@ -102,8 +102,7 @@ export default function TeamStatsScreen() {
   }
 
   return (
-    <ThemedView style={tw`flex-1`}>
-      <SafeAreaView style={tw`flex-1`}>
+    <ThemedView safe={true} style={tw`flex-1 pt-6`}>
         {/* Header */}
         <View style={tw`px-6 py-4 flex-row items-center justify-between`}>
           <View style={tw`flex-row items-center`}>
@@ -114,7 +113,7 @@ export default function TeamStatsScreen() {
                 size={28}
               />
             </Pressable>
-            <ThemedText type="title">{team.name}</ThemedText>
+            <ThemedText type="headline_03">{team.name}</ThemedText>
           </View>
         </View>
 
@@ -206,7 +205,6 @@ export default function TeamStatsScreen() {
           teamName={team?.name || "Equipo"}
           onMemberPress={handleMemberPress}
         />
-      </SafeAreaView>
     </ThemedView>
   );
 }

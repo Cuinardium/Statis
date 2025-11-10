@@ -1,7 +1,6 @@
 import React from "react";
-import { View, ScrollView, TouchableOpacity, useColorScheme } from "react-native";
+import {View, ScrollView, useColorScheme, Pressable} from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
 import tw from "twrnc";
 import { ThemedText } from "@/components/shared/ThemedText";
 import { ThemedView } from "@/components/shared/ThemedView";
@@ -85,15 +84,14 @@ export default function MatchStatsScreen() {
   }
 
   return (
-    <ThemedView style={tw`flex-1`}>
-      <SafeAreaView style={tw`flex-1`}>
+    <ThemedView safe={true} style={tw`flex-1 pt-6`}>
         {/* Header */}
         <View style={tw`px-6 py-4 flex-row items-center justify-between`}>
           <View style={tw`flex-row items-center`}>
-            <TouchableOpacity onPress={() => router.back()} style={tw`mr-4`}>
-              <IconSymbol name="chevron.left" size={24} color={theme.primary} />
-            </TouchableOpacity>
-            <ThemedText type="headline_02">{team?.name || ''} vs {match?.opponent}</ThemedText>
+            <Pressable onPress={() => router.back()} style={tw`mr-4`}>
+              <IconSymbol name="chevron.left" size={24} color={theme.onBackground} />
+            </Pressable>
+            <ThemedText type="headline_03">{team?.name || ''} vs {match?.opponent}</ThemedText>
           </View>
         </View>
 
@@ -161,7 +159,6 @@ export default function MatchStatsScreen() {
           teamId={teamId}
           onAssignmentPress={handleAssignmentPress}
         />
-      </SafeAreaView>
     </ThemedView>
   );
 }
