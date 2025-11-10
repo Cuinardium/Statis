@@ -69,7 +69,7 @@ export default function ProfileScreen() {
               <IconSymbol name="person.fill" size={48} color={theme.primary} />
             </View>
 
-            <ThemedText type="title" style={tw`text-center pb-2`}>
+            <ThemedText type="title" style={tw`text-center pb-4`}>
               {user.name}
             </ThemedText>
 
@@ -169,7 +169,7 @@ export default function ProfileScreen() {
                   </View>
               ) : (
                   <ThemedText type="body_02">
-                    {isAdmin ? "Podes agregar equipos en la tab de org" : "No perteneces a ningún equipo"}
+                    {isAdmin ? "Podes agregar equipos en la tab de institución" : "No perteneces a ningún equipo"}
                   </ThemedText>
               )}
             </ThemedCard>
