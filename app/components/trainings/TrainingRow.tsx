@@ -378,7 +378,7 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
                 onRequestClose={() => setDeleteTemplateModalVisible(false)}
                 onConfirm={handleDeleteTemplate}
                 title="Eliminar entrenamientos"
-                message={`¿Desea eliminar todos los entrenamientos de los ${trainingFullWeekDay.toLowerCase()}s?`}
+                message={`¿Desea eliminar todos los entrenamientos de los ${trainingFullWeekDay.toLowerCase()} ${trainingDate.getDay() === 6? "s": ""}?`}
                 confirmText="Eliminar"
                 confirmVariant="danger"
             />
