@@ -1,14 +1,14 @@
-import React, { useMemo } from "react";
-import { ScrollView, View } from "react-native";
+import React, {useMemo} from "react";
+import {ScrollView, View} from "react-native";
 import tw from "twrnc";
-import { useColorScheme } from "react-native";
+import {useColorScheme} from "react-native";
 
-import { ThemedText } from "@/components/shared/ThemedText";
-import { ThemedModal } from "@/components/shared/ThemedModal";
-import { Colors } from "@/constants/Colors";
+import {ThemedText} from "@/components/shared/ThemedText";
+import {ThemedModal} from "@/components/shared/ThemedModal";
+import {Colors} from "@/constants/Colors";
 import {PlayerInfo, useTrainingAbsences, useTrainingMembers} from "@/hooks/training-absences.hooks";
-import { useUserInstitution } from "@/hooks/institutions.hooks";
-import { IconSymbol } from "@/components/ui/IconSymbol";
+import {useUserInstitution} from "@/hooks/institutions.hooks";
+import {IconSymbol} from "@/components/ui/IconSymbol";
 import StatisTextButton from "@/components/buttons/StatisTextButton";
 
 type TrainingPresenceModalProps = {
@@ -19,16 +19,16 @@ type TrainingPresenceModalProps = {
 };
 
 export function TrainingPresenceModal({
-    visible,
-    onClose,
-    trainingId,
-    teamIds,
-}: TrainingPresenceModalProps) {
+                                          visible,
+                                          onClose,
+                                          trainingId,
+                                          teamIds,
+                                      }: TrainingPresenceModalProps) {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "light"];
-    const { institutionId } = useUserInstitution();
+    const {institutionId} = useUserInstitution();
 
-    const { data: absences, isLoading: isLoadingAbsences } = useTrainingAbsences(
+    const {data: absences, isLoading: isLoadingAbsences} = useTrainingAbsences(
         visible ? trainingId : undefined
     );
 
@@ -104,28 +104,30 @@ export function TrainingPresenceModal({
                             Presentes
                         </ThemedText>
                         <ThemedText type="body_02">
-                            Arqueros: {presentGoalkeepersCount} · Jugadores: {presentFieldPlayersCount}
+                            Arqueros: {presentGoalkeepersCount} - Jugadores: {presentFieldPlayersCount}
                         </ThemedText>
                     </View>
-                    <PresenceSection
-                        title={`Arqueros (${absentGoalkeepers.length})`}
-                        players={absentGoalkeepers}
-                        iconName="hands.and.sparkles"
-                        iconColor={theme.delete}
-                        chipColor={theme.redChipBackground}
-                    />
-                    <PresenceSection
-                        title={`Jugadores de campo (${absentFieldPlayers.length})`}
-                        players={absentFieldPlayers}
-                        iconName="figure.handball.circle.fill"
-                        iconColor={theme.delete}
-                        chipColor={theme.redChipBackground}
-                    />
+                    <View style={tw`gap-2`}>
+                        <ThemedText type="body_01" style={tw`font-bold`}>
+                            Ausentes
+                        </ThemedText>
+                        <PresenceSection
+                            title={`Arqueros (${absentGoalkeepers.length})`}
+                            players={absentGoalkeepers}
+                            iconName="hands.and.sparkles"
+                            iconColor={theme.delete}
+                            chipColor={theme.redChipBackground}
+                        />
+                        <PresenceSection
+                            title={`Jugadores de campo (${absentFieldPlayers.length})`}
+                            players={absentFieldPlayers}
+                            iconName="figure.handball.circle.fill"
+                            iconColor={theme.delete}
+                            chipColor={theme.redChipBackground}
+                        />
+                    </View>
                 </ScrollView>
-                )}
-            <View style={tw`flex-row justify-end mt-4`}>
-                <StatisTextButton text="Cerrar" onPress={onClose} />
-            </View>
+            )}
         </ThemedModal>
     );
 }
@@ -139,36 +141,31 @@ type PresenceSectionProps = {
 };
 
 function PresenceSection({
-    title,
-    players,
-    iconName,
-    iconColor,
-    chipColor,
-}: PresenceSectionProps) {
+                             title,
+                             players,
+                             iconName,
+                             iconColor,
+                             chipColor,
+                         }: PresenceSectionProps) {
     return (
-        <View style={tw`gap-3`}>
-            <ThemedText type="subtitle">{title}</ThemedText>
+        <View style={tw`gap-2`}>
+            <ThemedText type="body_02">{title}</ThemedText>
             {players.length === 0 ? (
                 <ThemedText type="body_02">No hay jugadores ausentes.</ThemedText>
             ) : (
-                <View style={tw`gap-3`}>
+                <View style={tw`gap-2`}>
                     {players.map((player) => (
                         <View
                             key={player.userId}
                             style={tw.style(
                                 "flex-row items-center justify-between px-4 py-3 rounded-xl",
-                                { backgroundColor: chipColor }
+                                {backgroundColor: chipColor}
                             )}
                         >
                             <View style={tw`flex-row items-center gap-3`}>
-                                <IconSymbol name={iconName} size={22} color={iconColor} />
+                                <IconSymbol name={iconName} size={22} color={iconColor}/>
                                 <View>
                                     <ThemedText type="body_01">{player.name}</ThemedText>
-                                    {player.number ? (
-                                        <ThemedText type="body_02">
-                                            #{player.number.toString().padStart(2, "0")}
-                                        </ThemedText>
-                                    ) : null}
                                     {player.reason ? (
                                         <ThemedText type="body_02" style={tw`text-xs text-gray-500`}>
                                             {player.reason}
@@ -176,9 +173,6 @@ function PresenceSection({
                                     ) : null}
                                 </View>
                             </View>
-                            <ThemedText type="body_02" style={tw`text-xs uppercase text-gray-500`}>
-                                {player.role === "GOALKEEPER" ? "Arquero" : "Jugador"}
-                            </ThemedText>
                         </View>
                     ))}
                 </View>
