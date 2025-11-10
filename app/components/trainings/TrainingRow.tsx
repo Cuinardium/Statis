@@ -180,6 +180,7 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
 
     const trainingDate = new Date(training.date);
     const trainingWeekDay = trainingDate.toLocaleDateString('es-ES', {weekday: 'long'});
+    const capitalizedTrainingWeekDay = trainingWeekDay.charAt(0).toUpperCase() + trainingWeekDay.slice(1);
     const trainingDateFormatted = trainingDate.toLocaleDateString('es-ES', {
         day: '2-digit',
         month: '2-digit',
@@ -254,7 +255,7 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
                 <View style={tw`flex`}>
                     <View style={tw`flex-row justify-between pb-2`}>
                         <View style={tw`flex-row gap-2`}>
-                            <ThemedText type={"headline_03"}>{trainingWeekDay}</ThemedText>
+                            <ThemedText type={"headline_03"}>{capitalizedTrainingWeekDay}</ThemedText>
                             <View style={[
                                 trainingDayNumber === currentDay && {backgroundColor: theme.greenChipBackground},
                                 tw`rounded-lg px-1`
