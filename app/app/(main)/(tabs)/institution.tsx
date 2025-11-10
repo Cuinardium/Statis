@@ -16,7 +16,7 @@ import {
     useUserRole,
 } from "@/hooks/institution-members.hooks";
 import {useCurrentUser} from "@/hooks/users.hooks";
-import {useTeamsByInstitution} from "@/hooks/teams.hooks";
+import {useDeleteTeam, useTeamsByInstitution} from "@/hooks/teams.hooks";
 import {IconSymbol} from "@/components/ui/IconSymbol";
 import {MemberItem} from "@/components/institutions/MemberItem";
 import {EditInstitutionModal} from "@/components/institutions/EditInstitutionModal";
@@ -87,6 +87,34 @@ export default function InstitutionScreen() {
         router.push(
             `/institution/team-details?institutionId=${institutionId}&teamId=${teamId}`,
         );
+    };
+
+    const deleteTeam = useDeleteTeam(
+        () => {
+            Toast.show({
+                type: "success",
+                text1: "Éxito",
+                text2: "Equipo eliminado",
+            });
+        },
+        (error) => {
+            Toast.show({
+                type: "error",
+                text1: "Error",
+                text2: error.message || "No se pudo eliminar el equipo",
+            });
+        },
+    );
+
+    const handleDelete = (teamId: number) => {
+        if(!institutionId) {
+            return;
+        }
+
+        deleteTeam.mutate({
+            institutionId,
+            teamId
+        });
     };
 
     const handleCreateTeamPress = () => {
@@ -275,6 +303,7 @@ export default function InstitutionScreen() {
                                         <ThemedTeamCard
                                             teamName={item.name}
                                             onPress={() => handleTeamPress(item.id)}
+                                            onDelete={isAdmin ? ()=>handleDelete(item.id):undefined}
                                         />
                                     )}
                                     showsVerticalScrollIndicator={false}
