@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { ScrollView, View, Pressable, TextInput } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useColorScheme } from "react-native";
 import tw from "twrnc";
 import Toast from "react-native-toast-message";
@@ -18,6 +17,7 @@ import { TeamDto, CreateTrainingTemplateRequest } from "@/api/types";
 import { ThemedModal } from "@/components/shared/ThemedModal";
 import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
 import StatisTextButton from "@/components/buttons/StatisTextButton";
+import {IconSymbol} from "@/components/ui/IconSymbol";
 
 const DAY_OPTIONS = [
     { label: "Lunes", value: "MONDAY" },
@@ -75,8 +75,7 @@ export default function TrainingScreen() {
     };
 
     return (
-        <SafeAreaView style={tw`flex-1`}>
-            <ThemedView style={tw`flex-1 w-full px-5 py-5 flex-col justify-between`}>
+            <ThemedView style={tw`flex-1 w-full px-5 pt-12 flex-col justify-between`}>
                 <ThemedText type="title">Entrenamientos</ThemedText>
                 <ScrollView showsVerticalScrollIndicator={false} style={tw`flex-1 w-full mt-5`}>
                     {isLoadingTrainings ? (
@@ -184,15 +183,12 @@ export default function TrainingScreen() {
                     <>
                         <Pressable
                             onPress={() => setTemplateModalVisible(true)}
-                            style={tw.style(
-                                "absolute bottom-8 right-6 w-14 h-14 rounded-full items-center justify-center shadow-lg",
-                                { backgroundColor: themeColors.primary }
-                            )}
-                            accessibilityLabel="Crear entrenamiento"
+                            style={[
+                                {backgroundColor: themeColors.primary},
+                                tw`absolute bottom-6 right-6 rounded-full p-4 shadow-lg`,
+                            ]}
                         >
-                            <ThemedText type="headline_03" style={{ color: themeColors.onPrimary }}>
-                                +
-                            </ThemedText>
+                            <IconSymbol name="plus" size={28} color={themeColors.onPrimary}/>
                         </Pressable>
 
                         <CreateTrainingTemplateModal
@@ -210,7 +206,6 @@ export default function TrainingScreen() {
                     </>
                 ) : null}
             </ThemedView>
-        </SafeAreaView>
     );
 }
 
