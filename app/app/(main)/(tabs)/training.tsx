@@ -17,6 +17,7 @@ import { CreateTrainingTemplateRequest } from "@/api/types";
 import { CreateTrainingTemplateModal } from "@/components/trainings/CreateTrainingTemplateModal";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import {ThemedLoader} from "@/components/shared/ThemedLoader";
+import {parseDateFromString, parseLocalDate, parseLocalDateTime} from "@/utils/dateUtils";
 
 export default function TrainingScreen() {
   const colorScheme = useColorScheme();
@@ -80,7 +81,7 @@ export default function TrainingScreen() {
               );
 
               const filteredTrainings = sortedTrainings.filter((training) => {
-                const trainingDate = new Date(training.date);
+                const trainingDate = parseLocalDate(training.date);
                 trainingDate.setHours(0, 0, 0, 0);
                 return trainingDate.getTime() >= today.getTime();
               });
@@ -96,7 +97,7 @@ export default function TrainingScreen() {
               >();
 
               filteredTrainings.forEach((training) => {
-                const trainingDate = new Date(training.date);
+                const trainingDate = parseLocalDate(training.date);
                 if (Number.isNaN(trainingDate.getTime())) {
                   return;
                 }
@@ -126,14 +127,14 @@ export default function TrainingScreen() {
               );
 
               const upcomingTraining = filteredTrainings.find((training) => {
-                const trainingDate = new Date(training.date);
+                const trainingDate = parseLocalDate(training.date)
                 trainingDate.setHours(0, 0, 0, 0);
                 return trainingDate.getTime() >= today.getTime();
               });
 
               const upcomingMonthKey = upcomingTraining
-                ? `${new Date(upcomingTraining.date).getFullYear()}-${String(
-                    new Date(upcomingTraining.date).getMonth() + 1,
+                ? `${parseLocalDate(upcomingTraining.date).getFullYear()}-${String(
+                    parseLocalDate(upcomingTraining.date).getMonth() + 1,
                   ).padStart(2, "0")}`
                 : undefined;
 

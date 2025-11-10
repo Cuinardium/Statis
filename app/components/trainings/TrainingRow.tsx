@@ -28,6 +28,7 @@ import {ThemedConfirmationModal} from "../shared/ThemedConfirmationModal";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import ThemedTextInput from "@/components/shared/ThemedTextInput";
 import {ThemedLoader} from "@/components/shared/ThemedLoader";
+import {parseLocalDate} from "@/utils/dateUtils";
 
 export default function TrainingRow({training}: { training: TrainingDto }) {
 
@@ -179,7 +180,7 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
         });
     };
 
-    const trainingDate = new Date(training.date);
+    const trainingDate = parseLocalDate(training.date);
     const trainingWeekDay = trainingDate.toLocaleDateString('es-ES', {weekday: 'long'});
     const capitalizedTrainingWeekDay = trainingWeekDay.charAt(0).toUpperCase() + trainingWeekDay.slice(1);
     const trainingDateFormatted = trainingDate.toLocaleDateString('es-ES', {
