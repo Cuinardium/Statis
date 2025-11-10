@@ -16,6 +16,7 @@ import { GoalkeeperResultGrid } from './GoalkeeperResultGrid';
 import { FoulStats } from './FoulStats';
 import { TurnoverStats } from './TurnoverStats';
 import { StatsFallback } from './StatsFallback';
+import StatisFilledTextButton from '../buttons/StatisFilledButton';
 
 interface HalftimeStatsModalProps {
   visible: boolean;
@@ -203,16 +204,10 @@ export const HalftimeStatsModal: React.FC<HalftimeStatsModalProps> = ({
             )}
 
             {/* Continue Button */}
-            <View style={tw`mt-6 mb-8`}>
-              <TouchableOpacity
-                onPress={onClose}
-                style={tw`bg-green-500 px-6 py-4 rounded-lg items-center`}
-              >
-                <ThemedText type={"body_01_sm"} style={tw`text-lg`}>
-                  Continuar Segundo Tiempo
-                </ThemedText>
-              </TouchableOpacity>
-            </View>
+            <StatisFilledTextButton
+              text="Continuar segundo tiempo"
+              onPress={onClose}
+            />
           </ScrollView>
         </SafeAreaView>
       </View>
