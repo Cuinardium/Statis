@@ -36,17 +36,12 @@ export default function MatchesScreen() {
     const [teamFilter, setTeamFilter] = useState<MatchTeamFilter>([]);
 
     useEffect(() => {
-        if (!isLoadingTeams && !isPendingUserTeams && teams && userTeams) {
-            const institutionTeamIds = teams.map((t) => t.id);
+        if (!isPendingUserTeams && userTeams && self) {
             const userTeamIds = userTeams.map((t) => t!.id);
+            const isAdmin = role === "ADMIN" || role === "CREATOR";
 
-            const hasAllTeams =
-                institutionTeamIds.length === userTeamIds.length &&
-                institutionTeamIds.every((id) => userTeamIds.includes(id));
-
-            // only update if necessary to avoid infinite loops
             setTeamFilter((prev) => {
-                if (hasAllTeams) {
+                if (isAdmin) {
                     return prev.length === 0 ? prev : [];
                 }
 
@@ -57,7 +52,8 @@ export default function MatchesScreen() {
                 return same ? prev : userTeamIds;
             });
         }
-    }, [isLoadingTeams, isPendingUserTeams, teams?.length, userTeams?.length]);
+    }, [isLoadingTeams, isPendingUserTeams, userTeams?.length, role]);
+
 
 
 
@@ -181,16 +177,18 @@ export default function MatchesScreen() {
                         {/* Chips */}
                         <View style={[tw`flex-1 flex-row flex-wrap gap-2`]}>
                             {timeFilter && (
+
                                 <View
                                     style={[
                                         { backgroundColor: theme.greenChipBackground },
-                                        tw`flex-row pl-3 pr-2 py-1 rounded-full items-center justify-between gap-1`,
+                                        tw`pl-3 pr-2 py-1 rounded-full`,
                                     ]}
                                 >
-                                    <ThemedText type="body_01">
-                                        {timeFilter === "future" ? "Próximos" : "Pasados"}
-                                    </ThemedText>
-                                    <Pressable onPress={() => setTimeFilter(null)}>
+                                    <Pressable onPress={() => setTimeFilter(null)}
+                                    style={tw`flex-row items-center justify-between gap-1`}>
+                                        <ThemedText type="body_01">
+                                            {timeFilter === "future" ? "Próximos" : "Pasados"}
+                                        </ThemedText>
                                         <IconSymbol name="xmark" color={theme.text} size={16} />
                                     </Pressable>
                                 </View>
@@ -205,15 +203,15 @@ export default function MatchesScreen() {
                                         key={id}
                                         style={[
                                             { backgroundColor: theme.greenChipBackground },
-                                            tw`flex-row pl-3 pr-2 py-1 rounded-full items-center justify-between gap-1`,
+                                            tw`pl-3 pr-2 py-1 rounded-full`,
                                         ]}
                                     >
-                                        <ThemedText type="body_01">{team.name}</ThemedText>
                                         <Pressable
                                             onPress={() =>
                                                 setTeamFilter((prev) => prev.filter((teamId) => teamId !== id))
                                             }
-                                        >
+                                            style={tw`flex-row items-center justify-between gap-1`}>
+                                            <ThemedText type="body_01">{team.name}</ThemedText>
                                             <IconSymbol name="xmark" color={theme.text} size={16} />
                                         </Pressable>
                                     </View>
