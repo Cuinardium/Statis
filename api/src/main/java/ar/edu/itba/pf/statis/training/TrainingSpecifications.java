@@ -17,7 +17,7 @@ public class TrainingSpecifications {
 
     /** Finds trainings that occur AFTER the given date. */
     public static Specification<Training> isFutureTraining(LocalDate currentDate) {
-        return (root, _, cb) -> cb.greaterThan(root.get("date"), currentDate);
+        return (root, _, cb) -> cb.greaterThanOrEqualTo(root.get("date"), currentDate);
     }
 
     /**
