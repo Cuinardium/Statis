@@ -30,4 +30,7 @@ public interface TrainingTemplateRepository extends JpaRepository<TrainingTempla
     @Query("SELECT t FROM TrainingTemplate t LEFT JOIN FETCH t.teams")
     @EntityGraph(attributePaths = { "teams" })
     List<TrainingTemplate> findAllWithTeams();
+
+    @EntityGraph(attributePaths = { "teams" })
+    List<TrainingTemplate> findByTeams_Id(Long teamId);
 }

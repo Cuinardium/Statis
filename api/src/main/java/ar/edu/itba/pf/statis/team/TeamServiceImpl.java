@@ -11,6 +11,8 @@ import ar.edu.itba.pf.statis.team.dto.UpdateTeamRequest;
 import ar.edu.itba.pf.statis.team.exception.TeamAlreadyExistsException;
 import ar.edu.itba.pf.statis.team.exception.TeamNotFoundException;
 import ar.edu.itba.pf.statis.user.exception.NotUserException;
+import ar.edu.itba.pf.statis.training.TrainingTemplateRepository;
+import ar.edu.itba.pf.statis.training.TrainingTemplate;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -19,12 +21,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
+import java.util.List;
+import java.util.Set;
 
 /** TeamServiceImpl */
 @Service
 public class TeamServiceImpl implements TeamService {
 
     private final TeamRepository teamRepository;
+    private final TrainingTemplateRepository trainingTemplateRepository;
 
     private final InstitutionService institutionService;
     private final AccessControlService accessControlService;
@@ -32,10 +37,12 @@ public class TeamServiceImpl implements TeamService {
     public TeamServiceImpl(
             TeamRepository teamRepository,
             InstitutionService institutionService,
-            AccessControlService accessControlService) {
+            AccessControlService accessControlService,
+            TrainingTemplateRepository trainingTemplateRepository) {
         this.teamRepository = teamRepository;
         this.institutionService = institutionService;
         this.accessControlService = accessControlService;
+        this.trainingTemplateRepository = trainingTemplateRepository;
     }
 
     @Override
@@ -132,8 +139,25 @@ public class TeamServiceImpl implements TeamService {
         return teamRepository.save(team);
     }
 
+
     @Override
+    @Transactional
     public void deleteTeam(long institutionId, long teamId, long requesterId) {
-        teamRepository.delete(getTeamForId(institutionId, teamId, requesterId));
+        // Fetch templates associated with the team
+        List<TrainingTemplate> templates = trainingTemplateRepository.findByTeams_Id(teamId);
+
+        Team team = getTeamForId(institutionId, teamId, requesterId);
+
+        teamRepository.delete(team);
+
+        for (TrainingTemplate template : templates) {
+            Set<Team> teams = template.getTeams();
+
+            // see if team is the only team
+            if (teams.size() == 1 && teams.iterator().next().getId().equals(teamId)) {
+                trainingTemplateRepository.delete(template);
+            }
+        }
     }
+
 }
