@@ -29,6 +29,12 @@ export const QUERY_KEYS = {
   // Training absences
   trainingAbsences: (institutionId: number, trainingId: number) =>
     ['training-absences', institutionId, trainingId] as const,
+  trainingMembers: (institutionId: number, trainingId: number, teamIds: number[]) => [
+    "trainingMembers",
+    institutionId,
+    trainingId,
+    ...teamIds,
+  ],
 
   trainingTemplates: (institutionId: number) => ['training-templates', institutionId] as const,
 

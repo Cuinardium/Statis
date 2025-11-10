@@ -1,16 +1,13 @@
 import React, { useMemo } from "react";
-import { ScrollView, View, Pressable } from "react-native";
+import { ScrollView, View } from "react-native";
 import tw from "twrnc";
 import { useColorScheme } from "react-native";
-import { useQuery } from "@tanstack/react-query";
 
 import { ThemedText } from "@/components/shared/ThemedText";
 import { ThemedModal } from "@/components/shared/ThemedModal";
 import { Colors } from "@/constants/Colors";
-import { useTrainingAbsences } from "@/hooks/training-absences.hooks";
+import {PlayerInfo, useTrainingAbsences, useTrainingMembers} from "@/hooks/training-absences.hooks";
 import { useUserInstitution } from "@/hooks/institutions.hooks";
-import { TeamMembersService } from "@/api/team-members.service";
-import { UsersService } from "@/api/users.service";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import StatisTextButton from "@/components/buttons/StatisTextButton";
 
@@ -19,13 +16,6 @@ type TrainingPresenceModalProps = {
     onClose: () => void;
     trainingId: number;
     teamIds: number[];
-};
-
-type PlayerInfo = {
-    userId: number;
-    name: string;
-    number?: number;
-    role: "PLAYER" | "GOALKEEPER" | string;
 };
 
 export function TrainingPresenceModal({
@@ -51,52 +41,7 @@ export function TrainingPresenceModal({
         data: players,
         isLoading: isLoadingPlayers,
         error: playersError,
-    } = useQuery({
-        queryKey: ["training-presence-modal", institutionId, trainingId, teamIds.sort().join(",")],
-        enabled: visible && Boolean(institutionId) && Boolean(trainingId) && teamIds.length > 0,
-        queryFn: async (): Promise<PlayerInfo[]> => {
-            if (!institutionId) {
-                throw new Error("Falta el ID de la institución");
-            }
-
-            const membersPerTeam = await Promise.all(
-                teamIds.map(async (teamId) => {
-                    const members = await TeamMembersService.getTeamMembers(institutionId, teamId);
-                    return members.map((member) => ({
-                        userId: member.userId,
-                        role: member.teamRole,
-                        number: member.shirtNumber,
-                    }));
-                })
-            );
-
-            const flattened = membersPerTeam.flat();
-            const uniqueMembers = new Map<number, PlayerInfo>();
-
-            for (const member of flattened) {
-                if (!uniqueMembers.has(member.userId)) {
-                    try {
-                        const user = await UsersService.getUser(member.userId);
-                        uniqueMembers.set(member.userId, {
-                            userId: member.userId,
-                            name: user.name ?? `Jugador #${member.number ?? ""}`,
-                            number: member.number,
-                            role: member.role,
-                        });
-                    } catch {
-                        uniqueMembers.set(member.userId, {
-                            userId: member.userId,
-                            name: `Jugador #${member.number ?? ""}`,
-                            number: member.number,
-                            role: member.role,
-                        });
-                    }
-                }
-            }
-
-            return Array.from(uniqueMembers.values());
-        },
-    });
+    } = useTrainingMembers(institutionId, trainingId, teamIds);
 
     const playersById = useMemo(() => {
         if (!players) return new Map<number, PlayerInfo>();

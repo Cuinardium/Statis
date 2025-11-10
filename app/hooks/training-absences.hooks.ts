@@ -4,16 +4,75 @@ import { QUERY_KEYS } from "@/constants/QueryKeys";
 import { MUTATION_KEYS } from "@/constants/MutationKeys";
 import { useUserInstitution } from "./institutions.hooks";
 import { CreateTrainingAbsenceRequest } from "@/api/types";
+import {TeamMembersService} from "@/api/team-members.service";
+import {UsersService} from "@/api/users.service";
 
 export function useTrainingAbsences(trainingId: number | undefined) {
   const { institutionId, isPending: isPendingInstitution } = useUserInstitution();
 
   return useQuery({
-    queryKey: trainingId && institutionId ? QUERY_KEYS.trainingAbsences(institutionId, trainingId) : ["training-absences"],
+    queryKey: QUERY_KEYS.trainingAbsences(institutionId!, trainingId!),
     queryFn: () => TrainingAbsencesService.getTrainingAbsences(institutionId!, trainingId!),
     enabled: !!institutionId && !isPendingInstitution && !!trainingId,
     staleTime: 1000 * 60 * 5,
   });
+}
+
+export type PlayerInfo = {
+    userId: number;
+    name: string;
+    number?: number;
+    role: "PLAYER" | "GOALKEEPER" | string;
+};
+
+export function useTrainingMembers(institutionId: number | null, trainingId: number, teamIds:number[]) {
+
+return  useQuery({
+    queryKey: QUERY_KEYS.trainingMembers(institutionId!, trainingId, teamIds),
+    enabled: Boolean(institutionId) && Boolean(trainingId) && teamIds.length > 0,
+    queryFn: async (): Promise<PlayerInfo[]> => {
+        if (!institutionId) {
+            throw new Error("Falta el ID de la institución");
+        }
+
+        const membersPerTeam = await Promise.all(
+            teamIds.map(async (teamId) => {
+                const members = await TeamMembersService.getTeamMembers(institutionId, teamId);
+                return members.map((member) => ({
+                    userId: member.userId,
+                    role: member.teamRole,
+                    number: member.shirtNumber,
+                }));
+            })
+        );
+
+        const flattened = membersPerTeam.flat();
+        const uniqueMembers = new Map<number, PlayerInfo>();
+
+        for (const member of flattened) {
+            if (!uniqueMembers.has(member.userId)) {
+                try {
+                    const user = await UsersService.getUser(member.userId);
+                    uniqueMembers.set(member.userId, {
+                        userId: member.userId,
+                        name: user.name ?? `Jugador #${member.number ?? ""}`,
+                        number: member.number,
+                        role: member.role,
+                    });
+                } catch {
+                    uniqueMembers.set(member.userId, {
+                        userId: member.userId,
+                        name: `Jugador #${member.number ?? ""}`,
+                        number: member.number,
+                        role: member.role,
+                    });
+                }
+            }
+        }
+
+        return Array.from(uniqueMembers.values());
+    },
+})
 }
 
 export function useCreateTrainingAbsence(onSuccess?: () => void, onError?: (error: Error) => void) {

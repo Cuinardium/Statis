@@ -1,49 +1,53 @@
-import { useMemo, useState } from "react";
-import { View, Pressable, TextInput } from "react-native";
-import { useColorScheme } from "react-native";
+import React, {useMemo, useState} from "react";
+import {View, Pressable, TextInput, ActivityIndicator} from "react-native";
+import {useColorScheme} from "react-native";
 import Toast from "react-native-toast-message";
 import tw from "twrnc";
 
-import { TrainingDto } from "@/api/schemas/training.schemas";
-import { ThemedText } from "../shared/ThemedText";
-import { ThemedView } from "../shared/ThemedView";
-import { Colors } from "@/constants/Colors";
-import { useCurrentUser } from "@/hooks/users.hooks";
-import { useTeam } from "@/hooks/teams.hooks";
-import { useUserRole } from "@/hooks/institution-members.hooks";
+import {TrainingDto} from "@/api/schemas/training.schemas";
+import {ThemedText} from "../shared/ThemedText";
+import {ThemedView} from "../shared/ThemedView";
+import {Colors} from "@/constants/Colors";
+import {useCurrentUser} from "@/hooks/users.hooks";
+import {useTeam} from "@/hooks/teams.hooks";
+import {useUserRole} from "@/hooks/institution-members.hooks";
 import {
+    PlayerInfo,
     useCreateTrainingAbsence,
     useDeleteTrainingAbsence,
-    useTrainingAbsences,
+    useTrainingAbsences, useTrainingMembers,
 } from "@/hooks/training-absences.hooks";
-import { useDeleteTrainingTemplate } from "@/hooks/training-templates.hooks";
+import {useDeleteTrainingTemplate} from "@/hooks/training-templates.hooks";
 import getIdFromUrl from "@/utils/utils";
 import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
-import { TrainingPresenceModal } from "@/components/trainings/TrainingPresenceModal";
+import {TrainingPresenceModal} from "@/components/trainings/TrainingPresenceModal";
 import StatisTextButton from "@/components/buttons/StatisTextButton";
 import { ThemedModal } from "@/components/shared/ThemedModal";
 import { IconSymbol } from "../ui/IconSymbol";
 import { ThemedConfirmationModal } from "../shared/ThemedConfirmationModal";
+import {ThemedCard} from "@/components/shared/ThemedCard";
 
-export default function TrainingRow({ training }: { training: TrainingDto }) {
+export default function TrainingRow({training}: { training: TrainingDto }) {
 
-    const colours = useColorScheme();
-    const themeColors = Colors[colours ?? 'light'];
+    const colorScheme = useColorScheme();
+    const theme = Colors[colorScheme ?? "dark"];
+
     const [isPresenceModalVisible, setPresenceModalVisible] = useState(false);
     const [isReasonModalVisible, setReasonModalVisible] = useState(false);
     const [absenceReason, setAbsenceReason] = useState("");
     const [absenceReasonError, setAbsenceReasonError] = useState<string | null>(null);
     const [isDeleteTemplateModalVisible, setDeleteTemplateModalVisible] = useState(false);
+    const [deleteTemplateError, setDeleteTemplateError] = useState<string | null>(null);
 
-    const { data: currentUser } = useCurrentUser();
+    const {data: currentUser} = useCurrentUser();
     const institutionId = currentUser?.institutionUrl
         ? getIdFromUrl(currentUser.institutionUrl)
         : null;
 
-    const { role, isLoading: isLoadingRole } = useUserRole();
+    const {role, isLoading: isLoadingRole} = useUserRole();
     const isAdmin = role === "ADMIN" || role === "CREATOR";
 
-    const { data: absences, isLoading: isLoadingAbsences } = useTrainingAbsences(training.id);
+    const {data: absences, isLoading: isLoadingAbsences} = useTrainingAbsences(training.id);
 
     const currentUserId = currentUser?.id;
 
@@ -107,6 +111,53 @@ export default function TrainingRow({ training }: { training: TrainingDto }) {
         }
     );
 
+    const {
+        data: players,
+        isLoading: isLoadingPlayers,
+        error: playersError,
+    } = useTrainingMembers(institutionId, training.id, training.teamIds);
+
+    const playersById = useMemo(() => {
+        if (!players) return new Map<number, PlayerInfo>();
+        return new Map(players.map((player) => [player.userId, player]));
+    }, [players]);
+
+    const totalGoalkeepers = useMemo(() => {
+        if (!players) return 0;
+        return players.filter((player) => player.role === "GOALKEEPER").length;
+    }, [players]);
+
+    const totalFieldPlayers = useMemo(() => {
+        if (!players) return 0;
+        return players.filter((player) => player.role !== "GOALKEEPER").length;
+    }, [players]);
+
+    const absentPlayers = useMemo(() => {
+        if (!absences) return [];
+        return absences.map((absence) => {
+            const player = playersById.get(absence.userId);
+            if (player) {
+                return {
+                    ...player,
+                    reason: absence.reason,
+                };
+            }
+            return {
+                userId: absence.userId,
+                name: `Jugador ${absence.userId}`,
+                role: "PLAYER",
+                reason: absence.reason,
+            };
+        });
+    }, [absences, playersById]);
+
+    const absentGoalkeepers = absentPlayers.filter((player) => player.role === "GOALKEEPER");
+    const absentFieldPlayers = absentPlayers.filter((player) => player.role !== "GOALKEEPER");
+
+    const presentGoalkeepersCount = Math.max(totalGoalkeepers - absentGoalkeepers.length, 0);
+    const presentFieldPlayersCount = Math.max(totalFieldPlayers - absentFieldPlayers.length, 0);
+
+
     const handleMarkAbsence = () => {
         if (!currentUserId) {
             return;
@@ -127,8 +178,7 @@ export default function TrainingRow({ training }: { training: TrainingDto }) {
     };
 
     const trainingDate = new Date(training.date);
-    const trainingWeekDay = trainingDate.toLocaleDateString('es-ES', { weekday: 'short' });
-    const trainingDay = trainingDate.toLocaleDateString('es-ES', { day: '2-digit' });
+    const trainingWeekDay = trainingDate.toLocaleDateString('es-ES', {weekday: 'long'});
     const trainingDateFormatted = trainingDate.toLocaleDateString('es-ES', {
         day: '2-digit',
         month: '2-digit',
@@ -155,7 +205,9 @@ export default function TrainingRow({ training }: { training: TrainingDto }) {
         });
     }, [training.time]);
 
-    const currentDay = new Date().getDate();
+    // date in utc-3
+    const currentDay = new Date(new Date().getTime() - 3 * 60 * 60 * 1000).getDate();
+
     const trainingDayNumber = trainingDate.getDate();
     const isAbsenceActionDisabled =
         isLoadingAbsences ||
@@ -196,103 +248,75 @@ export default function TrainingRow({ training }: { training: TrainingDto }) {
     };
 
     return (
-        <View style={tw`my-2`}>
-            <ThemedView
-                style={tw.style('flex-col gap-4 px-4 py-4 rounded-xl', { backgroundColor: themeColors.card })}
-            >
-                <View style={tw`flex-row gap-6 items-center`}>
-                    <View style={tw`flex-col items-center justify-center`}>
-                        <ThemedText type="subtitle">{trainingWeekDay}</ThemedText>
-                        <View
-                            style={tw.style(
-                                'rounded-xl mt-1 px-3 py-2',
-                                trainingDayNumber === currentDay && { backgroundColor: themeColors.primary }
+        <>
+            <ThemedCard>
+                <View style={tw`flex`}>
+                    <View style={tw`flex-row justify-between pb-2`}>
+                        <View style={tw`flex-row gap-2`}>
+                            <ThemedText type={"headline_03"}>{trainingWeekDay}</ThemedText>
+                            <View style={[
+                                trainingDayNumber === currentDay && { backgroundColor: theme.greenChipBackground },
+                                tw`rounded-lg px-1`
+                            ]}>
+                                <ThemedText type={"headline_03"}>{trainingDayNumber}</ThemedText>
+                            </View>
+                        </View>
+                        <View style={tw`flex-row items-center gap-2`}>
+                            {isAdmin ? (
+                                <>
+                                    {!isLoadingPlayers &&
+                                        <View style={[tw`flex-row items-center gap-1`]}>
+                                            <IconSymbol name={"figure.handball.circle.fill"} color={theme.primary} size={16}/>
+                                            <ThemedText type={"body_01_sm"}>{presentFieldPlayersCount}</ThemedText>
+                                            <IconSymbol name={"hands.and.sparkles"} color={theme.blue} size={16}/>
+                                            <ThemedText type={"body_01_sm"}>{presentGoalkeepersCount}</ThemedText>
+                                        </View>
+                                    }
+                                    <Pressable onPress={() => setPresenceModalVisible(true)}>
+                                        <IconSymbol name={"eye.fill"} color={theme.primary} size={22}/>
+                                    </Pressable>
+                                    <Pressable onPress={() => {
+                                        setDeleteTemplateModalVisible(true);
+                                        setDeleteTemplateError(null);
+                                    }}>
+                                        <IconSymbol name={"trash"} color={theme.delete} size={22}/>
+                                    </Pressable>
+                                </>
+                            ) : (
+                                <Pressable
+                                    onPress={handleAbsencePress}
+                                    disabled={isAbsenceActionDisabled}
+                                    style={({pressed}) =>
+                                        [
+                                            {backgroundColor: isCurrentUserAbsent ? theme.delete : theme.primary},
+                                            tw`rounded-lg px-2 py-1 items-center justify-center`,
+                                            (pressed || isAbsenceActionDisabled) && tw`opacity-60`
+                                        ]
+                                    }
+                                >
+                                    <ThemedText type={"body_02"} style={[{color: theme.onPrimary}, tw`font-semibold`]}>
+                                        {isCurrentUserAbsent ? "Cancelar falta" : "Avisar falta"}
+                                    </ThemedText>
+                                </Pressable>
                             )}
-                        >
-                            <ThemedText type="headline_03">{trainingDay}</ThemedText>
                         </View>
                     </View>
-                    <View style={tw`flex-1 flex-row items-center justify-between gap-4`}>
-                    <View style={tw`flex-1`}>
-                        <View style={tw`items-center gap-1`}>
-                            {renderTeamNames({
-                                institutionId,
-                                teamIds: training.teamIds ?? [],
-                            })}
+                    <View style={tw`flex-row`}>
+                        <View style={tw`flex-1 pr-2`}>
+                            <View style={tw`flex-row flex-wrap items-start justify-start gap-1`}>
+                                {renderTeamNames({
+                                    institutionId,
+                                    teamIds: training.teamIds ?? [],
+                                })}
+                            </View>
                         </View>
-                        </View>
-                        <View style={tw`flex-col items-end gap-1`}>
-                            <ThemedText type="body_01">{trainingDateFormatted}</ThemedText>
-                            <ThemedText type="headline_03">{trainingTimeFormatted}</ThemedText>
+                        <View style={tw`items-end justify-end`}>
+                            <ThemedText type={"body_01"}> {trainingDateFormatted}</ThemedText>
+                            <ThemedText type={"title"}>{trainingTimeFormatted}</ThemedText>
                         </View>
                     </View>
                 </View>
-            </ThemedView>
-
-            <View style={tw`mt-3 gap-2`}>
-                {!isAdmin && currentUserId ? (
-                    isLoadingAbsences ? (
-                        <ThemedText type="body_02" style={tw`text-center`}>
-                            Cargando estado...
-                        </ThemedText>
-                    ) : (
-                        <Pressable
-                            onPress={handleAbsencePress}
-                            disabled={isAbsenceActionDisabled}
-                            style={({ pressed }) =>
-                                tw.style(
-                                    'rounded-xl py-3 px-4',
-                                    isCurrentUserAbsent
-                                        ? {
-                                            borderWidth: 1,
-                                            borderColor: themeColors.delete,
-                                            backgroundColor: themeColors.card,
-                                        }
-                                        : {
-                                            backgroundColor: themeColors.delete,
-                                        },
-                                    (pressed || isAbsenceActionDisabled) && tw`opacity-60`
-                                )
-                            }
-                        >
-                            <ThemedText
-                                type="button"
-                                style={tw.style(
-                                    'text-center',
-                                    isCurrentUserAbsent ? { color: themeColors.delete } : { color: themeColors.onPrimary }
-                                )}
-                            >
-                                {isCurrentUserAbsent ? "Cancelar ausencia" : "Avisar ausencia"}
-                            </ThemedText>
-                        </Pressable>
-                    )
-                ) : null}
-
-                {isAdmin ? (
-                    <StatisFilledTextButton
-                        text="Ver ausentes"
-                        onPress={() => setPresenceModalVisible(true)}
-                    />
-                ) : null}
-
-                {isAdmin ? (
-                    <Pressable
-                        onPress={() => {
-                            setDeleteTemplateModalVisible(true);
-                        }}
-                        style={({ pressed }) =>
-                            tw.style("mt-2", pressed && tw`opacity-60`)
-                        }
-                    >
-                        <View style={tw`flex-row items-center justify-center gap-2`}>
-                            <IconSymbol name="trash" size={18} color={themeColors.delete} />
-                            <ThemedText type="body_02" style={{ color: themeColors.delete }}>
-                                Eliminar
-                            </ThemedText>
-                        </View>
-                    </Pressable>
-                ) : null}
-            </View>
+            </ThemedCard>
 
             {isAdmin ? (
                 <TrainingPresenceModal
@@ -324,14 +348,14 @@ export default function TrainingRow({ training }: { training: TrainingDto }) {
                         }
                     }}
                     placeholder="Motivo de la ausencia"
-                    placeholderTextColor={themeColors.textBody02}
+                    placeholderTextColor={theme.textBody02}
                     multiline
                     numberOfLines={4}
                     style={tw.style('rounded-xl px-3 py-2', {
                         borderWidth: 1,
-                        borderColor: absenceReasonError ? themeColors.delete : themeColors.inputBorder,
-                        color: themeColors.text,
-                        backgroundColor: themeColors.inputBackground,
+                        borderColor: absenceReasonError ? theme.delete : theme.inputBorder,
+                        color: theme.text,
+                        backgroundColor: theme.inputBackground,
                         textAlignVertical: 'top',
                     })}
                 />
@@ -349,12 +373,12 @@ export default function TrainingRow({ training }: { training: TrainingDto }) {
                             setAbsenceReasonError(null);
                         }}
                         disabled={createAbsence.isPending}
-                        style={({ pressed }) =>
+                        style={({pressed}) =>
                             tw.style(
                                 "flex-1 items-center justify-center py-3 rounded-xl border",
                                 {
-                                    borderColor: themeColors.inputBorder,
-                                    backgroundColor: themeColors.card,
+                                    borderColor: theme.inputBorder,
+                                    backgroundColor: theme.card,
                                 },
                                 (pressed || createAbsence.isPending) && tw`opacity-50`
                             )
@@ -378,20 +402,20 @@ export default function TrainingRow({ training }: { training: TrainingDto }) {
                 confirmText="Eliminar"
                 confirmVariant="danger"
             />
-        </View>
+        </>
     );
 }
 
 function renderTeamNames({
-    institutionId,
-    teamIds,
-}: {
+                             institutionId,
+                             teamIds,
+                         }: {
     institutionId: number | null;
     teamIds: number[];
 }) {
     if (!teamIds || teamIds.length === 0) {
         return [
-            <ThemedText key="no-teams" type="body_01" style={tw`text-center`}>
+            <ThemedText key="no-teams" type="body_01_sm" style={tw`text-center`}>
                 Sin equipos asignados
             </ThemedText>,
         ];
@@ -401,31 +425,41 @@ function renderTeamNames({
 
     if (!institutionId) {
         return uniqueTeamIds.map((teamId) => (
-            <ThemedText key={teamId} type="body_01" style={tw`text-center`}>
+            <ThemedText key={teamId} type="body_01_sm" style={tw`text-center`}>
                 Equipo {teamId}
             </ThemedText>
         ));
     }
 
     return uniqueTeamIds.map((teamId) => (
-        <TeamName key={teamId} institutionId={institutionId} teamId={teamId} />
+        <TeamName key={teamId} institutionId={institutionId} teamId={teamId}/>
     ));
 }
 
 function TeamName({
-    institutionId,
-    teamId,
-}: {
+                      institutionId,
+                      teamId,
+                  }: {
     institutionId: number;
     teamId: number;
 }) {
-    const { data: team, isPending } = useTeam(institutionId, teamId);
+    const {data: team, isPending} = useTeam(institutionId, teamId);
 
     const name = isPending ? "Cargando..." : team?.name ?? `Equipo ${teamId}`;
 
+    const colorScheme = useColorScheme();
+    const theme = Colors[colorScheme ?? "dark"];
+
     return (
-        <ThemedText type="headline_03" style={tw`text-center`}>
-            {name}
-        </ThemedText>
+        <View
+            style={[
+                { backgroundColor: theme.greenChipBackground },
+                tw`flex-row pl-3 pr-2 py-1 rounded-full items-center justify-between gap-1`,
+            ]}
+        >
+            <ThemedText type="body_01_sm">
+                {name}
+            </ThemedText>
+        </View>
     );
 }
