@@ -33,12 +33,8 @@ export const EditTeamNameModal: React.FC<EditTeamNameModalProps> = ({
         text2: "Nombre del equipo actualizado",
       });
     },
-    (error) => {
-      Toast.show({
-        type: "error",
-        text1: "Error",
-        text2: error.message || "No se pudo actualizar el nombre",
-      });
+    (error:any) => {
+        setErrorMessage(error.response?.status === 409 ? "Hay otro equipo con ese nombre":"No se pudo actualizar el nombre");
     },
   );
 
