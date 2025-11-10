@@ -72,7 +72,7 @@ export const CreateTeamModal: React.FC<CreateTeamModalProps> = ({
       confirmText={createTeam.isPending ? "Creando..." : "Crear"}
       confirmVariant={"primary"}
       confirmDisabled={!teamName.trim() || !institutionId}
-      title="Crear Equipo"
+      title="Crear equipo"
     >
       <View style={tw`max-h-100`}>
         <ThemedTextInput
