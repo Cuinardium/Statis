@@ -108,7 +108,19 @@ export const TeamMembersListModal: React.FC<TeamMembersListModalProps> = ({
         }, 100);
     };
 
-    const sortedMembers = members?.sort((a, b) => a.shirtNumber - b.shirtNumber);
+    const sortedMembers = members?.sort(
+        (a, b) => {
+            const roleOrder = {GOALKEEPER: 0, PLAYER: 1};
+            let comparison = roleOrder[a.teamRole as keyof typeof roleOrder] -
+                roleOrder[b.teamRole as keyof typeof roleOrder];
+            if (comparison === 0) {
+                comparison = a.shirtNumber - b.shirtNumber;
+            }
+            if (comparison === 0) {
+                comparison = a.name.localeCompare(b.name);
+            }
+            return comparison;
+        });
 
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];

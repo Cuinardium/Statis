@@ -37,7 +37,18 @@ export default function PlayerSelector ({selectedPlayer, players, onPressPlayer}
                 <View
                     style={tw`flex-row flex-wrap justify-start`}
                 >
-                    {players.map((player) => (
+                    {players.sort((a,b) => {
+                        const roleOrder = {GOALKEEPER: 0, PLAYER: 1};
+                        let comparison = roleOrder[a.teamRole as keyof typeof roleOrder] -
+                            roleOrder[b.teamRole as keyof typeof roleOrder];
+                        if (comparison === 0) {
+                            comparison = a.shirtNumber - b.shirtNumber;
+                        }
+                        if (comparison === 0) {
+                            comparison = a.name.localeCompare(b.name);
+                        }
+                        return comparison;
+                    }).map((player) => (
                         <Pressable
                             key={player.userId}
                             style={[

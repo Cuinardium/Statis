@@ -67,6 +67,40 @@ export function useUpdateTeam(onSuccess?: () => void, onError?: (error: Error) =
   });
 }
 
+export function useTeamsByIds(institutionId: number | null, teamIds: number[]) {
+    // Make sure we only include valid team IDs
+    const uniqueIds = Array.from(new Set(teamIds)).filter(Boolean).sort((a, b) => a - b);
+
+    // Helper type guard
+    const hasValidInstitutionId = institutionId !== null && institutionId !== undefined;
+
+    // Build React Query queries
+    const teamQueries = useQueries({
+        queries:
+            hasValidInstitutionId && uniqueIds.length > 0
+                ? uniqueIds.map((teamId) => ({
+                    queryKey: QUERY_KEYS.team(institutionId!, teamId),
+                    queryFn: () => TeamsService.getTeam(institutionId!, teamId),
+                    enabled: !!institutionId && !!teamId,
+                    staleTime: 1000 * 60 * 5, // 5 minutes
+                }))
+                : [],
+    });
+
+    // Derived state
+    const isPending = teamQueries.some((q) => q.isPending);
+    const teams = teamQueries.map((q) => q.data).filter(Boolean);
+    const error = teamQueries.find((q) => q.error)?.error;
+
+    return {
+        data: teams,
+        isPending,
+        error,
+    };
+}
+
+
+
 export function useDeleteTeam(onSuccess?: () => void, onError?: (error: Error) => void) {
   const queryClient = useQueryClient();
 

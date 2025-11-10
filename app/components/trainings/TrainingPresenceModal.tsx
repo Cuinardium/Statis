@@ -151,10 +151,12 @@ function PresenceSection({
         <View style={tw`gap-2`}>
             <ThemedText type="body_02">{title}</ThemedText>
             {players.length === 0 ? (
-                <ThemedText type="body_02">No hay jugadores ausentes.</ThemedText>
+                <ThemedText type="body_02" style={tw`pl-2`}>No hay jugadores ausentes.</ThemedText>
             ) : (
                 <View style={tw`gap-2`}>
-                    {players.map((player) => (
+                    {players.sort((a,b) => 
+                        a.name.localeCompare(b.name)
+                    ).map((player) => (
                         <View
                             key={player.userId}
                             style={tw.style(

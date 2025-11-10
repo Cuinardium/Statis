@@ -1,4 +1,4 @@
-import React from "react";
+import React, {useEffect} from "react";
 import {View, Pressable, useColorScheme, FlatList} from "react-native";
 import tw from "twrnc";
 import {useLocalSearchParams, useRouter} from "expo-router";
@@ -28,6 +28,24 @@ export default function MatchDetailScreen() {
 
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
+
+    useEffect(() => {
+        if (!matchPlayers) return;
+        matchPlayers.sort(
+            (a, b) => {
+                const roleOrder = {GOALKEEPER: 0, PLAYER: 1};
+                let comparison = roleOrder[a.teamRole as keyof typeof roleOrder] -
+                    roleOrder[b.teamRole as keyof typeof roleOrder];
+                if (comparison === 0) {
+                    comparison = a.shirtNumber - b.shirtNumber;
+                }
+                if (comparison === 0) {
+                    comparison = a.name.localeCompare(b.name);
+                }
+                return comparison;
+            }
+        );
+    }, [matchPlayers]);
 
     if (isPendingUserRole || isPendingUser || isPendingMatch || isPendingTeams) {
         return (

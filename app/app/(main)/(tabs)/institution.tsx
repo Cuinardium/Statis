@@ -314,7 +314,7 @@ export default function InstitutionScreen() {
                                 </View>
                             ) : teams && teams.length > 0 ? (
                                 <FlatList
-                                    data={teams}
+                                    data={teams.sort((a,b) => a.name.localeCompare(b.name))}
                                     keyExtractor={(item) => item.id.toString()}
                                     renderItem={({item}) => (
                                         <ThemedTeamCard

@@ -9,7 +9,7 @@ import {ThemedText} from "../shared/ThemedText";
 import {ThemedView} from "../shared/ThemedView";
 import {Colors} from "@/constants/Colors";
 import {useCurrentUser} from "@/hooks/users.hooks";
-import {useTeam} from "@/hooks/teams.hooks";
+import {useTeam, useTeamsByIds} from "@/hooks/teams.hooks";
 import {useUserRole} from "@/hooks/institution-members.hooks";
 import {
     PlayerInfo,
@@ -27,6 +27,7 @@ import {IconSymbol} from "../ui/IconSymbol";
 import {ThemedConfirmationModal} from "../shared/ThemedConfirmationModal";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import ThemedTextInput from "@/components/shared/ThemedTextInput";
+import {ThemedLoader} from "@/components/shared/ThemedLoader";
 
 export default function TrainingRow({training}: { training: TrainingDto }) {
 
@@ -307,7 +308,7 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
                     <View style={tw`flex-row`}>
                         <View style={tw`flex-1 pr-2`}>
                             <View style={tw`flex-row flex-wrap items-start justify-start gap-1`}>
-                                {renderTeamNames({
+                                {RenderTeamNames({
                                     institutionId,
                                     teamIds: training.teamIds ?? [],
                                 })}
@@ -384,60 +385,62 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
     );
 }
 
-function renderTeamNames({
+function RenderTeamNames({
                              institutionId,
                              teamIds,
                          }: {
     institutionId: number | null;
     teamIds: number[];
 }) {
-    if (!teamIds || teamIds.length === 0) {
-        return [
-            <ThemedText key="no-teams" type="body_01_sm" style={tw`text-center`}>
-                Sin equipos asignados
-            </ThemedText>,
-        ];
-    }
-
-    const uniqueTeamIds = Array.from(new Set(teamIds));
-
-    if (!institutionId) {
-        return uniqueTeamIds.map((teamId) => (
-            <ThemedText key={teamId} type="body_01_sm" style={tw`text-center`}>
-                Equipo {teamId}
-            </ThemedText>
-        ));
-    }
-
-    return uniqueTeamIds.map((teamId) => (
-        <TeamName key={teamId} institutionId={institutionId} teamId={teamId}/>
-    ));
-}
-
-function TeamName({
-                      institutionId,
-                      teamId,
-                  }: {
-    institutionId: number;
-    teamId: number;
-}) {
-    const {data: team, isPending} = useTeam(institutionId, teamId);
-
-    const name = isPending ? "Cargando..." : team?.name ?? `Equipo ${teamId}`;
-
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "dark"];
 
-    return (
-        <View
-            style={[
-                {backgroundColor: theme.greenChipBackground},
-                tw`flex-row pl-3 pr-2 py-1 rounded-full items-center justify-between gap-1`,
-            ]}
-        >
-            <ThemedText type="body_01_sm">
-                {name}
+    const teams = useTeamsByIds(institutionId, teamIds);
+
+    if (!teamIds || teamIds.length === 0) {
+        return (
+            <ThemedText key="no-teams" type="body_01_sm" style={tw`text-center`}>
+                Sin equipos asignados
             </ThemedText>
-        </View>
+        );
+    }
+
+
+    if (teams.isPending) {
+        return (
+            <>
+                {teamIds.map((tId) => (
+                    <View
+                        key={tId}
+                        style={[
+                            { backgroundColor: theme.greenChipBackground },
+                            tw`flex-row px-2 py-1 rounded-full items-center justify-between gap-1`,
+                        ]}
+                    >
+                        <ActivityIndicator color={theme.primary} />
+                    </View>
+                ))}
+            </>
+        );
+    }
+
+    const sortedTeams = teams.data
+        .sort((a, b) => a!.name.localeCompare(b!.name));
+
+    return (
+        <>
+            {sortedTeams.map((t) => (
+                <View
+                    key={t!.id}
+                    style={[
+                        { backgroundColor: theme.greenChipBackground },
+                        tw`flex-row px-2 py-1 rounded-full items-center justify-between gap-1`,
+                    ]}
+                >
+                    <ThemedText type="body_01_sm">{t!.name}</ThemedText>
+                </View>
+            ))}
+        </>
     );
 }
+

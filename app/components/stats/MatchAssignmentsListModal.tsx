@@ -109,8 +109,19 @@ export const MatchAssignmentsListModal: React.FC<
 
 
     let sortedAssignments = assignments?.sort(
-        (a: { shirtNumber: number }, b: { shirtNumber: number }) =>
-            a.shirtNumber - b.shirtNumber,
+        (a, b) =>
+        {
+            const roleOrder = {GOALKEEPER: 0, PLAYER: 1};
+            let comparison = roleOrder[a.teamRole as keyof typeof roleOrder] -
+                roleOrder[b.teamRole as keyof typeof roleOrder];
+            if (comparison === 0) {
+                comparison = a.shirtNumber - b.shirtNumber;
+            }
+            if (comparison === 0) {
+                comparison = a.name.localeCompare(b.name);
+            }
+            return comparison;
+        }
     );
 
     return (

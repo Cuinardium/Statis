@@ -165,6 +165,12 @@ export default function MatchesScreen() {
             teamFilter.length === 0 || teamFilter.includes(m.teamId);
 
         return matchTimeCondition && matchTeamCondition;
+    }).sort((a,b) => {
+        const comp = new Date(a.datetime).getTime() - new Date(b.datetime).getTime();
+        if(timeFilter === "past") {
+            return -comp;
+        }
+        return comp;
     });
 
     return (

@@ -158,7 +158,7 @@ export function CreateTrainingTemplateModal({
           </ThemedText>
         ) : (
           <FlatList
-            data={teams}
+            data={teams.sort((a,b) => a.name.localeCompare(b.name))}
             keyExtractor={(item) => item.id.toString()}
             extraData={teams.length}
             renderItem={({ item }) => (

@@ -151,7 +151,7 @@ export default function ProfileScreen() {
                           .filter(
                               (team): team is NonNullable<typeof team> =>
                                   team !== null && team !== undefined,
-                          )
+                          ).sort((a,b) => a.name.localeCompare(b.name))
                           .map((team, index) => (
                               <View
                                   key={team.id}

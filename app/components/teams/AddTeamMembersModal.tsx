@@ -1,4 +1,4 @@
-import React from "react";
+import React, {useEffect} from "react";
 import {
     View,
     Text,
@@ -102,10 +102,9 @@ export const AddTeamMembersModal: React.FC<AddTeamMembersModalProps> = ({
         member.role === "MEMBER" &&
         // Don't show users already in the team
         !teamMembers?.some((teamMember) => teamMember.userId === member.userId),
-    ) || [];
+    ).sort((a, b) => a.name.localeCompare(b.name)) || [];
     const colorScheme = useColorScheme()
     const theme = Colors[colorScheme ?? "dark"];
-
 
     return (
     <ThemedModal

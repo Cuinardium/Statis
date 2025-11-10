@@ -152,7 +152,7 @@ export default function CreateMatchScreen() {
       <ThemedDropdown
         leftIcon="groups"
         label="Equipo"
-        options={teamNames}
+        options={teamNames.sort((a,b) => a.localeCompare(b))}
         value={team}
         onChange={setTeam}
       />

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, {useEffect, useState} from "react";
 import {
     View,
     FlatList, useColorScheme, Pressable,
@@ -43,6 +43,24 @@ export default function TeamDetailsScreen() {
     isLoading: isLoadingMembers,
     error: membersError,
   } = useTeamMembers(parseInt(teamId || "0"));
+
+    useEffect(() => {
+        if (!teamMembers) return;
+        teamMembers.sort(
+            (a, b) => {
+                const roleOrder = {GOALKEEPER: 0, PLAYER: 1};
+                let comparison = roleOrder[a.teamRole as keyof typeof roleOrder] -
+                    roleOrder[b.teamRole as keyof typeof roleOrder];
+                if (comparison === 0) {
+                    comparison = a.shirtNumber - b.shirtNumber;
+                }
+                if (comparison === 0) {
+                    comparison = a.name.localeCompare(b.name);
+                }
+                return comparison;
+            }
+        );
+    }, [teamMembers]);
 
   // Fetch institution members for adding to team
   const { data: institutionMembers } = useInstitutionMembers(

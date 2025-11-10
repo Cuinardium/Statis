@@ -134,7 +134,7 @@ export default function StatsScreen() {
                 </View>
               ) : teams && teams.length > 0 ? (
                 <FlatList
-                  data={teams}
+                  data={teams.sort((a, b) => a.name.localeCompare(b.name))}
                   keyExtractor={(item) => item.id.toString()}
                   renderItem={renderTeam}
                   showsVerticalScrollIndicator={false}
