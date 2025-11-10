@@ -66,7 +66,7 @@ export default function CreateInvitationModal({
 
     setEmailError("");
     createInvitation.mutate({
-      inviteeEmail: inviteEmail.trim(),
+      inviteeEmail: inviteEmail.trim().toLowerCase(),
       institutionId,
     });
   };
