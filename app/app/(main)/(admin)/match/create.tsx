@@ -4,7 +4,14 @@ import { ThemedView } from "@/components/shared/ThemedView";
 import { ThemedText } from "@/components/shared/ThemedText";
 import ThemedTextInput from "@/components/shared/ThemedTextInput";
 import { useRouter } from "expo-router";
-import { Pressable, useColorScheme, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  useColorScheme,
+  View,
+} from "react-native";
 import { useCreateMatch } from "@/hooks/matches.hooks";
 import ThemedDropdown from "@/components/shared/ThemedDropdown";
 import { useUserInstitution } from "@/hooks/institutions.hooks";
@@ -19,15 +26,10 @@ import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
 export default function CreateMatchScreen() {
   const router = useRouter();
 
-  const {
-    institutionId,
-    isPending: isPendingInstitution,
-  } = useUserInstitution();
+  const { institutionId, isPending: isPendingInstitution } =
+    useUserInstitution();
 
-  const {
-    teams,
-    isPending: isPendingTeams,
-  } = useUserTeams();
+  const { teams, isPending: isPendingTeams } = useUserTeams();
 
   const [team, setTeam] = useState<string>();
   const [location, setLocation] = useState<string>();
@@ -136,82 +138,97 @@ export default function CreateMatchScreen() {
   };
 
   return (
-    <ThemedView style={tw`flex-1 px-6`}>
-      <View style={tw`flex-row items-center justify-between pt-12 pb-4 mb-12`}>
-        <Pressable onPress={() => router.back()}>
-          <IconSymbol
-            name="chevron.left"
-            color={theme.onBackground}
-            size={28}
+    <KeyboardAvoidingView
+      behavior="padding"
+      style={[{ backgroundColor: theme.background }, tw`flex-1`]}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
+    >
+      <ThemedView style={tw`flex-1 px-6`}>
+        {/* 1. HEADER */}
+        <View
+          style={tw`flex-row items-center justify-between pt-12 pb-4 mb-12`}
+        >
+          <Pressable onPress={() => router.back()}>
+            <IconSymbol
+              name="chevron.left"
+              color={theme.onBackground}
+              size={28}
+            />
+          </Pressable>
+          <ThemedText type="title">Crear Partido</ThemedText>
+          <View style={tw`w-7`} />
+        </View>
+
+        {/* 2. SCROLLABLE AREA  */}
+        <ScrollView
+          style={tw`flex-1`}
+          contentContainerStyle={tw`pb-4`}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+        >
+          <ThemedDropdown
+            leftIcon="groups"
+            label="Equipo"
+            options={teamNames.sort((a,b) => a.localeCompare(b))}
+            value={team}
+            onChange={setTeam}
           />
-        </Pressable>
-        <ThemedText type="title">Crear Partido</ThemedText>
-        <View style={tw`w-7`} />
-      </View>
+          {errors.team && (
+            <ThemedText type={"error"} style={tw`ml-2 mt-2`}>
+              {errors.team}
+            </ThemedText>
+          )}
 
-      <ThemedDropdown
-        leftIcon="groups"
-        label="Equipo"
-        options={teamNames.sort((a,b) => a.localeCompare(b))}
-        value={team}
-        onChange={setTeam}
-      />
-      {
-          errors.team &&
-          <ThemedText type={'error'} style={tw`ml-2 mt-2`}>
-            {errors.team}
-          </ThemedText>
-      }
+          <ThemedTextInput
+            label={"Oponente"}
+            labelStyle={tw`mt-4`}
+            leftIcon={"sports-handball"}
+            value={opponent}
+            onChangeText={setOpponent}
+            placeholder="SAGVB"
+          />
+          {errors.opponent && (
+            <ThemedText type={"error"} style={tw`ml-2 mt-2`}>
+              {errors.opponent}
+            </ThemedText>
+          )}
 
-      <ThemedTextInput
-        label={"Oponente"}
-        labelStyle={tw`mt-4`}
-        leftIcon={"sports-handball"}
-        value={opponent}
-        onChangeText={setOpponent}
-        placeholder="SAGVB"
-      />
-      {
-          errors.opponent &&
-          <ThemedText type={'error'} style={tw`ml-2 mt-2`}>
-            {errors.opponent}
-          </ThemedText>
-      }
+          <ThemedDateTimePicker
+            label={"Fecha"}
+            labelStyle={tw`mt-4`}
+            value={date}
+            onChange={setDate}
+          />
+          {errors.date && (
+            <ThemedText type={"error"} style={tw`ml-2 mt-2`}>
+              {errors.date}
+            </ThemedText>
+          )}
 
-      <ThemedDateTimePicker
-        label={"Fecha"}
-        labelStyle={tw`mt-4`}
-        value={date}
-        onChange={setDate}
-      />
-      {
-          errors.date &&
-          <ThemedText type={'error'} style={tw`ml-2 mt-2`}>
-            {errors.date}
-          </ThemedText>
-      }
+          <ThemedTextInput
+            label={"Ubicación"}
+            labelStyle={tw`mt-4`}
+            leftIcon={"location-on"}
+            value={location}
+            onChangeText={setLocation}
+            placeholder="SAGVB"
+          />
+          {errors.location && (
+            <ThemedText type={"error"} style={tw`ml-2 mt-2`}>
+              {errors.location}
+            </ThemedText>
+          )}
+        </ScrollView>
 
-      <ThemedTextInput
-        label={"Ubicación"}
-        labelStyle={tw`mt-4`}
-        leftIcon={"location-on"}
-        value={location}
-        onChangeText={setLocation}
-        placeholder="SAGVB"
-      />
-      {
-        errors.location &&
-        <ThemedText type={'error'} style={tw`ml-2 mt-2`}>
-          {errors.location}
-        </ThemedText>
-      }
-
-      <StatisFilledTextButton
+        {/* 3. BUTTON  */}
+        <StatisFilledTextButton
           text={isPendingCreateMatch ? "Creando..." : "Crear partido"}
           onPress={handleSubmit}
           disabled={isPendingCreateMatch}
-          style={tw`w-full mt-4`}
-      />
-    </ThemedView>
+          style={tw`w-full my-4`}
+        />
+      </ThemedView>
+    </KeyboardAvoidingView>
   );
 }
