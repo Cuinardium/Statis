@@ -75,7 +75,7 @@ export default function MatchEditSummoned() {
                       renderItem={() => (
                           <TeamMemberItemSkeleton />
                       )}
-                      showsVerticalScrollIndicator={true}
+                      showsVerticalScrollIndicator={false}
                       style={tw`flex-1`}
                   />
                 ) : (
@@ -95,7 +95,7 @@ export default function MatchEditSummoned() {
                               onUnSummon={() => handleRemove(item.userId)}
                           />
                       )}
-                      showsVerticalScrollIndicator={true}
+                      showsVerticalScrollIndicator={false}
                       style={tw`flex-1`}
                   />
                 )}
@@ -115,7 +115,7 @@ export default function MatchEditSummoned() {
                       renderItem={() => (
                           <TeamMemberItemSkeleton />
                       )}
-                      showsVerticalScrollIndicator={true}
+                      showsVerticalScrollIndicator={false}
                       style={tw`flex-1`}
                   />
                 ) : (
@@ -136,7 +136,7 @@ export default function MatchEditSummoned() {
                               disabled={matchPlayers?.length! >= 16}
                           />
                       )}
-                      showsVerticalScrollIndicator={true}
+                      showsVerticalScrollIndicator={false}
                       style={tw`flex-1`}
                   />
                 )}

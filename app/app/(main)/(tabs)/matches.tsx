@@ -258,7 +258,7 @@ export default function MatchesScreen() {
                             </ThemedText>
                         </View>
                     }
-                    showsVerticalScrollIndicator={true}
+                    showsVerticalScrollIndicator={false}
                     contentContainerStyle={tw`px-6 pb-20`}
                 />
 
