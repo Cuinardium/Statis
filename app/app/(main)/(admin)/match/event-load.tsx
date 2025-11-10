@@ -32,6 +32,7 @@ import {Player} from "@/app/(main)/input/types";
 import PlayerSelector from "@/components/input/PlayerSelector";
 import Menus, {ATTACK_ACTIONS, DEFENSE_ACTIONS, MENU} from "@/components/input/Menus";
 import {useMatchPlayers} from '@/hooks/matches.hooks';
+import {MinuteSecondPickerModal} from "@/components/input/MinutePickerModal";
 
 type EventParticipant = CreateEventParticipantRequest & {
     displayName?: string; // For UI display
@@ -81,6 +82,8 @@ export default function MatchInputScreen() {
     const [isRunning, setIsRunning] = useState(false);
     const intervalRef = useRef<number | null>(null);
     const [halfDuration, setHalfDuration] = useState<20 | 25 | 30>(30);
+
+    const [showMinuteSecondPicker, setShowMinuteSecondPicker] = useState(false);
 
     // Score state
     const [homeScore, setHomeScore] = useState(0);
@@ -197,17 +200,15 @@ export default function MatchInputScreen() {
     // Halftime detection
     useEffect(() => {
         if (isRunning && !hasShownHalftime) {
-            const halftimeSeconds = halfDuration * 60; // Convert minutes to seconds
-            if (seconds >= halftimeSeconds) {
+            const halftimeSeconds = halfDuration * 60;
+            if (seconds === halftimeSeconds) {
                 setHalftimeModal(true);
                 setHasShownHalftime(true);
-                setIsRunning(false); // Pause the timer during halftime
+                setIsRunning(false);
             }
         }
     }, [seconds, halfDuration, isRunning, hasShownHalftime]);
 
-
-    // Data loading is now handled by hooks automatically
 
     // Calculate initial score from existing events
     useEffect(() => {
@@ -262,11 +263,11 @@ export default function MatchInputScreen() {
     // Check if timer has reached the limit (full match duration)
     useEffect(() => {
         const fullMatchDuration = halfDuration * 2 * 60; // Convert to seconds
-        if (seconds >= fullMatchDuration && isRunning) {
+        if (seconds === fullMatchDuration && isRunning) {
             setIsMatchFinished(true);
             setIsRunning(false);
             Toast.show({
-                type: 'info',
+                type: 'success',
                 text1: 'Partido Terminado',
                 text2: 'El tiempo total del partido ha finalizado',
                 visibilityTime: 5000
@@ -793,9 +794,22 @@ export default function MatchInputScreen() {
 
                     <View style={tw`flex-1 flex-row items-center justify-between`}>
                         {/* Timer with Duration Button */}
-                        <ThemedText type="headline_02" style={tw`font-mono`}>
-                            {formatTime(seconds)}
-                        </ThemedText>
+                        <View style={tw`flex-row items-center justify-start gap-1`}>
+                            <ThemedText type="headline_02" style={tw`font-mono`}>
+                                {formatTime(seconds)}
+                            </ThemedText>
+                            <Pressable
+                                onPress={() => {
+                                    setShowMinuteSecondPicker(true)
+                                    if(isRunning) {
+                                        toggleTimer()
+                                    }
+                                }}
+                                style={[tw`rounded-lg`]}
+                            >
+                                <IconSymbol name="pencil" size={22} color={theme.primary}/>
+                            </Pressable>
+                        </View>
 
 
                         {/* Review events button */}
@@ -977,6 +991,30 @@ export default function MatchInputScreen() {
                 onPressPlayer={(player: PlayerDetailed) => {
                     handleSelectPlayer(player);
                     setIsGoalKeeper(player.teamRole === "GOALKEEPER");
+                }}
+            />
+
+            {/* Time Edit Modal*/}
+            <MinuteSecondPickerModal
+                visible={showMinuteSecondPicker}
+                onClose={() => {
+                    setShowMinuteSecondPicker(false)
+                    toggleTimer()
+                }}
+                initialTime={
+                    {
+                        minutes: Math.floor(seconds / 60),
+                        seconds: seconds % 60
+                    }
+                }
+                onSubmit={({ minutes, seconds }) => {
+                    const totalSeconds = minutes * 60 + seconds;
+                    setSeconds(totalSeconds);
+                    setShowMinuteSecondPicker(false);
+                    const fullMatchDuration = halfDuration * 2 * 60;
+                    if(seconds <= fullMatchDuration) {
+                        setIsMatchFinished(false);
+                    }
                 }}
             />
 
