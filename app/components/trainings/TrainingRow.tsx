@@ -23,6 +23,7 @@ import { TrainingPresenceModal } from "@/components/trainings/TrainingPresenceMo
 import StatisTextButton from "@/components/buttons/StatisTextButton";
 import { ThemedModal } from "@/components/shared/ThemedModal";
 import { IconSymbol } from "../ui/IconSymbol";
+import { ThemedConfirmationModal } from "../shared/ThemedConfirmationModal";
 
 export default function TrainingRow({ training }: { training: TrainingDto }) {
 
@@ -33,7 +34,6 @@ export default function TrainingRow({ training }: { training: TrainingDto }) {
     const [absenceReason, setAbsenceReason] = useState("");
     const [absenceReasonError, setAbsenceReasonError] = useState<string | null>(null);
     const [isDeleteTemplateModalVisible, setDeleteTemplateModalVisible] = useState(false);
-    const [deleteTemplateError, setDeleteTemplateError] = useState<string | null>(null);
 
     const { data: currentUser } = useCurrentUser();
     const institutionId = currentUser?.institutionUrl
@@ -77,14 +77,17 @@ export default function TrainingRow({ training }: { training: TrainingDto }) {
     const deleteTemplate = useDeleteTrainingTemplate(
         () => {
             setDeleteTemplateModalVisible(false);
-            setDeleteTemplateError(null);
             Toast.show({
                 type: "success",
                 text1: "Entrenamientos eliminados",
             });
         },
         (error) => {
-            setDeleteTemplateError(error.message ?? "No se pudo eliminar el entrenamiento.");
+            Toast.show({
+                type: "error",
+                text1: "Error al eliminar el entrenamiento",
+                text2: error.message,
+            });
         }
     );
 
@@ -189,10 +192,6 @@ export default function TrainingRow({ training }: { training: TrainingDto }) {
     };
 
     const handleDeleteTemplate = () => {
-        if (!training.trainingTemplateId) {
-            setDeleteTemplateError("No se pudo identificar el entrenamiento a eliminar.");
-            return;
-        }
         deleteTemplate.mutate(training.trainingTemplateId);
     };
 
@@ -280,7 +279,6 @@ export default function TrainingRow({ training }: { training: TrainingDto }) {
                     <Pressable
                         onPress={() => {
                             setDeleteTemplateModalVisible(true);
-                            setDeleteTemplateError(null);
                         }}
                         style={({ pressed }) =>
                             tw.style("mt-2", pressed && tw`opacity-60`)
@@ -371,49 +369,15 @@ export default function TrainingRow({ training }: { training: TrainingDto }) {
                 </View>
             </ThemedModal>
 
-            <ThemedModal
+            <ThemedConfirmationModal
                 visible={isDeleteTemplateModalVisible}
-                onRequestClose={() => {
-                    setDeleteTemplateModalVisible(false);
-                    setDeleteTemplateError(null);
-                }}
+                onRequestClose={() => setDeleteTemplateModalVisible(false)}
+                onConfirm={handleDeleteTemplate}
                 title="Eliminar entrenamientos"
-            >
-                <ThemedText type="body_01" style={tw`mb-4`}>
-                    ¿Desea eliminar todos los entrenamientos de los {trainingFullWeekDay.toLowerCase()}s?
-                </ThemedText>
-                {deleteTemplateError ? (
-                    <ThemedText type="body_02" style={tw`mb-4 text-red-500`}>
-                        {deleteTemplateError}
-                    </ThemedText>
-                ) : null}
-                <View style={tw`flex-row mt-4 gap-3`}>
-                    <StatisTextButton
-                        text="Cancelar"
-                        onPress={() => {
-                            setDeleteTemplateModalVisible(false);
-                            setDeleteTemplateError(null);
-                        }}
-                        disabled={deleteTemplate.isPending}
-                        style={({ pressed }) =>
-                            tw.style(
-                                "flex-1 items-center justify-center py-3 rounded-xl border",
-                                {
-                                    borderColor: themeColors.inputBorder,
-                                    backgroundColor: themeColors.card,
-                                },
-                                (pressed || deleteTemplate.isPending) && tw`opacity-50`
-                            )
-                        }
-                    />
-                    <StatisFilledTextButton
-                        text={deleteTemplate.isPending ? "Eliminando..." : "Confirmar"}
-                        onPress={handleDeleteTemplate}
-                        disabled={deleteTemplate.isPending}
-                        style={tw`flex-1`}
-                    />
-                </View>
-            </ThemedModal>
+                message={`¿Desea eliminar todos los entrenamientos de los ${trainingFullWeekDay.toLowerCase()}s?`}
+                confirmText="Eliminar"
+                confirmVariant="danger"
+            />
         </View>
     );
 }
