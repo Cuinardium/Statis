@@ -254,7 +254,7 @@ export default function MatchInputScreen() {
 
     useEffect(() => {
         if (selectedPlayer) {
-           setFeedback(null);
+            setFeedback(null);
         }
     }, [selectedPlayer]);
 
@@ -869,19 +869,16 @@ export default function MatchInputScreen() {
                     feedback && (
                         <Animated.View
 
-                            style={[tw`flex-row items-center justify-center  rounded-xl pl-3 pr-2 py-2`,
+                            style={[tw`flex-row items-center justify-center  rounded-xl px-3 py-2`,
                                 {
                                     backgroundColor: feedback.type === "success" ? theme.primary : theme.delete,
                                     opacity,
                                 }
                             ]}
                         >
-                            <Pressable onPress={() => console.log("PRESSED")} style={tw`flex-row items-center gap-2`}>
-                                <ThemedText type="body_01_sm" style={{color: theme.onPrimary}}>
-                                    {feedback.message}
-                                </ThemedText>
-                                <IconSymbol name="xmark" size={14} color={theme.onPrimary}/>
-                            </Pressable>
+                            <ThemedText type="body_01_sm" style={{color: theme.onPrimary}}>
+                                {feedback.message}
+                            </ThemedText>
                         </Animated.View>
                     )
                 ) : (
