@@ -34,9 +34,11 @@ export default function ManageInvitations() {
     isLoading: isLoadingInvitations,
     error: invitationsError,
   } = useInstitutionInvitations(institutionId);
-  const pendingInvitations = invitations?.filter(
-    (invitation) => invitation.status === "PENDING",
-  );
+    const pendingInvitations = invitations
+        ?.filter((invitation) => invitation.status === "PENDING")
+        ?.sort((a, b) => {
+            return a.inviteeEmail.localeCompare(b.inviteeEmail);
+        });
 
   const deleteInvitation = useDeleteInvitation(
     () => {
@@ -84,7 +86,7 @@ export default function ManageInvitations() {
               </ThemedText>
             </View>
           ) : pendingInvitations && pendingInvitations.length > 0 ? (
-              <View style={tw`flex-1 pb-6`}>
+              <View style={tw`flex-1 pb-20`}>
                 <InvitationList
                   invitations={pendingInvitations}
                   onCancel={(invitationId) => deleteInvitation.mutate(invitationId)}
