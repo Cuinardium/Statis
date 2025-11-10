@@ -91,7 +91,7 @@ export default function ManageInvitations() {
                   invitations={pendingInvitations}
                   onCancel={(invitationId) => deleteInvitation.mutate(invitationId)}
                   textToShow={"inviteeEmail"}
-                  isProcessing={deleteInvitation.isPending}
+                  synchronousUpdate={false}
                 />
               </View>
           ) : (

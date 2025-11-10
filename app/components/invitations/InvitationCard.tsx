@@ -9,11 +9,11 @@ import {IconSymbol} from "@/components/ui/IconSymbol";
 
 interface InvitationCardProps {
   invitation: InvitationDto;
-  onAccept?: (id: number) => void;
-  onDecline?: (id: number) => void;
-  onCancel?: (id: number) => void;
+  onAccept?: () => void;
+  onDecline?: () => void;
+  onCancel?: () => void;
   textToShow: "inviteeEmail" | "institutionName";
-  isProcessing: boolean;
+  isProcessing: (id: number) => boolean;
 }
 
 const InvitationCard: React.FC<InvitationCardProps> = ({
@@ -44,10 +44,10 @@ const InvitationCard: React.FC<InvitationCardProps> = ({
         {onDecline && (
           <Pressable
             style={[{backgroundColor: theme.delete}, tw`px-2 py-2 rounded-lg items-center justify-center mr-2`]}
-            onPress={() => onDecline(invitation.id)}
-            disabled={isProcessing}
+            onPress={() => onDecline()}
+            disabled={isProcessing(invitation.id)}
           >
-            {isProcessing ? (
+            {isProcessing(invitation.id) ? (
               <ActivityIndicator size={20} color={theme.onPrimary} />
             ) : (
               <IconSymbol name="xmark" size={20} color={theme.onPrimary} />
@@ -58,10 +58,10 @@ const InvitationCard: React.FC<InvitationCardProps> = ({
         {onAccept && (
           <TouchableOpacity
             style={[{backgroundColor: theme.primary}, tw`px-2 py-2 rounded-lg items-center justify-center`]}
-            onPress={() => onAccept(invitation.id)}
-            disabled={isProcessing}
+            onPress={() => onAccept()}
+            disabled={isProcessing(invitation.id)}
           >
-            {isProcessing ? (
+            {isProcessing(invitation.id) ? (
               <ActivityIndicator size="small" color={theme.onPrimary} />
             ) : (
               <IconSymbol name="checkmark" size={20} color={theme.onPrimary} />
@@ -73,10 +73,10 @@ const InvitationCard: React.FC<InvitationCardProps> = ({
         {onCancel && (
           <Pressable
             style={[{backgroundColor: theme.delete}, tw`px-2 py-2 rounded-lg items-center justify-center`]}
-            onPress={() => onCancel(invitation.id)}
-            disabled={isProcessing}
+            onPress={() => onCancel()}
+            disabled={isProcessing(invitation.id)}
           >
-            {isProcessing ? (
+            {isProcessing(invitation.id) ? (
               <ActivityIndicator size={20} color={theme.onPrimary} />
             ) : (
               <IconSymbol name="trash" size={20} color={theme.onPrimary} />

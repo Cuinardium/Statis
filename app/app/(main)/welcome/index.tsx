@@ -167,7 +167,6 @@ const WelcomeScreen: React.FC = () => {
                   onDecline={handleDeclineInvitation}
                   textToShow={"institutionName"}
                   isLoading={isLoadingInvitations}
-                  isProcessing={isInvitationProcessing}
                   error={
                     invitationsError instanceof Error
                       ? invitationsError.message
