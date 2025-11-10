@@ -1,11 +1,9 @@
 import React, {useState} from "react";
 import {
     View,
-    TouchableOpacity,
     FlatList, Pressable,
 } from "react-native";
 import Toast from 'react-native-toast-message';
-import {SafeAreaView} from "react-native-safe-area-context";
 import {useRouter} from "expo-router";
 import tw from "twrnc";
 import {useColorScheme} from "@/hooks/useColorScheme";
@@ -30,7 +28,6 @@ import {
 import {CreateTeamModal} from "@/components/teams/CreateTeamModal";
 import {ThemedTeamCard} from "@/components/shared/ThemedTeamCard";
 import {ThemedLoader} from "@/components/shared/ThemedLoader";
-import StatisTextButton from "@/components/buttons/StatisTextButton";
 
 export default function InstitutionScreen() {
     const router = useRouter();
@@ -151,12 +148,12 @@ export default function InstitutionScreen() {
                         {/* Vertical Divider */}
                         <View style={[tw`h-12 w-px mx-4`, {backgroundColor: theme.inputBorder}]}/>
 
-                        <TouchableOpacity
+                        <Pressable
                             onPress={() => setActiveTab("team")}
                             style={tw`flex-1 items-center`}
                         >
                             <ThemedText type="headline_03">Equipos</ThemedText>
-                        </TouchableOpacity>
+                        </Pressable>
                     </View>
 
                     {/* Underlines */}
@@ -281,7 +278,7 @@ export default function InstitutionScreen() {
                                         />
                                     )}
                                     showsVerticalScrollIndicator={false}
-                                    contentContainerStyle={tw`pt-4 pb-4`}
+                                    contentContainerStyle={tw`pt-4 pb-20`}
                                 />
                             ) : (
                                 <View style={tw`flex-1 justify-center items-center`}>

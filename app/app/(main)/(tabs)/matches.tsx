@@ -259,7 +259,7 @@ export default function MatchesScreen() {
                         </View>
                     }
                     showsVerticalScrollIndicator={true}
-                    contentContainerStyle={tw`px-6 pb-6`}
+                    contentContainerStyle={tw`px-6 pb-20`}
                 />
 
             {isAdmin && (

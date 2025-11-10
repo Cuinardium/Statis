@@ -58,7 +58,7 @@ export default function TrainingScreen() {
         <ThemedText type="title">Entrenamientos</ThemedText>
         <ScrollView
           showsVerticalScrollIndicator={false}
-          style={tw`flex-1 w-full mt-5`}
+          style={tw`flex-1 w-full`}
         >
           {isLoadingTrainings ? (
             <ThemedText type="body_01">Cargando entrenamientos...</ThemedText>
@@ -157,7 +157,7 @@ export default function TrainingScreen() {
                 );
               }
 
-              return orderedMonthGroups.map((group) => (
+                const listContent = orderedMonthGroups.map((group) => (
                 <React.Fragment key={group.key}>
                   <ThemedText type="subtitle" style={tw`mt-6 mb-2`}>
                     {group.label.charAt(0).toUpperCase() + group.label.slice(1)}
@@ -169,6 +169,14 @@ export default function TrainingScreen() {
                   </View>
                 </React.Fragment>
               ));
+
+              // View with padding so that the FAB does not cover card
+              return (
+                <>
+                    {listContent}
+                    <View style={tw`pb-20`}/>
+                </>
+              );
             })()
           )}
         </ScrollView>
