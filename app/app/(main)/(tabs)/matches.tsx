@@ -191,7 +191,7 @@ export default function MatchesScreen() {
                                         {timeFilter === "future" ? "Próximos" : "Pasados"}
                                     </ThemedText>
                                     <Pressable onPress={() => setTimeFilter(null)}>
-                                        <IconSymbol name="xmark" color={theme.onPrimary} size={16} />
+                                        <IconSymbol name="xmark" color={theme.text} size={16} />
                                     </Pressable>
                                 </View>
                             )}
@@ -214,7 +214,7 @@ export default function MatchesScreen() {
                                                 setTeamFilter((prev) => prev.filter((teamId) => teamId !== id))
                                             }
                                         >
-                                            <IconSymbol name="xmark" color={theme.onPrimary} size={16} />
+                                            <IconSymbol name="xmark" color={theme.text} size={16} />
                                         </Pressable>
                                     </View>
                                 );
