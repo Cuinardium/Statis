@@ -339,7 +339,7 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
                     setAbsenceReasonError(null);
                 }}
                 onConfirm={handleSubmitAbsenceReason}
-                confirmText={createAbsence.isPending ? "Enviando..." : "Confirmar ausencia"}
+                confirmText={createAbsence.isPending ? "Enviando..." : "Confirmar"}
                 confirmVariant={"primary"}
                 confirmDisabled={createAbsence.isPending}
             >
