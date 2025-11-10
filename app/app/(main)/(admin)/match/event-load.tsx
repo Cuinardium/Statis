@@ -17,7 +17,6 @@ import type {
     EventDto,
     EventKind,
     FoulType,
-    ParticipantRole,
     Sanction,
     ShotResult,
     Side,
@@ -61,8 +60,7 @@ export default function MatchInputScreen() {
     const [shotTakingZone, setShotTakingZone] = useState<SVGZone | null>(null);
     const [isGoalKeeper, setIsGoalKeeper] = useState<boolean>(false);
     const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
-    const [isVisiblePauseModal, setIsVisiblePauseModal] = useState<boolean>(false);
-
+    const [showPauseModal, setShowPauseModal] = useState<boolean>(false);
     const [selectedMenu, setSelectedMenu] = useState<MENU | null>(null);
 
 
@@ -81,7 +79,9 @@ export default function MatchInputScreen() {
     const [seconds, setSeconds] = useState(0);
     const [isRunning, setIsRunning] = useState(false);
     const intervalRef = useRef<number | null>(null);
-    const [halfDuration, setHalfDuration] = useState<20 | 25 | 30>(30);
+    const halfDuration = 30;
+    const halfTimeInSeconds = halfDuration * 60;
+    const fullTimeInSeconds = halfTimeInSeconds * 2;
 
     const [showMinuteSecondPicker, setShowMinuteSecondPicker] = useState(false);
 
@@ -94,13 +94,6 @@ export default function MatchInputScreen() {
         teamId,
         matchId
     );
-
-    // Event registration state
-    const [selectedEventKind, setSelectedEventKind] = useState<EventKind | null>(null);
-    const [eventReq, setPendingEvent] = useState<PendingEvent | null>(null);
-    //const [showOpponentNumberModal, setShowOpponentNumberModal] = useState(false);
-    const [opponentNumber, setOpponentNumber] = useState('');
-    const [pendingParticipantRole, setPendingParticipantRole] = useState<ParticipantRole | null>(null);
 
     // Registered events list from API - using hooks
     const {events: registeredEvents = [], isPending: isLoadingEvents} = useMatchEvents(
@@ -175,8 +168,8 @@ export default function MatchInputScreen() {
         visible: false,
         eventId: null
     });
-    const [finishMatchModal, setFinishMatchModal] = useState(false);
-    const [halftimeModal, setHalftimeModal] = useState(false);
+    const [showFinishMatchModal, setShowFinishMatchModal] = useState(false);
+    const [showHalftimeModal, setShowHalftimeModal] = useState(false);
     const [hasShownHalftime, setHasShownHalftime] = useState(false);
     const [isMatchFinished, setIsMatchFinished] = useState(false);
 
@@ -200,14 +193,13 @@ export default function MatchInputScreen() {
     // Halftime detection
     useEffect(() => {
         if (isRunning && !hasShownHalftime) {
-            const halftimeSeconds = halfDuration * 60;
-            if (seconds === halftimeSeconds) {
-                setHalftimeModal(true);
+            if (seconds === halfTimeInSeconds) {
+                setShowHalftimeModal(true);
                 setHasShownHalftime(true);
                 setIsRunning(false);
             }
         }
-    }, [seconds, halfDuration, isRunning, hasShownHalftime]);
+    }, [seconds, isRunning, hasShownHalftime]);
 
 
     // Calculate initial score from existing events
@@ -262,8 +254,7 @@ export default function MatchInputScreen() {
 
     // Check if timer has reached the limit (full match duration)
     useEffect(() => {
-        const fullMatchDuration = halfDuration * 2 * 60; // Convert to seconds
-        if (seconds === fullMatchDuration && isRunning) {
+        if (seconds === fullTimeInSeconds && isRunning) {
             setIsMatchFinished(true);
             setIsRunning(false);
             Toast.show({
@@ -287,57 +278,8 @@ export default function MatchInputScreen() {
         setIsRunning(!isRunning);
     };
 
-    // Event handlers
-    const startNewEvent = (kind: EventKind) => {
-        // Only pause timer for TIMEOUT events
-        if (kind === 'TIMEOUT') {
-            setIsRunning(false);
-        }
-        setSelectedEventKind(kind);
-        setPendingEvent({
-            kind,
-            participants: []
-        });
-    };
-
     const cancelEvent = () => {
-        setSelectedEventKind(null);
-        setPendingEvent(null);
         setEditingEventId(null);
-    };
-
-
-    const addOpponentParticipant = () => {
-        if (!eventReq || !pendingParticipantRole || !opponentNumber) return;
-
-        const number = parseInt(opponentNumber);
-        if (isNaN(number) || number < 1 || number > 99) {
-            Toast.show({
-                type: 'error',
-                text1: 'Error',
-                text2: 'Ingrese un número válido (1-99)'
-            });
-            return;
-        }
-
-        const newParticipant: EventParticipant = {
-            role: pendingParticipantRole,
-            side: 'OPPONENT',
-            opponentShirtNumber: number,
-            displayName: `Rival #${number}`
-        };
-
-        // Replace existing participant with same role (for substitutions)
-        setPendingEvent({
-            ...eventReq,
-            participants: [
-                ...eventReq.participants.filter(p => p.role !== pendingParticipantRole),
-                newParticipant
-            ]
-        });
-
-        //setShowOpponentNumberModal(false);
-        setPendingParticipantRole(null);
     };
 
 
@@ -420,7 +362,6 @@ export default function MatchInputScreen() {
 
     const editEvent = (event: EventDto) => {
         setEditingEventId(event.id);
-        setSelectedEventKind(event.kind);
 
         // Map EventDto participants to EventParticipant with displayName
         const mappedParticipants: EventParticipant[] = (event.participants || []).map(p => ({
@@ -436,18 +377,6 @@ export default function MatchInputScreen() {
         // Determine side from participants if available
         const determinedSide = mappedParticipants.length > 0 ? mappedParticipants[0].side : undefined;
 
-        setPendingEvent({
-            kind: event.kind,
-            shotResult: event.shotResult ?? undefined,
-            shotZone: event.shotZone ?? undefined,
-            shotConverted: event.shotConverted ?? undefined,
-            sanction: event.sanction ?? undefined,
-            foulType: event.foulType ?? undefined,
-            turnoverReason: event.turnoverReason ?? undefined,
-            side: determinedSide,
-            participants: mappedParticipants
-        });
-
         setShowReviewModal(false);
     };
 
@@ -461,11 +390,11 @@ export default function MatchInputScreen() {
             return;
         }
 
-        setFinishMatchModal(true);
+        setShowFinishMatchModal(true);
     };
 
     const confirmFinishMatch = async () => {
-        setFinishMatchModal(false);
+        setShowFinishMatchModal(false);
 
         Toast.show({
             type: 'success',
@@ -783,7 +712,7 @@ export default function MatchInputScreen() {
                         onPress={() => {
                             toggleTimer();
                             if (isRunning) {
-                                setIsVisiblePauseModal(true)
+                                setShowPauseModal(true)
                             }
                         }}
                         style={[{backgroundColor: theme.primary}, tw`rounded-xl items-center justify-center mx-2 py-2 px-4`]}
@@ -1011,9 +940,11 @@ export default function MatchInputScreen() {
                     const totalSeconds = minutes * 60 + seconds;
                     setSeconds(totalSeconds);
                     setShowMinuteSecondPicker(false);
-                    const fullMatchDuration = halfDuration * 2 * 60;
-                    if(seconds <= fullMatchDuration) {
+                    if(seconds <= fullTimeInSeconds) {
                         setIsMatchFinished(false);
+                    }
+                    if(seconds <= halfTimeInSeconds) {
+                        setHasShownHalftime(false);
                     }
                 }}
             />
@@ -1031,8 +962,8 @@ export default function MatchInputScreen() {
 
             {/* Finish Match Confirmation Modal */}
             <ThemedConfirmationModal
-                visible={finishMatchModal}
-                onRequestClose={() => setFinishMatchModal(false)}
+                visible={showFinishMatchModal}
+                onRequestClose={() => setShowFinishMatchModal(false)}
                 onConfirm={confirmFinishMatch}
                 title="Terminar partido"
                 message={`Se han registrado ${registeredEvents.length} evento(s). ¿Deseas finalizar el partido?`}
@@ -1054,9 +985,9 @@ export default function MatchInputScreen() {
             {/* Halftime Stats Modal */}
             {matchId && teamId && institutionId && (
                 <HalftimeStatsModal
-                    visible={halftimeModal}
+                    visible={showHalftimeModal}
                     onClose={() => {
-                        setHalftimeModal(false);
+                        setShowHalftimeModal(false);
                         setIsRunning(true); // Resume the timer when closing halftime modal
                     }}
                     matchId={matchId}
@@ -1070,15 +1001,15 @@ export default function MatchInputScreen() {
             )}
 
             <PauseModal
-                visible={isVisiblePauseModal}
+                visible={showPauseModal}
                 isVisibleHalfTimeButton={seconds < 30 * 60}
                 onSetHalfTime={() => {
                     setSeconds(30 * 60);
-                    setHalftimeModal(true);
+                    setShowHalftimeModal(true);
                     setHasShownHalftime(true);
                 }}
-                onSetFinishTime={() => setFinishMatchModal(true)}
-                setIsVisible={setIsVisiblePauseModal}
+                onSetFinishTime={() => setShowFinishMatchModal(true)}
+                setIsVisible={setShowPauseModal}
                 onSubmitEvent={submitEvent}
                 toggleTimer={toggleTimer}
             />
