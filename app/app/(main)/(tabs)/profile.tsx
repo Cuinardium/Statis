@@ -69,7 +69,7 @@ export default function ProfileScreen() {
               <IconSymbol name="person.fill" size={48} color={theme.primary} />
             </View>
 
-            <ThemedText type="title" style={tw`text-center mb-2`}>
+            <ThemedText type="title" style={tw`text-center pb-2`}>
               {user.name}
             </ThemedText>
 
