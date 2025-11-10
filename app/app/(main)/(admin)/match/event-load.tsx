@@ -911,7 +911,7 @@ export default function MatchInputScreen() {
                         </View>
 
                         {/* GOAL / NO GOAL / STEP_IN / OUTSIDE  */}
-                        <View style={tw`flex-row flex-1 items-center justify-center gap-4 pt-3`}>
+                        <View style={tw`flex-row flex-1 items-center justify-center pt-3`}>
                             {((!!shotResultZone && !!shotTakingZone) || (shotTakingZone === 'AREA_6M')) &&
                                 ((shotTakingZone === 'AREA_6M' || shotResultZone === 'CLANK' || shotResultZone === 'OUTSIDE') ?
                                         <Pressable
@@ -920,9 +920,10 @@ export default function MatchInputScreen() {
                                         >
                                             <IconSymbol
                                                 name={isGoalKeeper ? "hand.thumbsup.fill" : "hand.thumbsdown.fill"}
-                                                color={theme.icon}/>
+                                                color={isGoalKeeper? theme.primary : theme.delete}
+                                            />
                                             <ThemedText
-                                                type={"body_02"}> {shotTakingZone === 'AREA_6M' ? "PISA" : "AFUERA"} </ThemedText>
+                                                type={"body_02"} style={tw`font-semibold`}> {shotTakingZone === 'AREA_6M' ? "PISA" : "AFUERA"} </ThemedText>
                                         </Pressable>
                                         :
                                         <>
@@ -930,18 +931,18 @@ export default function MatchInputScreen() {
                                                 style={tw`flex items-center justify-center`}
                                                 onPress={() => handleShotEvent(isGoalKeeper)}
                                             >
-                                                <IconSymbol name="hand.thumbsdown.fill" color={theme.icon}/>
+                                                <IconSymbol name="hand.thumbsdown.fill" color={theme.delete}/>
                                                 <ThemedText
-                                                    type={"body_02"}> {isGoalKeeper ? "GOL" : "NO GOL"} </ThemedText>
+                                                    type={"body_02"} style={tw`font-semibold w-20 text-center`}> {isGoalKeeper ? "GOL" : "NO GOL"} </ThemedText>
                                             </Pressable>
 
                                             <Pressable
                                                 style={tw`flex items-center justify-center`}
                                                 onPress={() => handleShotEvent(!isGoalKeeper)}
                                             >
-                                                <IconSymbol name="hand.thumbsup.fill" color={theme.icon}/>
+                                                <IconSymbol name="hand.thumbsup.fill" color={theme.primary}/>
                                                 <ThemedText
-                                                    type={"body_02"}> {isGoalKeeper ? "NO GOL" : "GOL"} </ThemedText>
+                                                    type={"body_02"} style={tw`font-semibold w-20 text-center`}> {isGoalKeeper ? "ATAJADA" : "GOL"} </ThemedText>
                                             </Pressable>
                                         </>
                                 )
