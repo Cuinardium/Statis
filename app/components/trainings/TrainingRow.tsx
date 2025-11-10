@@ -256,7 +256,7 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
             <ThemedCard>
                 <View style={tw`flex`}>
                     <View style={tw`flex-row justify-between pb-2`}>
-                        <View style={tw`flex-row gap-2`}>
+                        <View style={tw`flex-row`}>
                             <ThemedText type={"headline_03"}>{capitalizedTrainingWeekDay}</ThemedText>
                             <View style={[
                                 trainingDayNumber === currentDay && {backgroundColor: theme.greenChipBackground},
