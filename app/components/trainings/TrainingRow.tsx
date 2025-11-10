@@ -22,10 +22,11 @@ import getIdFromUrl from "@/utils/utils";
 import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
 import {TrainingPresenceModal} from "@/components/trainings/TrainingPresenceModal";
 import StatisTextButton from "@/components/buttons/StatisTextButton";
-import { ThemedModal } from "@/components/shared/ThemedModal";
-import { IconSymbol } from "../ui/IconSymbol";
-import { ThemedConfirmationModal } from "../shared/ThemedConfirmationModal";
+import {ThemedModal} from "@/components/shared/ThemedModal";
+import {IconSymbol} from "../ui/IconSymbol";
+import {ThemedConfirmationModal} from "../shared/ThemedConfirmationModal";
 import {ThemedCard} from "@/components/shared/ThemedCard";
+import ThemedTextInput from "@/components/shared/ThemedTextInput";
 
 export default function TrainingRow({training}: { training: TrainingDto }) {
 
@@ -255,7 +256,7 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
                         <View style={tw`flex-row gap-2`}>
                             <ThemedText type={"headline_03"}>{trainingWeekDay}</ThemedText>
                             <View style={[
-                                trainingDayNumber === currentDay && { backgroundColor: theme.greenChipBackground },
+                                trainingDayNumber === currentDay && {backgroundColor: theme.greenChipBackground},
                                 tw`rounded-lg px-1`
                             ]}>
                                 <ThemedText type={"headline_03"}>{trainingDayNumber}</ThemedText>
@@ -266,7 +267,8 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
                                 <>
                                     {!isLoadingPlayers &&
                                         <View style={[tw`flex-row items-center gap-1`]}>
-                                            <IconSymbol name={"figure.handball.circle.fill"} color={theme.primary} size={16}/>
+                                            <IconSymbol name={"figure.handball.circle.fill"} color={theme.primary}
+                                                        size={16}/>
                                             <ThemedText type={"body_01_sm"}>{presentFieldPlayersCount}</ThemedText>
                                             <IconSymbol name={"hands.and.sparkles"} color={theme.blue} size={16}/>
                                             <ThemedText type={"body_01_sm"}>{presentGoalkeepersCount}</ThemedText>
@@ -327,71 +329,46 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
                 />
             ) : null}
 
-            <ThemedModal
+            <ThemedConfirmationModal
                 visible={isReasonModalVisible}
+                title={"Avisar ausencia"}
                 onRequestClose={() => {
                     setReasonModalVisible(false);
                     setAbsenceReason("");
                     setAbsenceReasonError(null);
                 }}
-                title="Avisar ausencia"
+                onConfirm={handleSubmitAbsenceReason}
+                confirmText={createAbsence.isPending ? "Enviando..." : "Confirmar ausencia"}
+                confirmVariant={"primary"}
+                confirmDisabled={createAbsence.isPending}
             >
-                <ThemedText type="body_01" style={tw`mb-2`}>
-                    Contanos por qué no vas a asistir.
-                </ThemedText>
-                <TextInput
-                    value={absenceReason}
-                    onChangeText={(text) => {
-                        setAbsenceReason(text);
-                        if (absenceReasonError) {
-                            setAbsenceReasonError(null);
-                        }
-                    }}
-                    placeholder="Motivo de la ausencia"
-                    placeholderTextColor={theme.textBody02}
-                    multiline
-                    numberOfLines={4}
-                    style={tw.style('rounded-xl px-3 py-2', {
-                        borderWidth: 1,
-                        borderColor: absenceReasonError ? theme.delete : theme.inputBorder,
-                        color: theme.text,
-                        backgroundColor: theme.inputBackground,
-                        textAlignVertical: 'top',
-                    })}
-                />
-                {absenceReasonError ? (
-                    <ThemedText type="body_02" style={tw`mt-2 text-red-500`}>
-                        {absenceReasonError}
-                    </ThemedText>
-                ) : null}
-                <View style={tw`flex-row mt-4 gap-3`}>
-                    <StatisTextButton
-                        text="Cancelar"
-                        onPress={() => {
-                            setReasonModalVisible(false);
-                            setAbsenceReason("");
-                            setAbsenceReasonError(null);
+                <View style={tw`max-h-100`}>
+                    <ThemedTextInput
+                        label={"Contanos por qué no vas a asistir."}
+                        autoFocus={true}
+                        value={absenceReason}
+                        onChangeText={(text) => {
+                            setAbsenceReason(text);
+                            if (absenceReasonError) {
+                                setAbsenceReasonError(null);
+                            }
                         }}
-                        disabled={createAbsence.isPending}
-                        style={({pressed}) =>
-                            tw.style(
-                                "flex-1 items-center justify-center py-3 rounded-xl border",
-                                {
-                                    borderColor: theme.inputBorder,
-                                    backgroundColor: theme.card,
-                                },
-                                (pressed || createAbsence.isPending) && tw`opacity-50`
-                            )
-                        }
+                        placeholder="Motivo de la ausencia"
+                        placeholderTextColor={theme.textBody02}
+                        multiline
+                        numberOfLines={4}
                     />
-                    <StatisFilledTextButton
-                        text={createAbsence.isPending ? "Enviando..." : "Confirmar ausencia"}
-                        onPress={handleSubmitAbsenceReason}
-                        disabled={createAbsence.isPending}
-                        style={tw`flex-1`}
-                    />
+
+                    {absenceReasonError ? (
+                            <ThemedText type="error" style={tw`mt-2 mb-2 ml-2`}>
+                                {absenceReasonError}
+                            </ThemedText>
+                        ) :
+                        <View style={tw`mt-2 ml-2 mb-2 h-5`}/>
+                    }
                 </View>
-            </ThemedModal>
+            </ThemedConfirmationModal>
+
 
             <ThemedConfirmationModal
                 visible={isDeleteTemplateModalVisible}
@@ -453,7 +430,7 @@ function TeamName({
     return (
         <View
             style={[
-                { backgroundColor: theme.greenChipBackground },
+                {backgroundColor: theme.greenChipBackground},
                 tw`flex-row pl-3 pr-2 py-1 rounded-full items-center justify-between gap-1`,
             ]}
         >
