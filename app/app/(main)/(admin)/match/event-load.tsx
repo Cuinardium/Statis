@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {Dimensions, Pressable, Switch, useColorScheme, View} from 'react-native';
+import {Animated, Dimensions, Pressable, Switch, useColorScheme, View} from 'react-native';
 import {useLocalSearchParams, useRouter} from 'expo-router';
 import tw from 'twrnc';
 import Toast from 'react-native-toast-message';
@@ -56,6 +56,15 @@ export default function MatchInputScreen() {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? 'dark'];
 
+    const [shotResultZone, setShotResultZone] = useState<ShotResult | null>(null);
+    const [shotTakingZone, setShotTakingZone] = useState<SVGZone | null>(null);
+    const [isGoalKeeper, setIsGoalKeeper] = useState<boolean>(false);
+    const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
+    const [isVisiblePauseModal, setIsVisiblePauseModal] = useState<boolean>(false);
+
+    const [selectedMenu, setSelectedMenu] = useState<MENU | null>(null);
+
+
     const params = useLocalSearchParams<{
         matchId: string;
         teamId: string;
@@ -100,22 +109,22 @@ export default function MatchInputScreen() {
     const [showReviewModal, setShowReviewModal] = useState(false);
     const [editingEventId, setEditingEventId] = useState<number | null>(null);
 
-    // Event mutation hooks
+    const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
     const createEventMutation = useCreateEvent(
         () => {
             cancelEvent();
-            Toast.show({
-                type: 'success',
-                text1: 'Evento Registrado',
-                text2: 'El evento se ha registrado correctamente',
-                visibilityTime: 1000
+            setFeedback({
+                type: "success",
+                message: "El evento se ha registrado correctamente",
             });
+            // Hide feedback after 2 seconds
+            setTimeout(() => setFeedback(null), 2000);
         },
         (error) => {
-            Toast.show({
-                type: 'error',
-                text1: 'Error',
-                text2: error.message || 'No se pudo registrar el evento'
+            setFeedback({
+                type: "error",
+                message: error.message || "No se pudo registrar el evento",
             });
         }
     );
@@ -123,37 +132,36 @@ export default function MatchInputScreen() {
     const updateEventMutation = useUpdateEvent(
         () => {
             cancelEvent();
-            Toast.show({
-                type: 'success',
-                text1: 'Evento Actualizado',
-                text2: 'El evento se ha actualizado correctamente'
+            setFeedback({
+                type: "success",
+                message: "El evento se ha actualizado correctamente",
             });
+            setTimeout(() => setFeedback(null), 2000);
         },
         (error) => {
-            Toast.show({
-                type: 'error',
-                text1: 'Error',
-                text2: error.message || 'No se pudo actualizar el evento'
+            setFeedback({
+                type: "error",
+                message: error.message || "No se pudo actualizar el evento",
             });
         }
     );
 
     const deleteEventMutation = useDeleteEvent(
         () => {
-            Toast.show({
-                type: 'success',
-                text1: 'Evento Eliminado',
-                text2: 'El evento se ha eliminado correctamente'
+            setFeedback({
+                type: "success",
+                message: "El evento se ha eliminado correctamente",
             });
+            setTimeout(() => setFeedback(null), 2000);
         },
         (error) => {
-            Toast.show({
-                type: 'error',
-                text1: 'Error',
-                text2: error.message || 'No se pudo eliminar el evento'
+            setFeedback({
+                type: "error",
+                message: error.message || "No se pudo eliminar el evento",
             });
         }
     );
+
 
     // Confirmation modals
     const [deleteConfirmModal, setDeleteConfirmModal] = useState<{
@@ -223,6 +231,32 @@ export default function MatchInputScreen() {
             setAwayScore(awayGoals);
         }
     }, [registeredEvents]);
+
+    const opacity = useRef(new Animated.Value(0)).current;
+
+    useEffect(() => {
+        if (feedback) {
+            Animated.sequence([
+                Animated.timing(opacity, {
+                    toValue: 1,
+                    duration: 250,
+                    useNativeDriver: true,
+                }),
+                Animated.delay(2000),
+                Animated.timing(opacity, {
+                    toValue: 0,
+                    duration: 300,
+                    useNativeDriver: true,
+                }),
+            ]).start(() => setFeedback(null));
+        }
+    }, [feedback]);
+
+    useEffect(() => {
+        if (selectedPlayer) {
+           setFeedback(null);
+        }
+    }, [selectedPlayer]);
 
 
     // Check if timer has reached the limit (full match duration)
@@ -444,16 +478,6 @@ export default function MatchInputScreen() {
         }, 1000);
     };
 
-    // Get event summary text
-
-    const [shotResultZone, setShotResultZone] = useState<ShotResult | null>(null);
-    const [shotTakingZone, setShotTakingZone] = useState<SVGZone | null>(null);
-    const [isGoalKeeper, setIsGoalKeeper] = useState<boolean>(false);
-    const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
-    const [isVisiblePauseModal, setIsVisiblePauseModal] = useState<boolean>(false);
-
-    const [selectedMenu, setSelectedMenu] = useState<MENU | null>(null);
-
     const handleShowMenu = (menu: MENU) => {
         setSelectedMenu((prev) => (prev === menu ? null : menu));
     };
@@ -483,7 +507,6 @@ export default function MatchInputScreen() {
 
     const handleDefense = (defenseAction: DEFENSE_ACTIONS) => {
         switch (defenseAction) {
-            // TODO: thisones
             case DEFENSE_ACTIONS.BLOCKED_SHOT:
                 submitEvent((
                     {
@@ -774,18 +797,6 @@ export default function MatchInputScreen() {
                             {formatTime(seconds)}
                         </ThemedText>
 
-                        {/*TODO: saco esto? - selector 20 / 25 / 30 min */}
-                        {/* <TouchableOpacity
-                                onPress={toggleHalfDuration}
-                                style={tw`bg-gray-800 px-3 py-1.5 rounded-lg ${isMatchFinished ? 'opacity-50' : ''}`}
-                                disabled={isMatchFinished}
-                            >
-                                <Text style={tw`text-green-500 text-sm font-semibold`}>
-                                    {halfDuration}m
-                                </Text>
-                            </TouchableOpacity>
-                            */}
-
 
                         {/* Review events button */}
                         <Pressable
@@ -827,7 +838,7 @@ export default function MatchInputScreen() {
                     onSelectShotTakingZone={(zone: SVGZone) => {
                         setShotTakingZone((prev: SVGZone | null) => prev === zone ? null : zone)
                     }}
-                    pressable ={true}
+                    pressable={true}
                 />
 
                 {/* Overlay (conditionally visible) */}
@@ -853,74 +864,96 @@ export default function MatchInputScreen() {
             </View>
 
 
-            <View style={tw`flex-row items-center justify-between px-3 min-h-16`}>
-                {/* --- LEFT SECTION: MENUS --- */}
-                <View style={tw`flex-1 items-center`}>
-                    {!!selectedPlayer &&
-                        <View style={tw`flex-row flex-1 items-center gap-4`}>
-                            <Pressable onPress={() => handleShowMenu(MENU.SANCTION)}>
-                                <IconSymbol
-                                    name="rectangle.portrait.on.rectangle.portrait"
-                                    color={selectedMenu === MENU.SANCTION ? theme.primary : theme.icon}
-                                />
-                            </Pressable>
+            <View style={tw`flex-row items-center justify-center px-3 min-h-16`}>
+                {!selectedPlayer ? (
+                    feedback && (
+                        <Animated.View
 
-                            <Pressable onPress={() => handleShowMenu(MENU.DEFENSE)}>
-                                <IconSymbol
-                                    name="shield.fill"
-                                    color={selectedMenu === MENU.DEFENSE ? theme.primary : theme.icon}
-                                />
+                            style={[tw`flex-row items-center justify-center  rounded-xl pl-3 pr-2 py-2`,
+                                {
+                                    backgroundColor: feedback.type === "success" ? theme.primary : theme.delete,
+                                    opacity,
+                                }
+                            ]}
+                        >
+                            <Pressable onPress={() => console.log("PRESSED")} style={tw`flex-row items-center gap-2`}>
+                                <ThemedText type="body_01_sm" style={{color: theme.onPrimary}}>
+                                    {feedback.message}
+                                </ThemedText>
+                                <IconSymbol name="xmark" size={14} color={theme.onPrimary}/>
                             </Pressable>
+                        </Animated.View>
+                    )
+                ) : (
+                    <View style={tw`flex-row justify-between`}>
+                        {/* --- LEFT SECTION: MENUS --- */}
+                        <View style={tw`flex-1 items-center`}>
 
-                            <Pressable onPress={() => handleShowMenu(MENU.ATTACK)}>
-                                <IconSymbol
-                                    name="dot.scope"
-                                    color={selectedMenu === MENU.ATTACK ? theme.primary : theme.icon}
-                                />
-                            </Pressable>
-                        </View>
-                    }
-                </View>
-
-                {/* GOAL / NO GOAL / STEP_IN / OUTSIDE  */}
-                <View style={tw`flex-row flex-1 items-center justify-center gap-4 pt-3`}>
-                    {!!selectedPlayer && ((!!shotResultZone && !!shotTakingZone) || (shotTakingZone === 'AREA_6M')) &&
-                        ((shotTakingZone === 'AREA_6M' || shotResultZone === 'CLANK' || shotResultZone === 'OUTSIDE') ?
-                                <Pressable
-                                    style={tw`flex items-center`}
-                                    onPress={() => handleShotEvent(false)}
-                                >
-                                    <IconSymbol name={isGoalKeeper ? "hand.thumbsup.fill" : "hand.thumbsdown.fill"}
-                                                color={theme.icon}/>
-                                    <ThemedText
-                                        type={"body_02"}> {shotTakingZone === 'AREA_6M' ? "PISA" : "AFUERA"} </ThemedText>
+                            <View style={tw`flex-row flex-1 items-center gap-4`}>
+                                <Pressable onPress={() => handleShowMenu(MENU.SANCTION)}>
+                                    <IconSymbol
+                                        name="rectangle.portrait.on.rectangle.portrait"
+                                        color={selectedMenu === MENU.SANCTION ? theme.primary : theme.icon}
+                                    />
                                 </Pressable>
-                                :
-                                <>
-                                    <Pressable
-                                        style={tw`flex items-center justify-center`}
-                                        onPress={() => handleShotEvent(isGoalKeeper)}
-                                    >
-                                        <IconSymbol name="hand.thumbsdown.fill" color={theme.icon}/>
-                                        <ThemedText type={"body_02"}> {isGoalKeeper ? "GOL" : "NO GOL"} </ThemedText>
-                                    </Pressable>
 
-                                    <Pressable
-                                        style={tw`flex items-center justify-center`}
-                                        onPress={() => handleShotEvent(!isGoalKeeper)}
-                                    >
-                                        <IconSymbol name="hand.thumbsup.fill" color={theme.icon}/>
-                                        <ThemedText type={"body_02"}> {isGoalKeeper ? "NO GOL" : "GOL"} </ThemedText>
-                                    </Pressable>
-                                </>
-                        )
-                    }
-                </View>
+                                <Pressable onPress={() => handleShowMenu(MENU.DEFENSE)}>
+                                    <IconSymbol
+                                        name="shield.fill"
+                                        color={selectedMenu === MENU.DEFENSE ? theme.primary : theme.icon}
+                                    />
+                                </Pressable>
 
-                {/* PLAYER / GOALKEEPER - SWITCH*/}
-                <View style={tw`flex-row flex-1 items-center justify-center gap-1`}>
-                    {!!selectedPlayer &&
-                        <>
+                                <Pressable onPress={() => handleShowMenu(MENU.ATTACK)}>
+                                    <IconSymbol
+                                        name="dot.scope"
+                                        color={selectedMenu === MENU.ATTACK ? theme.primary : theme.icon}
+                                    />
+                                </Pressable>
+                            </View>
+                        </View>
+
+                        {/* GOAL / NO GOAL / STEP_IN / OUTSIDE  */}
+                        <View style={tw`flex-row flex-1 items-center justify-center gap-4 pt-3`}>
+                            {((!!shotResultZone && !!shotTakingZone) || (shotTakingZone === 'AREA_6M')) &&
+                                ((shotTakingZone === 'AREA_6M' || shotResultZone === 'CLANK' || shotResultZone === 'OUTSIDE') ?
+                                        <Pressable
+                                            style={tw`flex items-center`}
+                                            onPress={() => handleShotEvent(false)}
+                                        >
+                                            <IconSymbol
+                                                name={isGoalKeeper ? "hand.thumbsup.fill" : "hand.thumbsdown.fill"}
+                                                color={theme.icon}/>
+                                            <ThemedText
+                                                type={"body_02"}> {shotTakingZone === 'AREA_6M' ? "PISA" : "AFUERA"} </ThemedText>
+                                        </Pressable>
+                                        :
+                                        <>
+                                            <Pressable
+                                                style={tw`flex items-center justify-center`}
+                                                onPress={() => handleShotEvent(isGoalKeeper)}
+                                            >
+                                                <IconSymbol name="hand.thumbsdown.fill" color={theme.icon}/>
+                                                <ThemedText
+                                                    type={"body_02"}> {isGoalKeeper ? "GOL" : "NO GOL"} </ThemedText>
+                                            </Pressable>
+
+                                            <Pressable
+                                                style={tw`flex items-center justify-center`}
+                                                onPress={() => handleShotEvent(!isGoalKeeper)}
+                                            >
+                                                <IconSymbol name="hand.thumbsup.fill" color={theme.icon}/>
+                                                <ThemedText
+                                                    type={"body_02"}> {isGoalKeeper ? "NO GOL" : "GOL"} </ThemedText>
+                                            </Pressable>
+                                        </>
+                                )
+                            }
+                        </View>
+
+                        {/* PLAYER / GOALKEEPER - SWITCH*/}
+                        <View style={tw`flex-row flex-1 items-center justify-center gap-1`}>
+
                             <IconSymbol name={"figure.handball.circle.fill"}
                                         color={isGoalKeeper ? theme.icon : theme.primary}/>
                             <Switch
@@ -931,9 +964,10 @@ export default function MatchInputScreen() {
                                 value={isGoalKeeper}
                             />
                             <IconSymbol name={"hands.and.sparkles"} color={isGoalKeeper ? 'blue' : theme.icon}/>
-                        </>
-                    }
-                </View>
+
+                        </View>
+                    </View>
+                )}
             </View>
 
 
