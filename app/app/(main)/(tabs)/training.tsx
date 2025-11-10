@@ -163,7 +163,7 @@ export default function TrainingScreen() {
 
                 const listContent = orderedMonthGroups.map((group) => (
                 <React.Fragment key={group.key}>
-                  <ThemedText type="subtitle" style={tw`mt-6 mb-2`}>
+                  <ThemedText type="subtitle" style={tw`my-2 font-semibold`}>
                     {group.label.charAt(0).toUpperCase() + group.label.slice(1)}
                   </ThemedText>
                   <View style={tw`gap-4`}>
