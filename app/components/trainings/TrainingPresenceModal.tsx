@@ -5,7 +5,6 @@ import {ThemedText} from "@/components/shared/ThemedText";
 import {ThemedModal} from "@/components/shared/ThemedModal";
 import {Colors} from "@/constants/Colors";
 import {useTrainingAbsences, useTrainingMembers} from "@/hooks/training-absences.hooks";
-import {useUserInstitution} from "@/hooks/institutions.hooks";
 import {IconSymbol} from "@/components/ui/IconSymbol";
 import {TeamMemberDto} from "@/api/schemas/team.schemas";
 
@@ -24,22 +23,16 @@ export function TrainingPresenceModal({
                                       }: TrainingPresenceModalProps) {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? "light"];
-    const {institutionId} = useUserInstitution();
 
     const {data: absences, isLoading: isLoadingAbsences} = useTrainingAbsences(
         visible ? trainingId : undefined
     );
 
-    const absenceUserIds = useMemo(() => {
-        if (!absences) return new Set<number>();
-        return new Set(absences.map((absence) => absence.userId));
-    }, [absences]);
-
     const {
         data: players,
         isLoading: isLoadingPlayers,
-        error: playersError,
-    } = useTrainingMembers(institutionId, trainingId, teamIds);
+        isError: playersError,
+    } = useTrainingMembers( trainingId, teamIds);
 
     const playersById = useMemo(() => {
         if (!players) return new Map<number, TeamMemberDto>();

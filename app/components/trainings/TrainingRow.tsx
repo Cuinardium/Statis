@@ -112,8 +112,7 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
     const {
         data: players,
         isLoading: isLoadingPlayers,
-        error: playersError,
-    } = useTrainingMembers(institutionId, training.id, training.teamIds);
+    } = useTrainingMembers(training.id, training.teamIds);
 
     const playersById = useMemo(() => {
         if (!players) return new Map<number, TeamMemberDto>();
@@ -130,27 +129,34 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
         return players.filter((player) => player.teamRole !== "GOALKEEPER").length;
     }, [players]);
 
-    const absentPlayers = useMemo(() => {
+    const absentPlayers: (TeamMemberDto & { reason?: string })[] = useMemo(() => {
         if (!absences) return [];
         return absences.map((absence) => {
             const player = playersById.get(absence.userId);
+
             if (player) {
                 return {
                     ...player,
                     reason: absence.reason,
                 };
             }
+
             return {
                 userId: absence.userId,
+                teamId: 0,
+                shirtNumber: 0,
+                teamRole: "PLAYER" as const,
                 name: `Jugador ${absence.userId}`,
-                role: "PLAYER",
+                birthDate: "",
+                url: "",
                 reason: absence.reason,
             };
         });
     }, [absences, playersById]);
 
-    const absentGoalkeepers = absentPlayers.filter((player) => player.role === "GOALKEEPER");
-    const absentFieldPlayers = absentPlayers.filter((player) => player.role !== "GOALKEEPER");
+
+    const absentGoalkeepers = absentPlayers.filter((player) => player.teamRole === "GOALKEEPER");
+    const absentFieldPlayers = absentPlayers.filter((player) => player.teamRole !== "GOALKEEPER");
 
     const presentGoalkeepersCount = Math.max(totalGoalkeepers - absentGoalkeepers.length, 0);
     const presentFieldPlayersCount = Math.max(totalFieldPlayers - absentFieldPlayers.length, 0);
