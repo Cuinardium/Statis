@@ -1,34 +1,29 @@
-import React, {useMemo, useState} from "react";
-import {View, Pressable, TextInput, ActivityIndicator} from "react-native";
+import React, {useEffect, useMemo, useRef, useState} from "react";
+import {View, Pressable, Animated, Easing, ActivityIndicator} from "react-native";
 import {useColorScheme} from "react-native";
 import Toast from "react-native-toast-message";
 import tw from "twrnc";
 
 import {TrainingDto} from "@/api/schemas/training.schemas";
 import {ThemedText} from "../shared/ThemedText";
-import {ThemedView} from "../shared/ThemedView";
 import {Colors} from "@/constants/Colors";
 import {useCurrentUser} from "@/hooks/users.hooks";
-import {useTeam, useTeamsByIds} from "@/hooks/teams.hooks";
+import {useTeamsByIds} from "@/hooks/teams.hooks";
 import {useUserRole} from "@/hooks/institution-members.hooks";
 import {
-    PlayerInfo,
     useCreateTrainingAbsence,
     useDeleteTrainingAbsence,
     useTrainingAbsences, useTrainingMembers,
 } from "@/hooks/training-absences.hooks";
 import {useDeleteTrainingTemplate} from "@/hooks/training-templates.hooks";
 import getIdFromUrl from "@/utils/utils";
-import StatisFilledTextButton from "@/components/buttons/StatisFilledButton";
 import {TrainingPresenceModal} from "@/components/trainings/TrainingPresenceModal";
-import StatisTextButton from "@/components/buttons/StatisTextButton";
-import {ThemedModal} from "@/components/shared/ThemedModal";
 import {IconSymbol} from "../ui/IconSymbol";
 import {ThemedConfirmationModal} from "../shared/ThemedConfirmationModal";
 import {ThemedCard} from "@/components/shared/ThemedCard";
 import ThemedTextInput from "@/components/shared/ThemedTextInput";
-import {ThemedLoader} from "@/components/shared/ThemedLoader";
 import {parseLocalDate} from "@/utils/dateUtils";
+import {TeamMemberDto} from "@/api/schemas/team.schemas";
 
 export default function TrainingRow({training}: { training: TrainingDto }) {
 
@@ -121,18 +116,18 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
     } = useTrainingMembers(institutionId, training.id, training.teamIds);
 
     const playersById = useMemo(() => {
-        if (!players) return new Map<number, PlayerInfo>();
+        if (!players) return new Map<number, TeamMemberDto>();
         return new Map(players.map((player) => [player.userId, player]));
     }, [players]);
 
     const totalGoalkeepers = useMemo(() => {
         if (!players) return 0;
-        return players.filter((player) => player.role === "GOALKEEPER").length;
+        return players.filter((player) => player.teamRole === "GOALKEEPER").length;
     }, [players]);
 
     const totalFieldPlayers = useMemo(() => {
         if (!players) return 0;
-        return players.filter((player) => player.role !== "GOALKEEPER").length;
+        return players.filter((player) => player.teamRole !== "GOALKEEPER").length;
     }, [players]);
 
     const absentPlayers = useMemo(() => {
@@ -251,6 +246,34 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
         deleteTemplate.mutate(training.trainingTemplateId);
     };
 
+    const fadeAnim = useRef(new Animated.Value(1)).current;
+    const SkeletonOpacityStart = 1;
+    const SkeletonOpacityTarget = 0.15;
+    const SkeletonAnimationTime = 2000;
+
+    const fadeIn = () => {
+        const animate = () => {
+            Animated.sequence([
+                Animated.timing(fadeAnim, {
+                    toValue: SkeletonOpacityTarget,
+                    duration: SkeletonAnimationTime,
+                    easing: Easing.inOut(Easing.ease),
+                    useNativeDriver: true,
+                }),
+                Animated.timing(fadeAnim, {
+                    toValue: SkeletonOpacityStart,
+                    duration: SkeletonAnimationTime,
+                    easing: Easing.inOut(Easing.ease),
+                    useNativeDriver: true,
+                }),
+            ]).start(() => animate());
+        };
+        animate();
+    };
+
+    useEffect(fadeIn, []);
+
+
     return (
         <>
             <ThemedCard>
@@ -268,14 +291,27 @@ export default function TrainingRow({training}: { training: TrainingDto }) {
                         <View style={tw`flex-row items-center gap-2`}>
                             {isAdmin ? (
                                 <>
-                                    {!isLoadingPlayers &&
-                                        <View style={[tw`flex-row items-center gap-1`]}>
+                                    {isLoadingPlayers ? (
+                                        <View style={tw`flex-row items-center`}>
+                                            <Animated.View
+                                                style={[
+                                                    {
+                                                        opacity: fadeAnim,
+                                                        backgroundColor: theme.skeletonBackground,
+                                                    },
+                                                    tw`w-15 h-4 rounded-md`,
+                                                ]}
+                                            />
+                                        </View>
+                                        ) : (
+                                        <View style={tw`flex-row items-center gap-1`}>
                                             <IconSymbol name={"figure.handball.circle.fill"} color={theme.primary}
                                                         size={16}/>
                                             <ThemedText type={"body_01_sm"}>{presentFieldPlayersCount}</ThemedText>
                                             <IconSymbol name={"hands.and.sparkles"} color={theme.blue} size={16}/>
                                             <ThemedText type={"body_01_sm"}>{presentGoalkeepersCount}</ThemedText>
                                         </View>
+                                        )
                                     }
                                     <Pressable onPress={() => setPresenceModalVisible(true)}>
                                         <IconSymbol name={"eye.fill"} color={theme.primary} size={22}/>

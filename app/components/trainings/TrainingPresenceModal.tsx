@@ -1,15 +1,13 @@
 import React, {useMemo} from "react";
-import {ScrollView, View} from "react-native";
+import {ScrollView, View, useColorScheme} from "react-native";
 import tw from "twrnc";
-import {useColorScheme} from "react-native";
-
 import {ThemedText} from "@/components/shared/ThemedText";
 import {ThemedModal} from "@/components/shared/ThemedModal";
 import {Colors} from "@/constants/Colors";
-import {PlayerInfo, useTrainingAbsences, useTrainingMembers} from "@/hooks/training-absences.hooks";
+import {useTrainingAbsences, useTrainingMembers} from "@/hooks/training-absences.hooks";
 import {useUserInstitution} from "@/hooks/institutions.hooks";
 import {IconSymbol} from "@/components/ui/IconSymbol";
-import StatisTextButton from "@/components/buttons/StatisTextButton";
+import {TeamMemberDto} from "@/api/schemas/team.schemas";
 
 type TrainingPresenceModalProps = {
     visible: boolean;
@@ -44,41 +42,48 @@ export function TrainingPresenceModal({
     } = useTrainingMembers(institutionId, trainingId, teamIds);
 
     const playersById = useMemo(() => {
-        if (!players) return new Map<number, PlayerInfo>();
+        if (!players) return new Map<number, TeamMemberDto>();
         return new Map(players.map((player) => [player.userId, player]));
     }, [players]);
 
     const totalGoalkeepers = useMemo(() => {
         if (!players) return 0;
-        return players.filter((player) => player.role === "GOALKEEPER").length;
+        return players.filter((player) => player.teamRole === "GOALKEEPER").length;
     }, [players]);
 
     const totalFieldPlayers = useMemo(() => {
         if (!players) return 0;
-        return players.filter((player) => player.role !== "GOALKEEPER").length;
+        return players.filter((player) => player.teamRole !== "GOALKEEPER").length;
     }, [players]);
 
-    const absentPlayers = useMemo(() => {
+    const absentPlayers: (TeamMemberDto & { reason?: string })[] = useMemo(() => {
         if (!absences) return [];
         return absences.map((absence) => {
             const player = playersById.get(absence.userId);
+
             if (player) {
                 return {
                     ...player,
                     reason: absence.reason,
                 };
             }
+
             return {
                 userId: absence.userId,
+                teamId: 0,
+                shirtNumber: 0,
+                teamRole: "PLAYER" as const,
                 name: `Jugador ${absence.userId}`,
-                role: "PLAYER",
+                birthDate: "",
+                url: "",
                 reason: absence.reason,
             };
         });
     }, [absences, playersById]);
 
-    const absentGoalkeepers = absentPlayers.filter((player) => player.role === "GOALKEEPER");
-    const absentFieldPlayers = absentPlayers.filter((player) => player.role !== "GOALKEEPER");
+
+    const absentGoalkeepers = absentPlayers.filter((player) => player.teamRole === "GOALKEEPER");
+    const absentFieldPlayers = absentPlayers.filter((player) => player.teamRole !== "GOALKEEPER");
 
     const presentGoalkeepersCount = Math.max(totalGoalkeepers - absentGoalkeepers.length, 0);
     const presentFieldPlayersCount = Math.max(totalFieldPlayers - absentFieldPlayers.length, 0);
@@ -134,7 +139,7 @@ export function TrainingPresenceModal({
 
 type PresenceSectionProps = {
     title: string;
-    players: (PlayerInfo & { reason?: string })[];
+    players: (TeamMemberDto & { reason?: string })[];
     iconName: Parameters<typeof IconSymbol>[0]["name"];
     iconColor: string;
     chipColor: string;
