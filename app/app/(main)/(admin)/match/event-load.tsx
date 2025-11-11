@@ -103,7 +103,7 @@ export default function MatchInputScreen() {
     );
     // const [viewMode, setViewMode] = useState<'input' | 'review'>('input');\
     const [showReviewModal, setShowReviewModal] = useState(false);
-    const [editingEventId, setEditingEventId] = useState<number | null>(null);
+    const [editingEvent, setEditingEvent] = useState<EventDto | null>(null);
 
     const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
@@ -279,7 +279,7 @@ export default function MatchInputScreen() {
     };
 
     const cancelEvent = () => {
-        setEditingEventId(null);
+        setEditingEvent(null);
     };
 
 
@@ -290,16 +290,16 @@ export default function MatchInputScreen() {
         const eventRequest: CreateEventRequest = {...event, clockSeconds: seconds}
 
         try {
-            if (editingEventId) {
+            if (editingEvent) {
                 // Update existing event
                 updateEventMutation.mutate({
                     institutionId: institutionId as number,
                     teamId: teamId as number,
                     matchId: matchId as number,
-                    eventId: editingEventId,
-                    data: eventRequest
+                    eventId: editingEvent.id,
+                    data: {...eventRequest, clockSeconds: editingEvent.clockSeconds}
                 });
-                setEditingEventId(null);
+                setEditingEvent(null);
             } else {
                 // Create new event
                 createEventMutation.mutate({
@@ -361,21 +361,26 @@ export default function MatchInputScreen() {
     };
 
     const editEvent = (event: EventDto) => {
-        setEditingEventId(event.id);
+        setEditingEvent(event);
 
-        // Map EventDto participants to EventParticipant with displayName
-        const mappedParticipants: EventParticipant[] = (event.participants || []).map(p => ({
-            ...p,
-            displayName: p.userId
-                ? ourPlayers?.find(player => player.userId === p.userId)?.name ||
-                `Jugador #${p.userId}`
-                : p.opponentShirtNumber
-                    ? `Rival #${p.opponentShirtNumber}`
-                    : 'Desconocido'
-        }));
+        const ourParticipantId = event.participants?.find(p => p.side === "OURS" && !!p.userId)?.userId;
+        if (ourParticipantId) {
+          const ourParticipant = ourPlayers?.find(ourP => ourP.userId === ourParticipantId);
 
-        // Determine side from participants if available
-        const determinedSide = mappedParticipants.length > 0 ? mappedParticipants[0].side : undefined;
+          if (ourParticipant) {
+            setSelectedPlayer(ourParticipant);
+          }
+        }
+
+        if (event.kind === "SHOT") {
+          if (event.shotResult) {
+            setShotResultZone(event.shotResult)
+          }
+
+          if (event.shotZone) {
+            setShotTakingZone(event.shotZone)
+          }
+        }
 
         setShowReviewModal(false);
     };
