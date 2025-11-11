@@ -135,12 +135,12 @@ return (
     <KeyboardAvoidingView
       behavior="padding"
       style={[{ backgroundColor: theme.background }, tw`flex-1`]}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
     >
-      <ThemedView style={tw`flex-1 px-6`}>
+      <ThemedView safe={true} style={tw`flex-1 px-6`}>
         {/* 1. HEADER  */}
         <View
-          style={tw`flex-row items-center justify-between pt-12 pb-4 mb-12`}
+          style={tw`flex-row items-center justify-between pt-12`}
         >
           <Pressable onPress={() => router.back()}>
             <IconSymbol
@@ -156,7 +156,7 @@ return (
         {/* 2. SCROLLABLE AREA  */}
         <ScrollView
           style={tw`flex-1`}
-          contentContainerStyle={tw`pb-4`}
+          contentContainerStyle={tw`py-2`}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           bounces={false}
@@ -219,7 +219,7 @@ return (
           text={isPendingUpdateMatch ? "Guardando..." : "Guardar cambios"}
           onPress={handleSubmit}
           disabled={isPendingUpdateMatch}
-          style={tw`w-full my-4`}
+          style={tw`w-full`}
         />
       </ThemedView>
     </KeyboardAvoidingView>
