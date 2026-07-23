@@ -1,50 +1,87 @@
-# Welcome to your Expo app 👋
+# Statis — Mobile Client
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+React Native mobile app for the [Statis](../) handball team management platform. Built with Expo and TypeScript.
 
-## Get started
+## Tech Stack
 
-1. Install dependencies
+- React Native 0.79 + Expo SDK 53
+- Expo Router (file-based navigation)
+- Firebase Auth (email/password)
+- TanStack React Query (server state + offline persistence)
+- Axios (HTTP client with auth interceptors)
+- Zod + React Hook Form (validation and forms)
+- twrnc (Tailwind-style styling)
+
+## Getting Started
+
+1. Install dependencies:
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. Copy the environment template and fill in your Firebase config:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Required variables:
+
+   | Variable | Description |
+   |---|---|
+   | `EXPO_PUBLIC_API_BASE_URL` | Backend API URL (default: `http://localhost:8080`) |
+   | `EXPO_PUBLIC_FIREBASE_API_KEY` | Firebase Web API key |
+   | `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN` | Firebase auth domain |
+   | `EXPO_PUBLIC_FIREBASE_PROJECT_ID` | Firebase project ID |
+   | `EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET` | Firebase storage bucket |
+   | `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | Firebase messaging sender ID |
+   | `EXPO_PUBLIC_FIREBASE_APP_ID` | Firebase app ID |
+   | `EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID` | Firebase measurement ID |
+
+3. Start the app:
 
    ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+   Open in [Expo Go](https://expo.dev/go), an Android emulator, iOS simulator, or a [development build](https://docs.expo.dev/develop/development-builds/introduction/).
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Project Structure
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+app/
+├── app/                     # Expo Router file-based routes
+│   ├── (auth)/              #   Login, register, password reset, email verification
+│   └── (main)/              #   Main app
+│       ├── (tabs)/          #     Bottom tabs: Stats, Training, Matches, Institution, Profile
+│       ├── (admin)/         #     Admin-only: match creation, event loading, invitations
+│       ├── stat/            #     Team, player, and match statistics screens
+│       └── match/           #     Match detail screen
+├── api/                     # API service layer (Axios services + Zod schemas)
+├── components/              # Reusable UI components
+├── hooks/                   # React Query hooks per domain
+├── providers/               # AuthProvider, QueryProvider
+├── services/                # Additional services (user recovery)
+├── lib/                     # Axios instance, pagination helpers
+├── constants/               # Colors, query/mutation keys
+├── utils/                   # Auth errors, date utils, enum translations
+└── assets/                  # Fonts, images
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Scripts
 
-## Learn more
+| Command | Description |
+|---|---|
+| `npx expo start` | Start the Expo dev server |
+| `npm run android` | Run on Android |
+| `npm run ios` | Run on iOS |
+| `npm run web` | Run on web |
+| `npm run lint` | Lint with ESLint |
+| `npm run reset-project` | Reset to blank project |
 
-To learn more about developing your project with Expo, look at the following resources:
+## Learn More
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [Expo documentation](https://docs.expo.dev/)
+- [Expo Router](https://docs.expo.dev/router/introduction/)
+- [React Native](https://reactnative.dev/)
